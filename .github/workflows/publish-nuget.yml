@@ -1,8 +1,7 @@
 name: Publish to NuGet
 
 on:
-  release:
-    types: [published]
+  workflow_dispatch:
 
 concurrency:
   group: publish-nuget-${{ github.event.release.tag_name }}
