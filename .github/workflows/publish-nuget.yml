@@ -2,9 +2,14 @@ name: Publish to NuGet
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: GitHub release tag to publish
+        required: true
+        type: string
 
 concurrency:
-  group: publish-nuget-${{ github.event.release.tag_name }}
+  group: publish-nuget-${{ inputs.release_tag }}
   cancel-in-progress: false
 
 jobs:
@@ -22,10 +27,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           gh release download --dir "$RUNNER_TEMP/packages" \
-            --pattern '*.nupkg' --pattern '*.snupkg' -- "$RELEASE_TAG"
+            --pattern '*.nupkg' --pattern '*.snupkg' -- "${RELEASE_TAG:?A release tag is required.}"
 
       - name: Log in to NuGet.org with Trusted Publishing
         id: nuget-login
