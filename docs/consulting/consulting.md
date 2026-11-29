@@ -23,6 +23,9 @@ Examples:
 
 - [Architectural Coherence Scan of Open AI](scan-openai.md)
 - [Architectural Coherence Scan of Grok](scan-grok.md)
+- [Architectural Coherence Scan of Oracle](scan-oracle.md)
+- [Architectural Coherence Scan of Windows](scan-windows.md)
+- [Architectural Coherence Scan of Linux](scan-linux.md)
 
 If the scan shows a clear path and the work is a genuine fit, we can discuss next steps. Serious inquiries only.
 
