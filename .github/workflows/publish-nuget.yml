@@ -2,11 +2,6 @@ name: Publish to NuGet
 
 on:
   workflow_dispatch:
-    inputs:
-      release_tag:
-        description: GitHub release tag (blank uses the most recently published release, including prereleases)
-        required: false
-        type: string
 
 concurrency:
   group: publish-nuget
@@ -28,12 +23,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
-          if [[ -z "$RELEASE_TAG" ]]; then
-            RELEASE_TAG=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" |
-              jq -rs '[.[][] | select(.draft == false and .published_at != null)] | max_by(.published_at).tag_name // empty')
-          fi
+          RELEASE_TAG=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" |
+            jq -rs '[.[][] | select(.draft == false and .published_at != null)] | max_by(.published_at).tag_name // empty')
 
           printf 'Downloading packages for %s\n' "${RELEASE_TAG:?No published GitHub release was found.}"
           gh release download --dir "$RUNNER_TEMP/packages" \
