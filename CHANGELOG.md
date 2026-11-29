@@ -1,6 +1,6 @@
 # Change Log
 
-## 3.0-beta1
+## 3.0-beta1 - 2026-11-29
 
 This is a major release and complete rewrite that solves many edge cases
 
