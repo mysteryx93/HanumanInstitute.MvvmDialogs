@@ -23,14 +23,15 @@ https
 
 | Framework | Targets | NuGet |
 | --- | --- | --- |
-| [Avalonia](docs/avalonia.md) | Desktop, Mobile, Browser | [![Avalonia package](https://img.shields.io/nuget/v/HanumanInstitute.MvvmDialogs.Avalonia?logo=nuget)](https://www.nuget.org/packages/HanumanInstitute.MvvmDialogs.Avalonia) |
-| [WPF](docs/wpf.md) | Desktop | [![WPF package](https://img.shields.io/nuget/v/HanumanInstitute.MvvmDialogs.Wpf?logo=nuget)](https://www.nuget.org/packages/HanumanInstitute.MvvmDialogs.Wpf) |
-| [WinUI 3](docs/winui.md) | Windows | [![WinUI 3 package](https://img.shields.io/nuget/v/HanumanInstitute.MvvmDialogs.WinUI?logo=nuget)](https://www.nuget.org/packages/HanumanInstitute.MvvmDialogs.WinUI) |
-| [MAUI](docs/maui.md) | Desktop, Mobile | [![MAUI package](https://img.shields.io/nuget/v/HanumanInstitute.MvvmDialogs.Maui?logo=nuget)](https://www.nuget.org/packages/HanumanInstitute.MvvmDialogs.Maui) |
-| [Uno](docs/uno.md) | Desktop, Mobile, Browser | [![Uno package](https://img.shields.io/nuget/v/HanumanInstitute.MvvmDialogs.Uno?logo=nuget)](https://www.nuget.org/packages/HanumanInstitute.MvvmDialogs.Uno) |
+| [Avalonia](docs/avalonia.md) | Desktop, Mobile, Browser | [![Avalonia package](https://img.shields.io/nuget/vpre/HanumanInstitute.MvvmDialogs.Avalonia?logo=nuget)](https://www.nuget.org/packages/HanumanInstitute.MvvmDialogs.Avalonia) |
+| [Godot](docs/godot.md) | Desktop | Build from source |
+| [WPF](docs/wpf.md) | Desktop | [![WPF package](https://img.shields.io/nuget/vpre/HanumanInstitute.MvvmDialogs.Wpf?logo=nuget)](https://www.nuget.org/packages/HanumanInstitute.MvvmDialogs.Wpf) |
+| [WinUI 3](docs/winui.md) | Windows | [![WinUI 3 package](https://img.shields.io/nuget/vpre/HanumanInstitute.MvvmDialogs.WinUI?logo=nuget)](https://www.nuget.org/packages/HanumanInstitute.MvvmDialogs.WinUI) |
+| [MAUI](docs/maui.md) | Desktop, Mobile | [![MAUI package](https://img.shields.io/nuget/vpre/HanumanInstitute.MvvmDialogs.Maui?logo=nuget)](https://www.nuget.org/packages/HanumanInstitute.MvvmDialogs.Maui) |
+| [Uno](docs/uno.md) | Desktop, Mobile, Browser | [![Uno package](https://img.shields.io/nuget/vpre/HanumanInstitute.MvvmDialogs.Uno?logo=nuget)](https://www.nuget.org/packages/HanumanInstitute.MvvmDialogs.Uno) |
 
-[![Shared library package](https://img.shields.io/nuget/v/HanumanInstitute.MvvmDialogs?label=Shared%20library&logo=nuget)](https://www.nuget.org/packages/HanumanInstitute.MvvmDialogs)
-[![Source generator package](https://img.shields.io/nuget/v/HanumanInstitute.MvvmDialogs.Generators?label=Source%20generator&logo=nuget)](https://www.nuget.org/packages/HanumanInstitute.MvvmDialogs.Generators)
+[![Shared library package](https://img.shields.io/nuget/vpre/HanumanInstitute.MvvmDialogs?label=Shared%20library&logo=nuget)](https://www.nuget.org/packages/HanumanInstitute.MvvmDialogs)
+[![Source generator package](https://img.shields.io/nuget/vpre/HanumanInstitute.MvvmDialogs.Generators?label=Source%20generator&logo=nuget)](https://www.nuget.org/packages/HanumanInstitute.MvvmDialogs.Generators)
 
 ## Handles
 
@@ -85,6 +86,7 @@ Meanwhile...
 - [Templates](docs/templates.md)
 - [Testing and logging](docs/testing.md)
 - [Mvvm for Avalonia](docs/avalonia.md)
+- [Mvvm for Godot](docs/godot.md)
 - [Mvvm for WPF](docs/wpf.md)
 - [Mvvm for WinUI3](docs/winui.md)
 - [Mvvm for MAUI](docs/maui.md)
@@ -106,6 +108,8 @@ Pro: [PhotoCraft](samples/Avalonia/PhotoCraft) controlling an external app from 
 ## Credits
 
 The original design came from [FantasticFiasco/mvvm-dialogs](https://github.com/FantasticFiasco/mvvm-dialogs). [Migration guide](CHANGELOG.md#migrating-from-fantasticfiascomvvm-dialogs)
+
+The Godot integration draws inspiration from [Cholopol’s Dot-Pudica Framework](https://github.com/Cholopol/dot-pudica-framework/).
 
 ## License
 
