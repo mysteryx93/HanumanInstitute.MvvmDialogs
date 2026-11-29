@@ -1,0 +1,13 @@
+global using Avalonia;
+global using Avalonia.Controls;
+global using Avalonia.Markup.Xaml;
+global using HanumanInstitute.MvvmDialogs;
+global using HanumanInstitute.MvvmDialogs.Avalonia;
+global using HanumanInstitute.MvvmDialogs.FrameworkDialogs;
+global using ReactiveUI;
+global using ReactiveUI.Primitives;
+global using ReactiveUI.SourceGenerators;
+global using System;
+global using System.ComponentModel;
+global using System.Threading.Tasks;
+global using RxCommandVoid = ReactiveUI.ReactiveCommand<ReactiveUI.Primitives.RxVoid, ReactiveUI.Primitives.RxVoid>;

@@ -1,4 +1,4 @@
-﻿// ReSharper disable VirtualMemberCallInConstructor
+// ReSharper disable VirtualMemberCallInConstructor
 
 namespace HanumanInstitute.MvvmDialogs.Avalonia;
 
@@ -11,15 +11,16 @@ public class ViewWrapper : IView
     /// <summary>
     /// Initializes a new instance of the <see cref="ViewWrapper"/> class.
     /// </summary>
-    public void Initialize(INotifyPropertyChanged viewModel, ViewDefinition viewDef)
-    {
-        Ref = (Window)viewDef.Create();
-        ViewModel = viewModel;
-    }
+    /// <param name="viewModel">The view model to associate with the view.</param>
+    /// <param name="viewDef">The view definition used to create the view.</param>
+    public void Initialize(INotifyPropertyChanged viewModel, ViewDefinition viewDef) =>
+        InitializeExisting(viewModel, viewDef.Create());
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ViewWrapper"/> class.
     /// </summary>
+    /// <param name="viewModel">The view model to associate with the view.</param>
+    /// <param name="view">The view to use.</param>
     public void InitializeExisting(INotifyPropertyChanged viewModel, object view)
     {
         Ref = (Window)view;
@@ -29,7 +30,7 @@ public class ViewWrapper : IView
     /// <summary>
     /// Gets the Window reference held by this class.
     /// </summary>
-    public Window Ref { get; private set; } = null!;
+    public Window Ref { get; internal set; } = null!;
 
     /// <summary>
     /// Gets the Window reference held by this class.
@@ -52,14 +53,23 @@ public class ViewWrapper : IView
     {
         add
         {
-            if (value == null) { return; }
-            if (_closing == null) { Ref.Closing += WindowClosing; }
+            if (value == null)
+            {
+                return;
+            }
+            if (_closing == null)
+            {
+                Ref.Closing += WindowClosing;
+            }
             _closing += value;
         }
         remove
         {
             _closing -= value;
-            if (_closing == null) { Ref.Closing -= WindowClosing; }
+            if (_closing == null)
+            {
+                Ref.Closing -= WindowClosing;
+            }
         }
     }
 
@@ -68,8 +78,14 @@ public class ViewWrapper : IView
     // Keep a retry approved until every wrapper subscriber has seen the native close attempt.
     private void WindowClosing(object? sender, WindowClosingEventArgs e)
     {
-        try { _closing?.Invoke(sender, e); }
-        finally { ClosingConfirmed = false; }
+        try
+        {
+            _closing?.Invoke(sender, e);
+        }
+        finally
+        {
+            ClosingConfirmed = false;
+        }
     }
 
     /// <summary>
@@ -79,14 +95,23 @@ public class ViewWrapper : IView
     {
         add
         {
-            if (value == null) { return; }
-            if (_closed == null) { Ref.Closed += WindowClosed; }
+            if (value == null)
+            {
+                return;
+            }
+            if (_closed == null)
+            {
+                Ref.Closed += WindowClosed;
+            }
             _closed += value;
         }
         remove
         {
             _closed -= value;
-            if (_closed == null) { Ref.Closed -= WindowClosed; }
+            if (_closed == null)
+            {
+                Ref.Closed -= WindowClosed;
+            }
         }
     }
 
@@ -95,19 +120,27 @@ public class ViewWrapper : IView
     // A callback failure must leave Avalonia free to finish closing and release the window.
     private void WindowClosed(object? sender, EventArgs e)
     {
-        if (_closed == null) { return; }
-
+        if (_closed == null)
+        {
+            return;
+        }
         foreach (EventHandler handler in _closed.GetInvocationList())
         {
-            try { handler(sender, e); }
-            catch (Exception error) { Dispatcher.UIThread.Post(ExceptionDispatchInfo.Capture(error).Throw); }
+            try
+            {
+                handler(sender, e);
+            }
+            catch (Exception error)
+            {
+                Dispatcher.UIThread.Post(ExceptionDispatchInfo.Capture(error).Throw);
+            }
         }
     }
 
     /// <inheritdoc />
-    public INotifyPropertyChanged ViewModel
+    public INotifyPropertyChanged? ViewModel
     {
-        get => (INotifyPropertyChanged)Ref.DataContext!;
+        get => Ref.DataContext as INotifyPropertyChanged;
         set => Ref.DataContext = value;
     }
 

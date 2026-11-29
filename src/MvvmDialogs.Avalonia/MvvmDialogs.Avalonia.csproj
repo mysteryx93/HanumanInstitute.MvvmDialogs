@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFrameworks>net11.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>$(CurrentDotNetTargetFramework);$(LtsDotNetTargetFramework);$(CurrentDotNetTargetFramework)-browser</TargetFrameworks>
     <OutputType>Library</OutputType>
     <AssemblyTitle>MVVM Dialogs for Avalonia</AssemblyTitle>
     <SignAssembly>true</SignAssembly>
     <AssemblyOriginatorKeyFile>../StrongName.snk</AssemblyOriginatorKeyFile>
     <PackageId>HanumanInstitute.MvvmDialogs.Avalonia</PackageId>
+    <Description>Open desktop windows, navigate mobile and browser pages, and use file pickers from Avalonia view models.</Description>
+    <PackageTags>$(PackageTags) avalonia navigation desktop android ios browser</PackageTags>
+    <PackageProjectUrl>$(RepositoryUrl)/blob/master/docs/avalonia.md</PackageProjectUrl>
     <AssemblyName>HanumanInstitute.MvvmDialogs.Avalonia</AssemblyName>
     <RootNamespace>HanumanInstitute.MvvmDialogs.Avalonia</RootNamespace>
     <GenerateDocumentationFile>True</GenerateDocumentationFile>
@@ -14,12 +17,12 @@
     <PackageIcon>icon_64x64.png</PackageIcon>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(TargetFramework)' == 'net11.0'">
+  <PropertyGroup Condition="'$(TargetFramework)' == '$(CurrentDotNetTargetFramework)'">
 		<Features>$(Features);runtime-async=on</Features>
 	</PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\MvvmDialogs\MvvmDialogs.csproj" />
+    <ProjectReference Include="..\MvvmDialogs\MvvmDialogs.csproj" PrivateAssets="none" />
   </ItemGroup>
 
   <ItemGroup>
@@ -35,10 +38,6 @@
   <ItemGroup>
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
-  </ItemGroup>
-
-  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0' OR '$(TargetFramework)' == 'net8.0'">
-    <PackageReference Include="System.Linq.AsyncEnumerable" />
   </ItemGroup>
 
   <ItemGroup>

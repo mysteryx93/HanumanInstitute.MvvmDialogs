@@ -1,4 +1,4 @@
-﻿using HanumanInstitute.MvvmDialogs.Wpf;
+using HanumanInstitute.MvvmDialogs.Wpf;
 using MessageBoxButton = HanumanInstitute.MvvmDialogs.FrameworkDialogs.MessageBoxButton;
 using MessageBoxImage = HanumanInstitute.MvvmDialogs.FrameworkDialogs.MessageBoxImage;
 
@@ -16,7 +16,7 @@ public static class DialogServiceExtensions
     /// <param name="ownerViewModel">A view model that represents the owner window of the dialog.</param>
     /// <param name="viewModel">The view model of the new dialog.</param>
     /// <returns>A nullable value of type <see cref="bool"/> that signifies how a window was closed by the user.</returns>
-    /// <exception cref="ViewNotRegisteredException">No view is registered with specified owner view model as data context.</exception>
+    /// <exception cref="InvalidOperationException">No view is registered with specified owner view model as data context.</exception>
     public static bool? ShowDialog(this IDialogService service, INotifyPropertyChanged ownerViewModel, IModalDialogViewModel viewModel) =>
         service.AsSync().ShowDialog(ownerViewModel, viewModel);
 
@@ -28,9 +28,9 @@ public static class DialogServiceExtensions
     /// <param name="viewModel">The view model of the new dialog.</param>
     /// <typeparam name="T">The type of the dialog to show.</typeparam>
     /// <returns>A nullable value of type <see cref="bool"/> that signifies how a window was closed by the user.</returns>
-    /// <exception cref="ViewNotRegisteredException">No view is registered with specified owner view model as data context.</exception>
+    /// <exception cref="InvalidOperationException">No view is registered with specified owner view model as data context.</exception>
     public static bool? ShowDialog<T>(this IDialogService service, INotifyPropertyChanged ownerViewModel, IModalDialogViewModel viewModel) =>
-        service.AsSync().ShowDialog(ownerViewModel, viewModel);
+        service.AsSync().ShowDialog<T>(ownerViewModel, viewModel);
 
     /// <summary>
     /// Shows a modal dialog in a synchronous way.
@@ -117,7 +117,7 @@ public static class DialogServiceExtensions
     {
         settings ??= new();
         settings.AllowMultiple ??= false;
-        return service.ShowOpenFilesDialog(ownerViewModel, settings).FirstOrDefault();
+        return PickerResults.TakeFirstAndDisposeRest(service.ShowOpenFilesDialog(ownerViewModel, settings));
     }
 
     /// <summary>
@@ -138,8 +138,7 @@ public static class DialogServiceExtensions
         settings.SelectedFileType = null;
         return service.DialogManager.AsSync().ShowFrameworkDialog(
             ownerViewModel,
-            settings,
-            x => string.Join(", ", x)) as IReadOnlyList<IDialogStorageFile> ?? Array.Empty<IDialogStorageFile>();
+            settings) as IReadOnlyList<IDialogStorageFile> ?? Array.Empty<IDialogStorageFile>();
     }
 
     /// <summary>
@@ -163,6 +162,22 @@ public static class DialogServiceExtensions
     }
 
     /// <summary>
+    /// Displays the folder picker and returns all selected folders.
+    /// </summary>
+    /// <param name="service">The IDialogService on which to attach the extension method.</param>
+    /// <param name="ownerViewModel">The view model that represents the owner window.</param>
+    /// <param name="settings">The settings for the folder picker.</param>
+    /// <returns>The selected folders, or an empty list if the user cancelled.</returns>
+    /// <exception cref="ViewNotRegisteredException">No view is registered with specified owner view model as data context.</exception>
+    public static IReadOnlyList<IDialogStorageFolder> ShowOpenFoldersDialog(
+        this IDialogService service,
+        INotifyPropertyChanged? ownerViewModel,
+        OpenFolderDialogSettings? settings = null) =>
+        (IReadOnlyList<IDialogStorageFolder>?)service.DialogManager.AsSync().ShowFrameworkDialog(
+            ownerViewModel,
+            settings ?? new OpenFolderDialogSettings()) ?? [];
+
+    /// <summary>
     /// Displays the FolderBrowserDialog.
     /// </summary>
     /// <param name="service">The IDialogService on which to attach the extension method.</param>
@@ -175,8 +190,6 @@ public static class DialogServiceExtensions
         INotifyPropertyChanged? ownerViewModel,
         OpenFolderDialogSettings? settings = null)
     {
-        return ((IReadOnlyList<IDialogStorageFolder>?)service.DialogManager.AsSync().ShowFrameworkDialog(
-            ownerViewModel,
-            settings ?? new OpenFolderDialogSettings()))?.FirstOrDefault();
+        return PickerResults.TakeFirstAndDisposeRest(service.ShowOpenFoldersDialog(ownerViewModel, settings));
     }
 }

@@ -1,0 +1,55 @@
+<Window x:Class="MvvmDialogs.Samples.PhotoCraft.PhotoCraftWorkspaceView"
+        xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+        xmlns:photo="clr-namespace:MvvmDialogs.Samples.PhotoCraft"
+        xmlns:views="clr-namespace:MauiPhotoCraft.Views"
+        xmlns:tabs="clr-namespace:MvvmDialogs.Samples.Maui"
+        x:DataType="photo:PhotoCraftWorkspaceViewModel"
+        Title="PhotoCraft demo" Width="760" Height="500">
+    <ContentPage>
+        <Grid Padding="12">
+            <Grid RowDefinitions="Auto,Auto" RowSpacing="16"
+                  VerticalOptions="Center" IsVisible="{Binding ShowExecutablePicker}">
+                <Label FontSize="16" Text="This app controls an external app from a ViewModel through a custom IView"
+                       HorizontalTextAlignment="Center" LineBreakMode="WordWrap" />
+                <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8" MaximumWidthRequest="560">
+                    <Entry Text="{Binding ExecutablePath, Mode=TwoWay}" Placeholder="PhotoCraft executable path"
+                           SemanticProperties.Description="PhotoCraft executable path" />
+                    <Button Grid.Column="1" Text="Browse…" Command="{Binding BrowseExecutableCommand}" />
+                </Grid>
+            </Grid>
+            <Button HorizontalOptions="End" VerticalOptions="Start" IsVisible="{Binding ShowExecutablePicker}"
+                    Text="New PhotoCraft canvas" Command="{Binding NewPhotoCraftCanvasCommand}" />
+            <tabs:TabHost ItemsSource="{Binding Documents}" IsVisible="{Binding ShowCanvasWorkspace}"
+                          SelectedItem="{Binding Documents.CurrentItem, Mode=TwoWay}"
+                          SemanticProperties.Description="PhotoCraft canvases">
+                <tabs:TabHost.HeaderEndContent>
+                    <Button Text="New PhotoCraft canvas" Command="{Binding NewPhotoCraftCanvasCommand}" />
+                </tabs:TabHost.HeaderEndContent>
+                <tabs:TabHost.HeaderTemplate>
+                    <DataTemplate x:DataType="photo:PhotoCraftTabViewModel">
+                        <Border Padding="10,6" StrokeThickness="0">
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup Name="CommonStates">
+                                    <VisualState Name="Normal" />
+                                    <VisualState Name="Selected">
+                                        <VisualState.Setters>
+                                            <Setter Property="BackgroundColor"
+                                                    Value="{AppThemeBinding Light=#CDE4FA, Dark=#2C5278}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                            <Label Text="{Binding Title}" VerticalTextAlignment="Center" />
+                        </Border>
+                    </DataTemplate>
+                </tabs:TabHost.HeaderTemplate>
+                <tabs:TabHost.ContentTemplate>
+                    <DataTemplate x:DataType="photo:PhotoCraftTabViewModel">
+                        <views:PhotoCraftTabView />
+                    </DataTemplate>
+                </tabs:TabHost.ContentTemplate>
+            </tabs:TabHost>
+        </Grid>
+    </ContentPage>
+</Window>

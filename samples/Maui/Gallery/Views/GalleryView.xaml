@@ -1,0 +1,58 @@
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:tabs="clr-namespace:MvvmDialogs.Samples.Maui"
+             xmlns:views="clr-namespace:MauiGallery.Views"
+             xmlns:vm="clr-namespace:MauiGallery.ViewModels"
+             x:Class="MauiGallery.Views.GalleryView"
+             x:DataType="vm:MainViewModel">
+    <ContentView.Resources>
+        <DataTemplate x:Key="DialogsContent" x:DataType="views:GallerySection">
+            <ScrollView Padding="12,8">
+                <views:DialogsTabView BindingContext="{Binding Model}" />
+            </ScrollView>
+        </DataTemplate>
+        <DataTemplate x:Key="FileDialogsContent" x:DataType="views:GallerySection">
+            <ScrollView Padding="12,8">
+                <views:FileDialogsTabView BindingContext="{Binding Model}" />
+            </ScrollView>
+        </DataTemplate>
+        <DataTemplate x:Key="PromptsContent" x:DataType="views:GallerySection">
+            <ScrollView Padding="12,8">
+                <views:PromptsTabView BindingContext="{Binding Model}" />
+            </ScrollView>
+        </DataTemplate>
+        <DataTemplate x:Key="SelectionContent" x:DataType="views:GallerySection">
+            <views:SelectionTabView BindingContext="{Binding Model}" />
+        </DataTemplate>
+        <views:GallerySectionTemplateSelector x:Key="SectionTemplate" />
+    </ContentView.Resources>
+    <Grid Padding="12" RowDefinitions="Auto,*" RowSpacing="8">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <Label Text="MvvmDialogs Gallery for MAUI" FontSize="24" FontAttributes="Bold"
+                   Margin="12,0,0,0" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level1" />
+            <Button Grid.Column="1" Text="New window" VerticalOptions="Center"
+                    IsVisible="{OnPlatform False, WinUI=True, MacCatalyst=True}" Command="{Binding NewWindowCommand}" />
+        </Grid>
+        <tabs:TabHost x:Name="Sections" Grid.Row="1" ContentTemplate="{StaticResource SectionTemplate}"
+                      SemanticProperties.Description="Gallery sections">
+            <tabs:TabHost.HeaderTemplate>
+                <DataTemplate x:DataType="views:GallerySection">
+                    <Border Padding="12,8" StrokeThickness="0" StrokeShape="RoundRectangle 4,4,0,0">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup Name="CommonStates">
+                                <VisualState Name="Normal" />
+                                <VisualState Name="Selected">
+                                    <VisualState.Setters>
+                                        <Setter Property="BackgroundColor"
+                                                Value="{AppThemeBinding Light=#E9EEF4, Dark=#303C49}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <Label Text="{Binding Title}" VerticalTextAlignment="Center" />
+                    </Border>
+                </DataTemplate>
+            </tabs:TabHost.HeaderTemplate>
+        </tabs:TabHost>
+    </Grid>
+</ContentView>

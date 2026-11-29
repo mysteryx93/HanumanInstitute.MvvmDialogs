@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>WinUIWorkspace</AssemblyName>
+    <RootNamespace>WinUIWorkspace</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Avalonia/Workspace/Workspace/ViewModels/*.cs"
+             Link="ViewModels/%(Filename)%(Extension)" />
+    <Compile Include="../../Avalonia/Workspace/Workspace/Layout/*.cs"
+             Link="Layout/%(Filename)%(Extension)" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="ReactiveUI" />
+    <PackageReference Include="ReactiveUI.SourceGenerators" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" />
+    <ProjectReference Include="../../../src/MvvmDialogs.WinUI/MvvmDialogs.WinUI.csproj" />
+  </ItemGroup>
+</Project>

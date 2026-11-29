@@ -1,0 +1,9 @@
+<UserControl x:Class="AvaloniaWorkspace.Views.DocumentTabView"
+             xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:MvvmDialogs.Samples.Workspace.ViewModels" x:DataType="vm:DocumentViewModel">
+    <TextBox Text="{Binding Text, Mode=TwoWay}" AcceptsReturn="True"
+             AutomationProperties.Name="Document text" PlaceholderText="Type here…"
+             FontFamily="monospace" FontSize="15" Padding="8" CornerRadius="0"
+             HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+             ScrollViewer.VerticalScrollBarVisibility="Auto" />
+</UserControl>

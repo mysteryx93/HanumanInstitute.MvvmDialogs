@@ -1,21 +1,38 @@
-﻿namespace HanumanInstitute.MvvmDialogs;
+namespace HanumanInstitute.MvvmDialogs;
 
 /// <summary>
 /// Strongly-typed View Locator that does not rely on reflection.
 /// </summary>
 public abstract class StrongViewLocatorBase : IViewLocator
 {
-    /// <summary>
-    /// The list of registered ViewModel-View combinations.
-    /// </summary>
+    // The list of registered ViewModel-View combinations.
     protected readonly Dictionary<Type, ViewDefinition> Registrations = new();
 
     /// <summary>
-    /// Registers specified views as being associated with specified view model type.
-    /// If multiple views are registered, they can be selected based on factors such as platform, such as Desktop vs Mobile vs Web. 
+    /// Registers a custom implementation of the shared view contract.
     /// </summary>
-    /// <param name="viewDef">The view definition including its type and how to create one.</param>
-    /// <typeparam name="TViewModel">The type of view model to register.</typeparam>
+    /// <typeparam name="TViewModel">The view model type to register.</typeparam>
+    /// <typeparam name="TView">The view type to create.</typeparam>
+    public void RegisterCustom<TViewModel, TView>()
+        where TViewModel : INotifyPropertyChanged
+        where TView : IView, new() =>
+        Register<TViewModel>(new(typeof(TView), static () => new TView()));
+
+    /// <summary>
+    /// Registers a factory for a custom view on this instance.
+    /// </summary>
+    /// <typeparam name="TViewModel">The view model type to register.</typeparam>
+    /// <typeparam name="TView">The view type to create.</typeparam>
+    /// <param name="factory">Creates a new custom view for each use.</param>
+    /// <exception cref="ArgumentNullException">The factory is null.</exception>
+    public void RegisterCustom<TViewModel, TView>(Func<TView> factory)
+        where TViewModel : INotifyPropertyChanged
+        where TView : class, IView =>
+        Register<TViewModel>(new(typeof(TView), factory ?? throw new ArgumentNullException(nameof(factory))));
+
+    // Registers the default view for a view model type.
+    // The view definition including its type and how to create one.
+    // The type of view model to register.
     protected void Register<TViewModel>(ViewDefinition viewDef)
         where TViewModel : INotifyPropertyChanged
     {
@@ -25,7 +42,7 @@ public abstract class StrongViewLocatorBase : IViewLocator
     /// <inheritdoc />
     public virtual ViewDefinition Locate(object viewModel)
     {
-        if (Registrations.TryGetValue(viewModel.GetType(), out var view))
+        if (TryLocate(viewModel.GetType(), out var view))
         {
             return view;
         }
@@ -33,6 +50,13 @@ public abstract class StrongViewLocatorBase : IViewLocator
         const string ErrorInfo = "This project uses a StrongViewLocator, which requires manually registering all ViewModel-View combinations.";
         throw new TypeLoadException(message + Environment.NewLine + ErrorInfo);
     }
+
+    // Finds the registered view for the exact view model type.
+    // The exact view model type to look up.
+    // The matching definition if one is registered.
+    // True if the locator found a registration.
+    protected virtual bool TryLocate(Type viewModelType, out ViewDefinition view) =>
+        Registrations.TryGetValue(viewModelType, out view);
 
     /// <inheritdoc />
     public virtual object Create(object viewModel) =>

@@ -1,0 +1,30 @@
+<UserControl x:Class="AvaloniaGallery.Views.DialogsTabView" xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:design="using:AvaloniaGallery"
+             d:DataContext="{x:Static design:DesignData.Dialogs}"
+             xmlns:vm="using:AvaloniaGallery.ViewModels" x:DataType="vm:DialogsTabViewModel">
+    <ScrollViewer>
+        <StackPanel Classes="tab-content">
+            <WrapPanel Classes="control-row">
+                <Button Content="Open modal" Command="{Binding ShowEntryCommand}" />
+                <Button Content="Open non-modal" Command="{Binding OpenChildCommand}" />
+            </WrapPanel>
+            <WrapPanel Classes="control-row" IsVisible="{Binding IsWindowed}">
+                <ComboBox IsEnabled="{Binding HasChild}" ItemsSource="{Binding Children}"
+                          SelectedItem="{Binding Children.CurrentItem, Mode=TwoWay}" Width="160"
+                          PlaceholderText="Select window" AutomationProperties.Name="Non-modal window">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ChildViewModel">
+                            <TextBlock Text="{Binding Title}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Button IsEnabled="{Binding HasChild}" Content="Activate" Command="{Binding ActivateChildCommand}" />
+                <Button IsEnabled="{Binding HasChild}" Content="Close" Command="{Binding CloseChildCommand}" />
+                <Button Content="Close this window and its children" Command="{Binding CloseAllAndQuitCommand}" />
+            </WrapPanel>
+            <TextBlock Classes="result" Text="{Binding Message}" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,22 +1,16 @@
-﻿namespace HanumanInstitute.MvvmDialogs.FileSystem;
+namespace HanumanInstitute.MvvmDialogs.FileSystem;
 
 /// <inheritdoc />
 public abstract class DesktopDialogStorageItem : IDialogStorageItem
 {
-    /// <summary>
-    /// Information about the file or directory.
-    /// </summary>
+    // Information about the file or directory.
     protected abstract FileSystemInfo InfoBase { get; }
 
     /// <inheritdoc />
     public string Name => InfoBase.Name;
 
     /// <inheritdoc />
-    public Uri Path => _path ??= new(InfoBase.FullName);
-    private Uri? _path;
-
-    /// <inheritdoc />
-    public string? TryGetLocalPath() => InfoBase.FullName;
+    public Uri Path => new(InfoBase.FullName);
 
     /// <inheritdoc />
     public string LocalPath => InfoBase.FullName;
@@ -41,10 +35,7 @@ public abstract class DesktopDialogStorageItem : IDialogStorageItem
         return Task.FromResult<IDialogStorageFolder?>(parent != null ? new DesktopDialogStorageFolder(parent) : null);
     }
 
-    /// <summary>
-    /// 
-    /// </summary>
-    protected abstract DirectoryInfo? Parent { get; }
+        protected abstract DirectoryInfo? Parent { get; }
 
     /// <inheritdoc />
     public Task DeleteAsync() => Task.Run(() => InfoBase.Delete());

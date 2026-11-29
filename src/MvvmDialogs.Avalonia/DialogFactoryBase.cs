@@ -1,4 +1,4 @@
-﻿// ReSharper disable MemberCanBePrivate.Global
+// ReSharper disable MemberCanBePrivate.Global
 
 namespace HanumanInstitute.MvvmDialogs.Avalonia;
 
@@ -16,10 +16,8 @@ public abstract class DialogFactoryBase : IDialogFactory
     /// <inheritdoc />
     public IDialogFactory ChainTop { get; private set; }
 
-    /// <summary>
-    /// Initializes a new instance of a FrameworkDialog.
-    /// </summary>
-    /// <param name="chain">If the dialog is not handled by this class, calls this other handler next.</param>
+    // Initializes a new instance of a FrameworkDialog.
+    // If the dialog is not handled by this class, calls this other handler next.
     protected DialogFactoryBase(IDialogFactory? chain)
     {
         Chain = chain;
@@ -42,21 +40,18 @@ public abstract class DialogFactoryBase : IDialogFactory
             : throw new NotSupportedException($"There is no registered dialog in IDialogFactory for settings of type {typeof(TSettings).Name}.");
     }
 
+    // Shows a dialog and registers its view model for the lifetime of the show operation.
+    protected async Task ShowRegisteredDialogAsync(IView? owner, IView view)
+    {
+        owner.CheckNotNull();
+        using var registration = view.ViewModel is { } model ? GetDialogManager().RegisterView(model, view, owner) : null;
+        await view.ShowDialogAsync(owner).ConfigureAwait(true);
+    }
+
     /// <summary>
     /// Returns the <see cref="IDialogManager"/> set on the root factory.
     /// </summary>
     /// <returns>The <see cref="IDialogManager"/>.</returns>
     public IDialogManager GetDialogManager() =>
         ChainTop.DialogManager ?? throw new NullReferenceException("Missing IDialogManager reference in root DialogFactory.");
-
-    // /// <summary>
-    // /// Opens a framework dialog with specified owner.
-    // /// </summary>
-    // /// <param name="owner">Handle to the window that owns the dialog.</param>
-    // /// <param name="settings">The settings for the framework dialog.</param>
-    // /// <param name="appSettings">Application-wide settings configured on the DialogService.</param>
-    // /// <returns>Return data specific to the dialog.</returns>
-    // public virtual async Task<object?> ShowDialogAsync<TSettings>(ViewWrapper? owner, TSettings settings, AppDialogSettings appSettings) =>
-    //     Chain != null ? await Chain.ShowDialogAsync(owner, settings, appSettings).ConfigureAwait(true) :
-    //         throw new NotSupportedException($"There is no registered dialog in IDialogFactory for settings of type {typeof(TSettings).Name}.");
 }

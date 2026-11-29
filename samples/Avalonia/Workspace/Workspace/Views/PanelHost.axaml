@@ -1,0 +1,46 @@
+<UserControl x:Class="MvvmDialogs.Samples.Workspace.Views.PanelHost"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:vm="using:MvvmDialogs.Samples.Workspace.ViewModels"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid ClipToBounds="True">
+        <Border x:Name="DropTargets" BorderBrush="#5A4682B4" BorderThickness="60"
+                IsHitTestVisible="False" IsVisible="False" />
+        <ItemsControl x:Name="PanelItems">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <Canvas />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:PanelViewModel">
+                    <Border BorderBrush="SteelBlue" BorderThickness="1"
+                            Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+                            ClipToBounds="True" Loaded="OnCardLoaded" Tag="{Binding #Grip}">
+                        <Grid RowDefinitions="Auto,*">
+                            <Grid x:Name="Header" Background="SteelBlue" Height="32" GotFocus="OnPanelInput"
+                                  PointerPressed="OnDragPressed" PointerMoved="OnDragMoved"
+                                  PointerReleased="OnDragReleased" PointerCaptureLost="OnDragCaptureLost">
+                                <TextBlock Text="{Binding Title}" Foreground="White" Margin="8,0,0,0"
+                                           VerticalAlignment="Center" />
+                                <Button Content="×" Command="{Binding CloseCommand}" Width="28" Height="28" Padding="0"
+                                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                        HorizontalAlignment="Right" VerticalAlignment="Center"
+                                        AutomationProperties.Name="{Binding Title, StringFormat='Close {0}'}" />
+                            </Grid>
+                            <ScrollViewer x:Name="Body" Grid.Row="1" Padding="8,6,18,6" GotFocus="OnPanelInput">
+                                <ContentControl Content="{Binding}" />
+                            </ScrollViewer>
+                            <Border x:Name="Grip" Grid.Row="1" Background="SteelBlue" Width="18" Height="18"
+                                    HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                    PointerPressed="OnDragPressed" PointerMoved="OnDragMoved"
+                                    PointerReleased="OnDragReleased" PointerCaptureLost="OnDragCaptureLost">
+                                <TextBlock Text="//" FontSize="10" Foreground="White"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </Grid>
+</UserControl>

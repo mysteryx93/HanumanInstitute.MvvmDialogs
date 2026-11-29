@@ -1,5 +1,3 @@
-﻿using System.Text;
-
 namespace HanumanInstitute.MvvmDialogs.FrameworkDialogs;
 
 /// <summary>
@@ -76,29 +74,9 @@ public class FileFilter
     }
 
     /// <summary>
-    /// Gets or sets a list of file extensions matched by the filter, excluding the trailing dots (e.g. "txt" or "*" for all files).
+    /// Gets or sets a list of file extensions matched by the filter, such as "txt" or "*" for all files. A leading dot is optional.
     /// </summary>
-    /// <remarks>
-    /// Used on Windows and Linux systems.
-    /// </remarks>
     public IReadOnlyList<string>? Extensions { get; set; }
-
-    /// <summary>
-    /// List of extensions in MIME format.
-    /// </summary>
-    /// <remarks>
-    /// Used on Android, Browser and Linux systems.
-    /// </remarks>
-    public IReadOnlyList<string>? MimeTypes { get; set; }
-
-    /// <summary>
-    /// List of extensions in Apple uniform format.
-    /// </summary>
-    /// <remarks>
-    /// Used only on Apple devices.
-    /// See https://developer.apple.com/documentation/uniformtypeidentifiers/system_declared_uniform_type_identifiers.
-    /// </remarks>
-    public IReadOnlyList<string>? AppleUniformTypeIdentifiers { get; set; }
 
     /// <summary>
     /// Returns a string with all extensions starting with '*.' and separated by specified separator.
@@ -108,55 +86,45 @@ public class FileFilter
     /// <returns>A string representation of the extensions.</returns>
     public string? ExtensionsToString(char separator = ';')
     {
-        if (Extensions == null) { return null; }
-
-        var builder = new StringBuilder();
-        foreach (var ext in Extensions.Select(x => x.TrimStart('.')))
+        if (Extensions == null)
         {
-            // Add separator.
-            if (builder.Length > 0)
-            {
-                builder.Append(separator);
-            }
-
-            // Add *.ext
-            builder.Append('*');
-            if (!string.IsNullOrEmpty(ext) && !ext.StartsWith("'"))
-            {
-                builder.Append('.');
-            }
-            builder.Append(ext);
+            return null;
         }
-        return builder.ToString();
+
+        return string.Join(
+            separator.ToString(),
+            Extensions.Select(extension =>
+            {
+                var ext = extension.TrimStart('.');
+                return ext.Length == 0 ? "*" : "*." + ext;
+            }));
+    }
+
+    // Adds a named choice to a native picker and returns its unique display label.
+    internal string AddPickerChoice(IDictionary<string, IList<string>> choices, IList<string> extensions)
+    {
+        var label = NameToString(ExtensionsToString());
+        var key = label;
+        for (var suffix = 2; choices.ContainsKey(key); suffix++)
+        {
+            key = $"{label} ({suffix})";
+        }
+        choices.Add(key, extensions);
+        return key;
     }
 
     /// <summary>
     /// Returns a string containing the name plus extensions.
     /// ex: "Image Files (*.BMP;*.JPG;*.GIF)"
     /// </summary>
-    /// <remarks>
-    /// The '.' in extensions is optional. Extensions will automatically be added
-    /// to the descriptions unless it contains '('.
-    /// If you do not wish to display extensions, end the name with '()' and it will be trimmed away.
-    /// </remarks>
+    /// <remarks>The '.' in extensions is optional. Extensions will automatically be added to the descriptions unless it contains '('. If you do not wish to display extensions, end the name with '()' and it will be trimmed away.</remarks>
     /// <param name="extensions">The extensions to add, calculated with <see cref="ExtensionsToString"/>.</param>
     /// <returns>The name ready for display.</returns>
     public string NameToString(string? extensions)
     {
         var name = Name ?? string.Empty;
-        // Only add extensions to description if it doesn't contain parenthesis.
-        var hasExtInDesc = name.Contains("(");
-        // If name ends with '()', trim it and display no extensions.
-        if (name.EndsWith("()"))
-        {
-            name = name.Substring(0, name.Length - 2).TrimEnd();
-        }
-
-        // Add all extensions to description.
-        if (!hasExtInDesc && !string.IsNullOrEmpty(extensions))
-        {
-            name += " (" + extensions + ")";
-        }
-        return name;
+        return name.EndsWith("()") ? name.Substring(0, name.Length - 2).TrimEnd() :
+            name.Contains("(") || string.IsNullOrEmpty(extensions) ? name :
+            $"{name} ({extensions})";
     }
 }

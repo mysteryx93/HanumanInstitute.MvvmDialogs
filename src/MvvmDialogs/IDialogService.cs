@@ -16,7 +16,7 @@ public interface IDialogService
     /// </summary>
     /// <param name="ownerViewModel">A view model that represents the owner window of the dialog.</param>
     /// <param name="viewModel">The view model of the new dialog.</param>
-    /// <exception cref="ViewNotRegisteredException">No view is registered with specified owner view model as data context.</exception>
+    /// <exception cref="InvalidOperationException">No view is registered with specified owner view model as data context.</exception>
     void Show(INotifyPropertyChanged? ownerViewModel, INotifyPropertyChanged viewModel);
 
     /// <summary>
@@ -25,7 +25,7 @@ public interface IDialogService
     /// <param name="ownerViewModel">A view model that represents the owner window of the dialog.</param>
     /// <param name="viewModel">The view model of the new dialog.</param>
     /// <typeparam name="T">The type of the dialog to show.</typeparam>
-    /// <exception cref="ViewNotRegisteredException">No view is registered with specified owner view model as data context.</exception>
+    /// <exception cref="InvalidOperationException">No view is registered with specified owner view model as data context.</exception>
     void Show<T>(INotifyPropertyChanged? ownerViewModel, INotifyPropertyChanged viewModel); //where T : TWindow;
 
     /// <summary>
@@ -34,7 +34,7 @@ public interface IDialogService
     /// <param name="ownerViewModel">A view model that represents the owner window of the dialog.</param>
     /// <param name="viewModel">The view model of the new dialog.</param>
     /// <returns>A nullable value of type <see cref="bool"/> that signifies how a window was closed by the user.</returns>
-    /// <exception cref="ViewNotRegisteredException">No view is registered with specified owner view model as data context.</exception>
+    /// <exception cref="InvalidOperationException">No view is registered with specified owner view model as data context.</exception>
     /// <exception cref="OperationCanceledException">In Avalonia navigation mode, the dialog owner or navigation host closed before the dialog.</exception>
     Task<bool?> ShowDialogAsync(INotifyPropertyChanged ownerViewModel, IModalDialogViewModel viewModel);
 
@@ -45,7 +45,7 @@ public interface IDialogService
     /// <param name="viewModel">The view model of the new dialog.</param>
     /// <typeparam name="T">The type of the dialog to show.</typeparam>
     /// <returns>A nullable value of type <see cref="bool"/> that signifies how a window was closed by the user.</returns>
-    /// <exception cref="ViewNotRegisteredException">No view is registered with specified owner view model as data context.</exception>
+    /// <exception cref="InvalidOperationException">No view is registered with specified owner view model as data context.</exception>
     /// <exception cref="OperationCanceledException">In Avalonia navigation mode, the dialog owner or navigation host closed before the dialog.</exception>
     Task<bool?> ShowDialogAsync<T>(INotifyPropertyChanged ownerViewModel, IModalDialogViewModel viewModel); // where T : TWindow;
 
@@ -60,7 +60,7 @@ public interface IDialogService
     /// Closes a non-modal dialog that previously was opened using <see cref="Show"/>,
     /// </summary>
     /// <param name="viewModel">The view model of the dialog to close.</param>
-    /// <returns>true if the window was successfully closed; otherwise, false.</returns>
+    /// <returns>True if the view was found and the close request was issued.</returns>
     bool Close(INotifyPropertyChanged viewModel);
 
     /// <summary>

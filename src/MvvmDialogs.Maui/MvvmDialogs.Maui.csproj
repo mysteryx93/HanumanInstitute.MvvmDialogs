@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(CurrentDotNetTargetFramework);$(LtsDotNetTargetFramework);$(CurrentDotNetTargetFramework)-windows10.0.19041.0;$(LtsDotNetTargetFramework)-windows10.0.19041.0</TargetFrameworks>
+    <TargetFrameworks Condition="'$(BuildMauiNativePickers)' == 'true'">$(TargetFrameworks);$(CurrentDotNetTargetFramework)-android;$(LtsDotNetTargetFramework)-android</TargetFrameworks>
+    <TargetFrameworks Condition="('$(BuildMauiNativePickers)' == 'true' Or '$(BuildMauiNativePickers)' == 'Apple') And $([MSBuild]::IsOSPlatform('osx'))">$(TargetFrameworks);$(CurrentDotNetTargetFramework)-ios;$(LtsDotNetTargetFramework)-ios;$(CurrentDotNetTargetFramework)-maccatalyst;$(LtsDotNetTargetFramework)-maccatalyst</TargetFrameworks>
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">17.0</SupportedOSPlatformVersion>
+    <DefineConstants>$(DefineConstants);MVVMDIALOGS_MAUI</DefineConstants>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AssemblyName>HanumanInstitute.MvvmDialogs.Maui</AssemblyName>
+    <RootNamespace>HanumanInstitute.MvvmDialogs.Maui</RootNamespace>
+    <Description>Navigate views and show framework dialogs from MAUI view models.</Description>
+    <PackageTags>$(PackageTags) maui</PackageTags>
+    <PackageIcon>icon_64x64.png</PackageIcon>
+    <PackageProjectUrl>$(RepositoryUrl)/blob/master/docs/maui.md</PackageProjectUrl>
+    <SignAssembly>true</SignAssembly>
+    <AssemblyOriginatorKeyFile>../StrongName.snk</AssemblyOriginatorKeyFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+  </PropertyGroup>
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
+    <Compile Include="../Windows/WindowsFilePicker.cs" Link="Api/WindowsFilePicker.cs" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Condition="'$(TargetFramework)' == '$(LtsDotNetTargetFramework)-windows10.0.19041.0'" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../MvvmDialogs.WinUI/GeneratedViewLocatorBase.cs" Link="GeneratedViewLocatorBase.cs" />
+    <Compile Include="../MvvmDialogs.Avalonia/DialogFactory.FileTypes.cs" Link="DialogFactory.FileTypes.cs" />
+    <Compile Include="../MvvmDialogs.Avalonia/FileTypeRegistration.cs" Link="FileTypeRegistration.cs" />
+    <ProjectReference Include="../MvvmDialogs/MvvmDialogs.csproj" PrivateAssets="none" />
+    <PackageReference Include="Microsoft.Maui.Controls" />
+    <None Include="../icon_64x64.png" Pack="true" PackagePath="/" />
+  </ItemGroup>
+  <!-- The Apple assemblies use the portable dependency group for their .NET version. -->
+  <PropertyGroup Condition="'$(MauiApplePickerAssets)' != ''">
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(MauiApplePickerAssets)' != ''">
+    <None Include="$(MauiApplePickerAssets)/**/*" Pack="true" PackagePath="lib/" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,15 @@
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:views="clr-namespace:MauiGallery.Views"
+             x:Class="MauiGallery.Views.LabeledCheckBox"
+             x:Name="Option">
+    <HorizontalStackLayout Spacing="4" BindingContext="{x:Reference Option}" x:DataType="views:LabeledCheckBox">
+        <CheckBox IsChecked="{Binding IsChecked}" VerticalOptions="Center"
+                  SemanticProperties.Description="{Binding Text}" />
+        <Label Text="{Binding Text}" VerticalTextAlignment="Center" AutomationProperties.IsInAccessibleTree="False">
+            <Label.GestureRecognizers>
+                <TapGestureRecognizer Command="{Binding ToggleCommand}" />
+            </Label.GestureRecognizers>
+        </Label>
+    </HorizontalStackLayout>
+</ContentView>

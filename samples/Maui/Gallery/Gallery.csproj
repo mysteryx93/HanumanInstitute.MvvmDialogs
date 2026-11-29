@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>MauiGallery</AssemblyName>
+    <RootNamespace>MauiGallery</RootNamespace>
+  </PropertyGroup>
+  <PropertyGroup>
+    <ApplicationTitle>MvvmDialogs MAUI Gallery</ApplicationTitle>
+    <ApplicationId>org.hanumaninstitute.mvvmdialogs.mauigallery</ApplicationId>
+    <DefineConstants Condition="'$(BuildMauiNativePickers)' == 'true'">$(DefineConstants);MVVMDIALOGS_NATIVE_PICKERS</DefineConstants>
+    <CodesignEntitlements Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">Platforms/MacCatalyst/Entitlements.plist</CodesignEntitlements>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Avalonia/Gallery/Gallery/Models/Country*.cs"
+             Link="Models/%(Filename)%(Extension)" />
+    <Compile Include="../../Avalonia/Gallery/Gallery/ViewModels/SelectionViewModel.cs"
+             Link="ViewModels/SelectionViewModel.cs" />
+    <Compile Include="../TabHost.cs" Link="Views/TabHost.cs" />
+    <Compile Include="../CheckBoxSizing.cs" Link="Views/CheckBoxSizing.cs" />
+    <PackageReference Include="Microsoft.Maui.Controls" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
+    <PackageReference Include="ReactiveUI" />
+    <PackageReference Include="ReactiveUI.SourceGenerators" />
+    <ProjectReference Include="../../../src/MvvmDialogs.Maui.Toolkit/MvvmDialogs.Maui.Toolkit.csproj" />
+    <ProjectReference Include="../../../src/MvvmDialogs.Generators/MvvmDialogs.Generators.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

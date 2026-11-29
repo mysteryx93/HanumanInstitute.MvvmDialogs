@@ -1,0 +1,10 @@
+global using System;
+global using System.ComponentModel;
+global using System.Threading.Tasks;
+global using HanumanInstitute.MvvmDialogs;
+global using HanumanInstitute.MvvmDialogs.Maui;
+global using Microsoft.Maui;
+global using Microsoft.Maui.Controls;
+global using Microsoft.Maui.Hosting;
+global using ReactiveUI;
+global using ReactiveUI.SourceGenerators;

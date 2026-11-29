@@ -1,0 +1,29 @@
+<Project Sdk="Uno.Sdk/7.0.22">
+  <PropertyGroup>
+    <AssemblyName>UnoPhotoCraft</AssemblyName>
+    <RootNamespace>UnoPhotoCraft</RootNamespace>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(UnoSampleFrameworks)' == ''">
+    <TargetFrameworks>$(CurrentDotNetTargetFramework)-desktop</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);$(CurrentDotNetTargetFramework)-windows10.0.26100</TargetFrameworks>
+  </PropertyGroup>
+  <PropertyGroup>
+    <ApplicationTitle>MvvmDialogs Uno PhotoCraft</ApplicationTitle>
+    <ApplicationId>org.hanumaninstitute.mvvmdialogs.unophotocraft</ApplicationId>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Avalonia/PhotoCraft/PhotoCraft/*.cs" Link="PhotoCraft/%(Filename)%(Extension)" />
+    <Compile Include="../../Avalonia/PhotoCraft/ViewModels/*.cs" Link="ViewModels/%(Filename)%(Extension)" />
+    <Page Include="../../WinUI/PhotoCraft/Views/PhotoCraftWorkspaceView.xaml" Link="Views/PhotoCraftWorkspaceView.xaml" />
+    <Compile Include="../../WinUI/PhotoCraft/Views/PhotoCraftWorkspaceView.xaml.cs" Link="Views/PhotoCraftWorkspaceView.xaml.cs" />
+    <Compile Include="../../WinUI/PhotoCraft/PhotoCraftApplication.cs" Link="PhotoCraftApplication.cs" />
+    <PackageReference Include="ReactiveUI" />
+    <PackageReference Include="ReactiveUI.SourceGenerators" />
+    <ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) != 'windows'"
+                      Include="../../../src/MvvmDialogs.Uno/MvvmDialogs.Uno.csproj" />
+    <ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'"
+                      Include="../../../src/MvvmDialogs.WinUI/MvvmDialogs.WinUI.csproj" />
+    <ProjectReference Include="../../../src/MvvmDialogs.Generators/MvvmDialogs.Generators.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

@@ -1,4 +1,4 @@
-﻿namespace HanumanInstitute.MvvmDialogs.FrameworkDialogs;
+namespace HanumanInstitute.MvvmDialogs.FrameworkDialogs;
 
 /// <summary>
 /// Settings for OpenFileDialog.
@@ -12,12 +12,13 @@ public class OpenFileDialogSettings : FileDialogSettings
 
     /// <summary>
     /// Gets or sets a value indicating whether the open file dialog contains a read-only check box.
-    /// Only supported in WPF.
+    /// Supported by the WPF file picker.
     /// </summary>
     public bool ShowReadOnly { get; set; }
 
     /// <summary>
-    /// Gets or sets a value indicating whether the read-only check box displayed by the open file dialog is selected.
+    /// Gets or sets the state of the read-only check box before showing the WPF file picker.
+    /// The WPF picker updates this value when the user accepts the selection.
     /// </summary>
     public bool ReadOnlyChecked { get; set; }
 }

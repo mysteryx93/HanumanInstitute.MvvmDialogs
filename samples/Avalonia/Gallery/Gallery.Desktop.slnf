@@ -1,0 +1,9 @@
+{
+  "solution": {
+    "path": "Gallery.slnx",
+    "projects": [
+      "Gallery\\Gallery.csproj",
+      "Gallery.Desktop\\Gallery.Desktop.csproj"
+    ]
+  }
+}

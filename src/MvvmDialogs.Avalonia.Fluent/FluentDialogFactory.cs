@@ -37,57 +37,53 @@ public class FluentDialogFactory : DialogFactoryBase
 
     private async Task<FAContentDialogResult> ShowContentDialogAsync(IView? owner, ContentDialogSettings settings)
     {
-        owner.CheckNotNull();
         var view = new FluentContentView(settings);
-        using var events = view.ViewModel != null ? GetDialogManager().HandleDialogEvents(view.ViewModel, view) : null;
-        await view.ShowDialogAsync(owner).ConfigureAwait(true);
+        await ShowRegisteredDialogAsync(owner, view).ConfigureAwait(true);
         return view.DialogResult;
     }
 
     private async Task<object?> ShowTaskDialogAsync(IView? owner, TaskDialogSettings settings)
     {
-        owner.CheckNotNull();
         var view = new FluentTaskView(settings);
-        using var events = view.ViewModel != null ? GetDialogManager().HandleDialogEvents(view.ViewModel, view) : null;
-        await view.ShowDialogAsync(owner).ConfigureAwait(true);
+        await ShowRegisteredDialogAsync(owner, view).ConfigureAwait(true);
         return view.DialogResult;
     }
 
     private async Task<bool?> ShowMessageBoxContentDialogAsync(IView? owner, MessageBoxSettings settings)
     {
+        var buttons = settings.Button;
         var apiSettings = new ContentDialogSettings
         {
             Title = settings.Title,
             Content = settings.Content,
-            DefaultButton = FAContentDialogButton.Primary
+            DefaultButton = buttons switch
+            {
+                MessageBoxButton.Ok => FAContentDialogButton.Close,
+                MessageBoxButton.YesNo or MessageBoxButton.YesNoCancel when settings.DefaultValue == false =>
+                    FAContentDialogButton.Secondary,
+                MessageBoxButton.OkCancel or MessageBoxButton.YesNoCancel when settings.DefaultValue == null =>
+                    FAContentDialogButton.Close,
+                _ => FAContentDialogButton.Primary
+            }
         };
-        var yes = FAContentDialogResult.Primary;
-        var no = FAContentDialogResult.Secondary;
-        if (settings.Button == MessageBoxButton.Ok)
-        {
-            apiSettings.CloseButtonText = "OK";
-            apiSettings.DefaultButton = FAContentDialogButton.Close;
-            yes = FAContentDialogResult.None;
-        }
-        else if (settings.Button == MessageBoxButton.OkCancel)
-        {
-            apiSettings.PrimaryButtonText = "OK";
-            apiSettings.CloseButtonText = "Cancel";
-        }
-        else if (settings.Button == MessageBoxButton.YesNo)
-        {
-            apiSettings.PrimaryButtonText = "Yes";
-            apiSettings.SecondaryButtonText = "No";
-        }
-        else if (settings.Button == MessageBoxButton.YesNoCancel)
-        {
-            apiSettings.PrimaryButtonText = "Yes";
-            apiSettings.SecondaryButtonText = "No";
-            apiSettings.CloseButtonText = "Cancel";
-        }
+        (apiSettings.PrimaryButtonText, apiSettings.SecondaryButtonText, apiSettings.CloseButtonText) =
+            buttons switch
+            {
+                MessageBoxButton.Ok => (string.Empty, string.Empty, "OK"),
+                MessageBoxButton.OkCancel => ("OK", string.Empty, "Cancel"),
+                MessageBoxButton.YesNo => ("Yes", "No", string.Empty),
+                MessageBoxButton.YesNoCancel => ("Yes", "No", "Cancel"),
+                _ => (string.Empty, string.Empty, string.Empty)
+            };
 
         var result = await ShowContentDialogAsync(owner, apiSettings).ConfigureAwait(true);
-        return result == yes ? true : result == no ? false : null;
+        return result switch
+        {
+            FAContentDialogResult.None when buttons == MessageBoxButton.Ok => true,
+            FAContentDialogResult.Primary when buttons != MessageBoxButton.Ok => true,
+            FAContentDialogResult.Secondary => false,
+            _ => null
+        };
     }
 
     private async Task<bool?> ShowMessageBoxTaskDialogAsync(IView? owner, MessageBoxSettings settings)
@@ -97,8 +93,22 @@ public class FluentDialogFactory : DialogFactoryBase
             Title = settings.Title,
             Content = settings.Content,
             Buttons = SyncButton(settings.Button, settings.DefaultValue),
-
-            // Icon = SyncIcon(settings.Icon)
+            IconSource = settings.Icon switch
+            {
+                MessageBoxImage.Information => new FAFontIconSource
+                {
+                    Glyph = "ⓘ"
+                },
+                MessageBoxImage.Warning or MessageBoxImage.Exclamation => new FAFontIconSource
+                {
+                    Glyph = "⚠"
+                },
+                MessageBoxImage.Error or MessageBoxImage.Stop => new FAFontIconSource
+                {
+                    Glyph = "⊗"
+                },
+                _ => null
+            }
         };
 
         var result = await ShowTaskDialogAsync(owner, apiSettings).ConfigureAwait(true);

@@ -1,0 +1,19 @@
+<Application x:Class="MauiGallery.App"
+             xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:MauiGallery"
+             xmlns:md="clr-namespace:HanumanInstitute.MvvmDialogs.Maui;assembly=HanumanInstitute.MvvmDialogs.Maui">
+    <Application.Resources>
+        <local:GeneratedViewLocator x:Key="ViewLocator" />
+        <md:ViewLocatorTemplateSelector x:Key="ViewTemplates" ViewLocator="{StaticResource ViewLocator}" />
+        <Style x:Key="GalleryResultText" TargetType="Label">
+            <Setter Property="TextColor" Value="{AppThemeBinding Light=#176536, Dark=#83DBA2}" />
+        </Style>
+        <Style x:Key="GalleryListRow" TargetType="Label">
+            <Setter Property="Padding" Value="0,4" />
+        </Style>
+        <Style TargetType="CollectionView">
+            <Setter Property="ItemTemplate" Value="{StaticResource ViewTemplates}" />
+        </Style>
+    </Application.Resources>
+</Application>

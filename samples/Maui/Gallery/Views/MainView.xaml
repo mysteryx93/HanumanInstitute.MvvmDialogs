@@ -1,0 +1,9 @@
+<Window xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+        xmlns:views="clr-namespace:MauiGallery.Views"
+        x:Class="MauiGallery.Views.MainView"
+        Title="MvvmDialogs MAUI Gallery" Width="680" Height="490">
+    <ContentPage>
+        <views:GalleryView />
+    </ContentPage>
+</Window>

@@ -1,0 +1,38 @@
+<UserControl x:Class="AvaloniaWorkspace.Views.MainView"
+             xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:design="using:AvaloniaWorkspace"
+             xmlns:vm="using:MvvmDialogs.Samples.Workspace.ViewModels"
+             xmlns:views="using:MvvmDialogs.Samples.Workspace.Views"
+             x:DataType="vm:MainViewModel" d:DataContext="{x:Static design:DesignData.Main}">
+    <Grid RowDefinitions="Auto,*">
+        <WrapPanel ItemSpacing="8" LineSpacing="8" Margin="8,6">
+            <Button Content="New document" Command="{Binding OpenDocumentCommand}" />
+            <Button Content="Open Panel A" Command="{Binding OpenPanelACommand}" />
+            <Button Content="Open Panel B" Command="{Binding OpenPanelBCommand}" />
+        </WrapPanel>
+        <Grid Grid.Row="1" ClipToBounds="True">
+            <Grid x:Name="DocumentsArea" ClipToBounds="True">
+                <TabControl ItemsSource="{Binding Documents}" Padding="0"
+                            SelectedItem="{Binding Documents.CurrentItem, Mode=TwoWay}"
+                            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                            AutomationProperties.Name="Documents">
+                    <TabControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:DocumentViewModel">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+                                <Button Content="×" Command="{Binding CloseDocumentCommand}" Width="24" Height="24"
+                                        Padding="0"
+                                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                        AutomationProperties.Name="{Binding Title, StringFormat='Close {0}'}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </TabControl.ItemTemplate>
+                </TabControl>
+                <TextBlock Text="No documents open" IsVisible="{Binding !Documents.Count}" IsHitTestVisible="False"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Grid>
+            <views:PanelHost x:Name="PanelsArea" />
+        </Grid>
+    </Grid>
+</UserControl>

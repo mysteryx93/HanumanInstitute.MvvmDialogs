@@ -1,0 +1,8 @@
+<UserControl x:Class="AvaloniaWorkspace.Views.PanelBView"
+             xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:design="using:AvaloniaWorkspace"
+             xmlns:vm="using:MvvmDialogs.Samples.Workspace.ViewModels" x:DataType="vm:PanelBViewModel"
+             d:DataContext="{x:Static design:DesignData.PanelB}">
+    <CheckBox Content="Ask for confirmation" IsChecked="{Binding AskForConfirmation}" />
+</UserControl>

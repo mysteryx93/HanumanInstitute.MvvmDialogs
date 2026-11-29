@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(LtsDotNetTargetFramework)</TargetFramework>
+    <AssemblyName>HanumanInstitute.MvvmDialogs.Uno</AssemblyName>
+    <RootNamespace>HanumanInstitute.MvvmDialogs.Uno</RootNamespace>
+    <Description>Navigate views and show framework dialogs from Uno Platform view models.</Description>
+    <PackageTags>$(PackageTags) uno</PackageTags>
+    <PackageIcon>icon_64x64.png</PackageIcon>
+    <PackageProjectUrl>$(RepositoryUrl)/blob/master/docs/uno.md</PackageProjectUrl>
+    <SignAssembly>true</SignAssembly>
+    <AssemblyOriginatorKeyFile>../StrongName.snk</AssemblyOriginatorKeyFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <DefineConstants>$(DefineConstants);MVVMDIALOGS_UNO</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../MvvmDialogs/MvvmDialogs.csproj" PrivateAssets="none" />
+    <PackageReference Include="Uno.WinUI" />
+    <Compile Include="../MvvmDialogs.WinUI/DialogFactory.cs" Link="DialogFactory.cs" />
+    <Compile Include="../MvvmDialogs.WinUI/DialogManager.cs" Link="DialogManager.cs" />
+    <Compile Include="../MvvmDialogs.WinUI/Navigation/ContentDialogPresenter.cs"
+             Link="Navigation/ContentDialogPresenter.cs" />
+    <Compile Include="../MvvmDialogs.WinUI/Navigation/NavigationRoot.cs" Link="Navigation/NavigationRoot.cs" />
+    <Compile Include="../MvvmDialogs.WinUI/Navigation/ViewWrapper.cs" Link="Navigation/ViewWrapper.cs" />
+    <Compile Include="../MvvmDialogs.WinUI/ViewLocatorBase.cs" Link="ViewLocatorBase.cs" />
+    <Compile Include="../MvvmDialogs.WinUI/ViewLocatorPresenter.cs" Link="ViewLocatorPresenter.cs" />
+    <Compile Include="../MvvmDialogs.WinUI/ViewLocatorTemplateSelector.cs" Link="ViewLocatorTemplateSelector.cs" />
+    <Compile Include="../MvvmDialogs.WinUI/DialogService.cs" Link="DialogService.cs" />
+    <Compile Include="../MvvmDialogs.WinUI/GeneratedViewLocatorBase.cs" Link="GeneratedViewLocatorBase.cs" />
+    <Compile Include="../MvvmDialogs.WinUI/StrongViewLocator.cs" Link="StrongViewLocator.cs" />
+    <Compile Include="../MvvmDialogs.Avalonia/FileTypeRegistration.cs" Link="FileTypeRegistration.cs" />
+    <None Include="../icon_64x64.png" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>

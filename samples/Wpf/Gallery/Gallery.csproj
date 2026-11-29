@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>WpfGallery</AssemblyName>
+    <RootNamespace>WpfGallery</RootNamespace>
+  </PropertyGroup>
+  <PropertyGroup>
+    <TargetFramework>$(CurrentDotNetTargetFramework)-windows10.0.19041.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Avalonia/Gallery/Gallery/Models/Country*.cs"
+             Link="Models/%(Filename)%(Extension)" />
+    <Compile Include="../../Avalonia/Gallery/Gallery/ViewModels/SelectionViewModel.cs"
+             Link="ViewModels/SelectionViewModel.cs" />
+    <PackageReference Include="ReactiveUI.Wpf" />
+    <PackageReference Include="ReactiveUI.SourceGenerators" />
+    <PackageReference Include="Splat.DependencyInjection.SourceGenerator" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
+    <ProjectReference Include="../../../src/MvvmDialogs.Wpf/MvvmDialogs.Wpf.csproj" />
+    <ProjectReference Include="../../../src/MvvmDialogs.Generators/MvvmDialogs.Generators.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

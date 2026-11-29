@@ -1,4 +1,3 @@
-﻿using HanumanInstitute.MvvmDialogs.Wpf.Api;
 using Win32Button = System.Windows.MessageBoxButton;
 using Win32Image = System.Windows.MessageBoxImage;
 using Win32Result = System.Windows.MessageBoxResult;
@@ -13,26 +12,13 @@ namespace HanumanInstitute.MvvmDialogs.Wpf;
 /// </summary>
 public class DialogFactory : DialogFactoryBase
 {
-    private readonly IFrameworkDialogsApi _api;
-
     /// <summary>
     /// Initializes a new instance of a FrameworkDialog.
     /// </summary>
     /// <param name="chain">If the dialog is not handled by this class, calls this other handler next.</param>
     public DialogFactory(IDialogFactory? chain = null)
-        : this(chain, null)
-    {
-    }
-
-    /// <summary>
-    /// Initializes a new instance of a FrameworkDialog.
-    /// </summary>
-    /// <param name="chain">If the dialog is not handled by this class, calls this other handler next.</param>
-    /// <param name="api">An interface exposing WPF framework dialogs.</param>
-    internal DialogFactory(IDialogFactory? chain, IFrameworkDialogsApi? api)
         : base(chain)
     {
-        _api = api ?? new FrameworkDialogsApi();
     }
 
     /// <summary>
@@ -49,6 +35,9 @@ public class DialogFactory : DialogFactoryBase
     /// Gets or sets whether to display on the currently active desktop even if a user is not logged on to the computer. Specifies that the message box is displayed from a .NET Windows Service application in order to notify the user of an event.
     /// </summary>
     public bool MessageBoxServiceNotification { get; set; }
+
+    // Gets whether message boxes requested without an owner are desktop notifications.
+    internal bool UsesDesktopNotifications => MessageBoxDefaultDesktopOnly || MessageBoxServiceNotification;
 
     /// <inheritdoc />
     public override async Task<object?> ShowDialogAsync<TSettings>(ViewWrapper? owner, TSettings settings) =>
@@ -72,101 +61,163 @@ public class DialogFactory : DialogFactoryBase
             _ => base.ShowDialog(owner, settings)
         };
 
-    private IReadOnlyList<IDialogStorageFolder> ShowOpenFolderDialog(ViewWrapper? owner, OpenFolderDialogSettings settings)
+    // Configures and shows the native folder picker for this target.
+    private static IReadOnlyList<IDialogStorageFolder> ShowOpenFolderDialog(ViewWrapper? owner, OpenFolderDialogSettings settings)
     {
-        var apiSettings = new OpenFolderApiSettings
+        using var dialog = new FolderBrowserDialog
         {
-            Description = settings.Title,
-            SelectedPath = settings.SuggestedStartLocation?.TryGetLocalPath(),
-            HelpRequest = settings.HelpRequest
+            Description = settings.Title
         };
+#if NET10_0_OR_GREATER
+        dialog.InitialDirectory = settings.SuggestedStartLocation?.LocalPath ?? string.Empty;
+        dialog.Multiselect = settings.AllowMultiple ?? false;
+#else
+        dialog.SelectedPath = settings.SuggestedStartLocation?.LocalPath;
+#endif
+        if (settings.HelpRequest != null)
+        {
+            dialog.HelpRequest += settings.HelpRequest;
+        }
+        if (dialog.ShowDialog(owner?.Ref) != DialogResult.OK)
+        {
+            return [];
+        }
 
-        return _api.ShowOpenFolderDialog(owner?.Ref, apiSettings);
+#if NET10_0_OR_GREATER
+        return dialog.SelectedPaths.Select(path => new DesktopDialogStorageFolder(path)).ToArray();
+#else
+        return [new DesktopDialogStorageFolder(dialog.SelectedPath!)];
+#endif
     }
 
-    private IReadOnlyList<IDialogStorageFile> ShowOpenFileDialog(ViewWrapper? owner, OpenFileDialogSettings settings)
+    // Reads the selected filter and checkbox state from the accepted native dialog.
+    private static IReadOnlyList<IDialogStorageFile> ShowOpenFileDialog(ViewWrapper? owner, OpenFileDialogSettings settings)
     {
-        var apiSettings = new OpenFileApiSettings
+        using var dialog = new OpenFileDialog
         {
-            CheckFileExists = true,
             Multiselect = settings.AllowMultiple ?? false,
             ReadOnlyChecked = settings.ReadOnlyChecked,
             ShowReadOnly = settings.ShowReadOnly
         };
-        AddSharedSettings(apiSettings, settings);
+        if (settings is WpfOpenFileDialogSettings wpfSettings)
+        {
+            ApplyWpfFileSettings(
+                dialog,
+                wpfSettings.AddExtension,
+                wpfSettings.CheckFileExists,
+                wpfSettings.CheckPathExists,
+                wpfSettings.CustomPlaces);
+        }
+        var filters = ApplyFileSettings(dialog, settings);
 
-        var result = _api.ShowOpenFileDialog(owner?.Ref, apiSettings) ?? Array.Empty<IDialogStorageFile>();
-        return WithSelectedFilter(settings, result, apiSettings.FilterIndex);
+        settings.SelectedFileType = null;
+        if (dialog.ShowDialog(owner?.Ref) != DialogResult.OK)
+        {
+            return [];
+        }
+
+        settings.ReadOnlyChecked = dialog.ReadOnlyChecked;
+        settings.SelectedFileType = FilterAt(filters, dialog.FilterIndex);
+        return dialog.FileNames.Select(path => new DesktopDialogStorageFile(path)).ToArray();
     }
 
-    private IDialogStorageFile? ShowSaveFileDialog(ViewWrapper? owner, SaveFileDialogSettings settings)
+    // Applies optional save settings and returns the accepted native path.
+    private static IDialogStorageFile? ShowSaveFileDialog(ViewWrapper? owner, SaveFileDialogSettings settings)
     {
-        var apiSettings = new SaveFileApiSettings
+        using var dialog = new SaveFileDialog
         {
             DefaultExt = settings.DefaultExtension ?? string.Empty
         };
+        if (settings is WpfSaveFileDialogSettings wpfSettings)
+        {
+            ApplyWpfFileSettings(
+                dialog,
+                wpfSettings.AddExtension,
+                wpfSettings.CheckFileExists,
+                wpfSettings.CheckPathExists,
+                wpfSettings.CustomPlaces);
+            if (wpfSettings.CreatePrompt.HasValue)
+            {
+                dialog.CreatePrompt = wpfSettings.CreatePrompt.Value;
+            }
+        }
         if (settings.ShowOverwritePrompt.HasValue)
         {
-            apiSettings.OverwritePrompt = settings.ShowOverwritePrompt.Value;
+            dialog.OverwritePrompt = settings.ShowOverwritePrompt.Value;
         }
-        AddSharedSettings(apiSettings, settings);
+        var filters = ApplyFileSettings(dialog, settings);
 
-        var result = _api.ShowSaveFileDialog(owner?.Ref, apiSettings);
-        return WithSelectedFilter(settings, result, apiSettings.FilterIndex);
+        settings.SelectedFileType = null;
+        if (dialog.ShowDialog(owner?.Ref) != DialogResult.OK)
+        {
+            return null;
+        }
+
+        settings.SelectedFileType = FilterAt(filters, dialog.FilterIndex);
+        return new DesktopDialogStorageFile(dialog.FileName);
     }
 
-    private void AddSharedSettings(FileApiSettings d, FileDialogSettings s)
+    // Applies explicit WPF overrides and leaves unspecified properties at native defaults.
+    private static void ApplyWpfFileSettings(
+        FileDialog dialog,
+        bool? addExtension,
+        bool? checkFileExists,
+        bool? checkPathExists,
+        FileDialogCustomPlacesCollection customPlaces)
     {
-        d.InitialDirectory = s.SuggestedStartLocation?.TryGetLocalPath() ?? string.Empty;
-        d.FileName = s.SuggestedFileName;
-        d.DereferenceLinks = s.DereferenceLinks;
-        d.Filter = SyncFilters(s.Filters);
-        d.FilterIndex = FilterIndex(s);
-        d.Title = s.Title;
-        d.ShowHelp = s.HelpRequest != null;
-        d.HelpRequest = s.HelpRequest;
+        if (addExtension.HasValue)
+        {
+            dialog.AddExtension = addExtension.Value;
+        }
+        if (checkFileExists.HasValue)
+        {
+            dialog.CheckFileExists = checkFileExists.Value;
+        }
+        if (checkPathExists.HasValue)
+        {
+            dialog.CheckPathExists = checkPathExists.Value;
+        }
+        foreach (var place in customPlaces)
+        {
+            dialog.CustomPlaces.Add(place);
+        }
     }
 
-    /// <summary>
-    /// Encodes the list of filters in the Win32 API format:
-    /// "Image Files (*.BMP;*.JPG;*.GIF)|*.BMP;*.JPG;*.GIF|All files (*.*)|*.*"
-    /// </summary>
-    /// <param name="filters">The list of filters to encode.</param>
-    /// <returns>A string representation of the list compatible with Win32 API.</returns>
+    // Maps shared settings and returns the filter order used by the native dialog.
+    private static FileFilter[] ApplyFileSettings(FileDialog dialog, FileDialogSettings settings)
+    {
+        dialog.InitialDirectory = settings.SuggestedStartLocation?.LocalPath ?? string.Empty;
+        dialog.FileName = settings.SuggestedFileName;
+        dialog.DereferenceLinks = settings.DereferenceLinks;
+        var filters = settings.Filters.ToArray();
+        dialog.Filter = SyncFilters(filters);
+        var index = settings.SuggestedFileType?.IndexIn(filters) ?? -1;
+        if (index >= 0)
+        {
+            dialog.FilterIndex = index + 1;
+        }
+        dialog.Title = settings.Title;
+        dialog.ShowHelp = settings.HelpRequest != null;
+        if (settings.HelpRequest != null)
+        {
+            dialog.HelpRequest += settings.HelpRequest;
+        }
+        return filters;
+    }
+
+    // Encodes the list of filters in the Win32 API format:
+    // "Image Files (*.BMP;*.JPG;*.GIF)|*.BMP;*.JPG;*.GIF|All files (*.*)|*.*"
+    // The list of filters to encode.
+    // A string representation of the list compatible with Win32 API.
     private static string SyncFilters(IList<FileFilter> filters)
     {
-        var result = new StringBuilder();
-        foreach (var item in filters)
-        {
-            // Add separator.
-            if (result.Length > 0)
+        return string.Join(
+            "|",
+            filters.Select(filter =>
             {
-                result.Append('|');
-            }
-
-            // Get all extensions as a string.
-            var extDesc = item.ExtensionsToString();
-            // Get name including extensions.
-            var name = item.NameToString(extDesc);
-            // Add name+extensions for display.
-            result.Append(name);
-            // Add extensions again for the API.
-            result.Append("|");
-            result.Append(extDesc);
-        }
-        return result.ToString();
-    }
-
-    // Win32 filter indexes are 1-based. Zero leaves the dialog's own default.
-    private static int FilterIndex(FileDialogSettings settings)
-    {
-        if (settings.SuggestedFileType == null)
-        {
-            return 0;
-        }
-
-        var index = settings.SuggestedFileType.IndexIn(settings.Filters);
-        return index < 0 ? 0 : index + 1;
+                var pattern = filter.ExtensionsToString();
+                return $"{filter.NameToString(pattern)}|{pattern}";
+            }));
     }
 
     private static FileFilter? FilterAt(IList<FileFilter> filters, int filterIndex)
@@ -180,33 +231,16 @@ public class DialogFactory : DialogFactoryBase
         return filters[index];
     }
 
-    // Records the chosen filter when the dialog returns a file.
-    private static IDialogStorageFile? WithSelectedFilter(FileDialogSettings settings, IDialogStorageFile? file, int filterIndex)
-    {
-        settings.SelectedFileType = file == null ? null : FilterAt(settings.Filters, filterIndex);
-        return file;
-    }
-
-    // Records the chosen filter when the dialog returns at least one file.
-    private static IReadOnlyList<IDialogStorageFile> WithSelectedFilter(FileDialogSettings settings, IReadOnlyList<IDialogStorageFile> files, int filterIndex)
-    {
-        settings.SelectedFileType = files.Count == 0 ? null : FilterAt(settings.Filters, filterIndex);
-        return files;
-    }
-
+    // Shows the message box with the native owner overload when one is available.
     private bool? ShowMessageBox(ViewWrapper? owner, MessageBoxSettings settings)
     {
-        var apiSettings = new MessageBoxApiSettings
-        {
-            MessageBoxText = settings.Content,
-            Caption = settings.Title,
-            Buttons = SyncButton(settings.Button),
-            Icon = SyncIcon(settings.Icon),
-            DefaultButton = SyncDefault(settings.Button, settings.DefaultValue),
-            Options = SyncOptions()
-        };
-
-        var button = _api.ShowMessageBox(owner?.Ref, apiSettings);
+        var buttons = SyncButton(settings.Button);
+        var icon = SyncIcon(settings.Icon);
+        var defaultButton = SyncDefault(settings.Button, settings.DefaultValue);
+        var options = SyncOptions(includeDesktopNotifications: owner == null);
+        var button = owner?.Ref is { } window
+            ? MessageBox.Show(window, settings.Content, settings.Title, buttons, icon, defaultButton, options)
+            : MessageBox.Show(settings.Content, settings.Title, buttons, icon, defaultButton, options);
         return button switch
         {
             Win32Result.Yes => true,
@@ -254,11 +288,12 @@ public class DialogFactory : DialogFactoryBase
             _ => Win32Result.None
         };
 
-    private Win32Options SyncOptions() =>
-        EvalOption(MessageBoxDefaultDesktopOnly, Win32Options.DefaultDesktopOnly) |
+    // WPF accepts the desktop notification flags only on the ownerless overload.
+    private Win32Options SyncOptions(bool includeDesktopNotifications) =>
+        EvalOption(includeDesktopNotifications && MessageBoxDefaultDesktopOnly, Win32Options.DefaultDesktopOnly) |
         EvalOption(MessageBoxRightToLeft, Win32Options.RightAlign) |
         EvalOption(MessageBoxRightToLeft, Win32Options.RtlReading) |
-        EvalOption(MessageBoxServiceNotification, Win32Options.ServiceNotification);
+        EvalOption(includeDesktopNotifications && MessageBoxServiceNotification, Win32Options.ServiceNotification);
 
     private static Win32Options EvalOption(bool cond, Win32Options option) =>
         cond ? option : Win32Options.None;

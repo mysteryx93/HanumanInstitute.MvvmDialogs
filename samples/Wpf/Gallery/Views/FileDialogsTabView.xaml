@@ -1,0 +1,26 @@
+<UserControl x:Class="WpfGallery.Views.FileDialogsTabView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:design="clr-namespace:WpfGallery"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             d:DataContext="{x:Static design:DesignData.FileDialogs}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="18">
+            <WrapPanel>
+                <CheckBox Content="Allow multi-select" IsChecked="{Binding AllowMultiple}" Margin="0,0,12,8" />
+                <CheckBox Content="Start in Documents" IsChecked="{Binding StartInDocuments}" Margin="0,0,12,8" />
+                <CheckBox Content="Confirm overwrite" IsChecked="{Binding ConfirmOverwrite}" Margin="0,0,12,8" />
+                <CheckBox Content="Pass owner" IsChecked="{Binding PassOwner}" Margin="0,0,12,8" />
+                <CheckBox Content="Synchronous" IsChecked="{Binding Synchronous}" />
+            </WrapPanel>
+            <WrapPanel>
+                <Button Content="Open file" Command="{Binding OpenCommand}" />
+                <Button Content="Select folder" Command="{Binding FolderCommand}" />
+                <Button Content="Choose save location" Command="{Binding SaveCommand}" />
+            </WrapPanel>
+            <TextBlock Style="{StaticResource ResultText}" Text="{Binding Message}" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

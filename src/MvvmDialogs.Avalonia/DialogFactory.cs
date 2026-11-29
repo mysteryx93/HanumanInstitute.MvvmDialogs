@@ -1,4 +1,3 @@
-﻿using HanumanInstitute.MvvmDialogs.Avalonia.Api;
 using HanumanInstitute.MvvmDialogs.FrameworkDialogs;
 
 namespace HanumanInstitute.MvvmDialogs.Avalonia;
@@ -6,30 +5,15 @@ namespace HanumanInstitute.MvvmDialogs.Avalonia;
 /// <summary>
 /// Handles OpenFileDialog, SaveFileDialog and OpenFolderDialog for Avalonia.
 /// </summary>
-public class DialogFactory : DialogFactoryBase
+public partial class DialogFactory : DialogFactoryBase
 {
-    private readonly IFrameworkDialogsApi _api;
-    // private readonly IPathInfoFactory _pathInfo;
-
     /// <summary>
     /// Initializes a new instance of a FrameworkDialog.
     /// </summary>
     /// <param name="chain">If the dialog is not handled by this class, calls this other handler next.</param>
     public DialogFactory(IDialogFactory? chain = null)
-        : this(chain, null)
-    {
-    }
-
-    /// <summary>
-    /// Initializes a new instance of a FrameworkDialog.
-    /// </summary>
-    /// <param name="chain">If the dialog is not handled by this class, calls this other handler next.</param>
-    /// <param name="api">An interface exposing Avalonia framework dialogs.</param>
-    internal DialogFactory(IDialogFactory? chain, IFrameworkDialogsApi? api)
         : base(chain)
     {
-        _api = api ?? new FrameworkDialogsApi();
-        // _pathInfo = pathInfo ?? new PathInfoFactory();
     }
 
     /// <inheritdoc />
@@ -48,86 +32,84 @@ public class DialogFactory : DialogFactoryBase
         {
             AllowMultiple = settings.AllowMultiple ?? false
         };
-        await AddSharedSettingsAsync(owner, apiSettings, settings);
+        var storage = GetStorage(owner);
+        using var acquiredStartFolder = await ApplySharedSettingsAsync(storage, apiSettings, settings);
 
-        return await _api.ShowOpenFolderDialogAsync(owner.GetRef(), apiSettings).ConfigureAwait(true);
+        return (await storage.OpenFolderPickerAsync(apiSettings)).Select(folder => folder.ToDialog()).ToList();
     }
 
     private async Task<IReadOnlyList<IDialogStorageFile>> ShowOpenFileDialogAsync(IView? owner, OpenFileDialogSettings settings)
     {
-        var filters = SyncFilters(settings.Filters);
+        var filters = settings.Filters.ToArray();
+        var choices = SyncFilters(filters);
         var apiSettings = new FilePickerOpenOptions
         {
             AllowMultiple = settings.AllowMultiple ?? false,
-            FileTypeFilter = filters,
-            SuggestedFileType = FindMappedFilter(settings.Filters, filters, settings.SuggestedFileType)
-            // d.ShowReadOnly = Settings.ShowReadOnly;
-            // d.ReadOnlyChecked = Settings.ReadOnlyChecked;
+            SuggestedFileName = settings.SuggestedFileName,
+            FileTypeFilter = choices,
+            SuggestedFileType = FindMappedFilter(filters, choices, settings.SuggestedFileType)
         };
-        await AddSharedSettingsAsync(owner, apiSettings, settings);
+        var storage = GetStorage(owner);
+        using var acquiredStartFolder = await ApplySharedSettingsAsync(storage, apiSettings, settings);
 
-        var result = await _api.ShowOpenFileDialogAsync(owner.GetRef(), apiSettings).ConfigureAwait(true);
-        return WithSelectedFilter(settings, filters, result);
+        var result = await storage.OpenFilePickerWithResultAsync(apiSettings).ConfigureAwait(true);
+        var files = (result.Files ?? []).Select(file => file.ToDialog()).ToList();
+        settings.SelectedFileType = files.Count == 0 ? null : FilterFor(filters, choices, result.SelectedFileType);
+        return files;
     }
 
     private async Task<IDialogStorageFile?> ShowSaveFileDialogAsync(IView? owner, SaveFileDialogSettings settings)
     {
-        var filters = SyncFilters(settings.Filters);
+        var filters = settings.Filters.ToArray();
+        var choices = SyncFilters(filters);
         var apiSettings = new FilePickerSaveOptions
         {
             DefaultExtension = string.IsNullOrEmpty(settings.DefaultExtension) ? null : settings.DefaultExtension,
-            FileTypeChoices = filters,
+            FileTypeChoices = choices,
             SuggestedFileName = settings.SuggestedFileName,
-            SuggestedFileType = FindMappedFilter(settings.Filters, filters, settings.SuggestedFileType)
+            SuggestedFileType = FindMappedFilter(filters, choices, settings.SuggestedFileType)
         };
         if (settings.ShowOverwritePrompt.HasValue)
         {
             apiSettings.ShowOverwritePrompt = settings.ShowOverwritePrompt.Value;
         }
 
-        await AddSharedSettingsAsync(owner, apiSettings, settings);
+        var storage = GetStorage(owner);
+        using var acquiredStartFolder = await ApplySharedSettingsAsync(storage, apiSettings, settings);
 
-        var result = await _api.ShowSaveFileDialogAsync(owner.GetRef(), apiSettings).ConfigureAwait(true);
-        return WithSelectedFilter(settings, filters, result);
+        var result = await storage.SaveFilePickerWithResultAsync(apiSettings).ConfigureAwait(true);
+        settings.SelectedFileType = result.File == null ? null : FilterFor(filters, choices, result.SelectedFileType);
+        return result.File?.ToDialog();
     }
 
-    private async Task AddSharedSettingsAsync(IView? owner, PickerOptions d, PickerDialogSettings s)
+    // Resolves the provider from the top level that owns the dialog.
+    private static IStorageProvider GetStorage(IView? owner)
     {
-        // d.DereferenceLinks = s.DereferenceLinks;
-        // d.Directory = s.InitialDirectory;
-        // d.InitialFileName = s.InitialFile;
-        // d.Filters = SyncFilters(s.Filters);
-        var storage = StorageExtensions.GetStorageProvider(owner.GetRef());
-        // A detached owner contributes no start folder. The picker call reports the missing provider.
-        if (s.SuggestedStartLocation != null && storage != null)
+        var control = owner.GetOverlayOwner().CheckNotNull();
+        return TopLevel.GetTopLevel(control)?.StorageProvider ??
+               throw new ArgumentException("The dialog owner is not attached to a top-level view, so it has no storage provider.", nameof(owner));
+    }
+
+    // Sets the picker options and returns only a start folder acquired by this factory.
+    private static async Task<IStorageFolder?> ApplySharedSettingsAsync(IStorageProvider storage, PickerOptions options, PickerDialogSettings settings)
+    {
+        options.Title = settings.Title;
+        if (settings.SuggestedStartLocation is not { } start)
         {
-            d.SuggestedStartLocation = await s.SuggestedStartLocation.ToAvaloniaAsync(storage);
-        }
-
-        d.Title = s.Title;
-    }
-
-    // Records the chosen filter when the dialog returns at least one file.
-    private static IReadOnlyList<IDialogStorageFile> WithSelectedFilter(OpenFileDialogSettings settings, IList<FilePickerFileType> mapped, OpenFilePickerResult result)
-    {
-        var files = (result.Files ?? [])
-            .Select(IDialogStorageFile (file) => new AvaloniaDialogStorageFile(file))
-            .ToList();
-        settings.SelectedFileType = files.Count == 0 ? null : FilterFor(settings.Filters, mapped, result.SelectedFileType);
-        return files;
-    }
-
-    // Records the chosen filter when the dialog returns a file.
-    private static IDialogStorageFile? WithSelectedFilter(SaveFileDialogSettings settings, IList<FilePickerFileType> mapped, SaveFilePickerResult result)
-    {
-        if (result.File == null)
-        {
-            settings.SelectedFileType = null;
             return null;
         }
 
-        settings.SelectedFileType = FilterFor(settings.Filters, mapped, result.SelectedFileType);
-        return new AvaloniaDialogStorageFile(result.File);
+        if (start is AvaloniaDialogStorageFolder borrowed)
+        {
+            options.SuggestedStartLocation = borrowed.Source;
+            return null;
+        }
+
+        var folder = start.LocalPath is { } path
+            ? await storage.TryGetFolderFromPathAsync(path).ConfigureAwait(true)
+            : await storage.TryGetFolderFromPathAsync(start.Path).ConfigureAwait(true);
+        options.SuggestedStartLocation = folder;
+        return folder;
     }
 
     // The picker returns the file type instance this factory created.
@@ -138,15 +120,20 @@ public class DialogFactory : DialogFactoryBase
             return null;
         }
 
+        FileFilter? match = null;
         for (var i = 0; i < mapped.Count && i < filters.Count; i++)
         {
             if (ReferenceEquals(mapped[i], selected))
             {
-                return filters[i];
+                // More than one filter can map to Avalonia's all-files instance.
+                if (match != null)
+                {
+                    return null;
+                }
+                match = filters[i];
             }
         }
-
-        return null;
+        return match;
     }
 
     private static FilePickerFileType? FindMappedFilter(IList<FileFilter> filters, IList<FilePickerFileType> mapped, FileFilter? selected)
@@ -160,11 +147,28 @@ public class DialogFactory : DialogFactoryBase
         return index < 0 ? null : mapped[index];
     }
 
-    private static List<FilePickerFileType> SyncFilters(IList<FileFilter> filters) =>
-        filters.Select(x => new FilePickerFileType(x.NameToString(x.ExtensionsToString()))
+    // Supplies the normalized extensions and platform metadata expected by the storage provider.
+    private List<FilePickerFileType> SyncFilters(IList<FileFilter> filters) =>
+        filters.Select(ToPickerType).ToList();
+
+    // Uses the provider's all-files type so browser pickers can identify the unrestricted choice.
+    private FilePickerFileType ToPickerType(FileFilter filter)
+    {
+        var extensions = filter.Extensions?.Select(extension => extension.TrimStart('.')).ToArray() ?? [];
+        if (extensions.Contains("*"))
         {
-            Patterns = x.Extensions?.Select(y => "*." + y.TrimStart('.')).ToList(),
-            MimeTypes = x.MimeTypes,
-            AppleUniformTypeIdentifiers = x.AppleUniformTypeIdentifiers
-        }).ToList();
+            return FilePickerFileTypes.All;
+        }
+
+        var types = extensions.Select(GetFileType).ToArray();
+        var appleTypes = types.Select(type => type.AppleType).OfType<string>().Distinct().ToArray();
+        // Avalonia iOS resolves patterns first. Supply identifiers directly when all extensions are mapped.
+        var useAppleTypes = OperatingSystem.IsIOS() && types.Length > 0 && types.All(type => type.AppleType != null);
+        return new FilePickerFileType(filter.NameToString(filter.ExtensionsToString()))
+        {
+            Patterns = useAppleTypes ? null : extensions.Select(extension => "*." + extension).ToArray(),
+            MimeTypes = types.Select(type => type.MimeType).OfType<string>().Distinct().ToArray(),
+            AppleUniformTypeIdentifiers = appleTypes
+        };
+    }
 }

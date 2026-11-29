@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>WpfOokiiFolderPicker</AssemblyName>
+    <RootNamespace>WpfOokiiFolderPicker</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Ookii.Dialogs.Wpf" />
+    <ProjectReference Include="../../../src/MvvmDialogs.Wpf/MvvmDialogs.Wpf.csproj" />
+  </ItemGroup>
+</Project>

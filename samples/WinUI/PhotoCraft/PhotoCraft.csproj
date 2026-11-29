@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>WinUIPhotoCraft</AssemblyName>
+    <RootNamespace>WinUIPhotoCraft</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Avalonia/PhotoCraft/PhotoCraft/*.cs" Link="PhotoCraft/%(Filename)%(Extension)" />
+    <Compile Include="../../Avalonia/PhotoCraft/ViewModels/*.cs" Link="ViewModels/%(Filename)%(Extension)" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" />
+    <PackageReference Include="ReactiveUI" />
+    <PackageReference Include="ReactiveUI.SourceGenerators" />
+    <ProjectReference Include="../../../src/MvvmDialogs.WinUI/MvvmDialogs.WinUI.csproj" />
+    <ProjectReference Include="../../../src/MvvmDialogs.Generators/MvvmDialogs.Generators.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

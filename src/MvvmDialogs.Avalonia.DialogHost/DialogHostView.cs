@@ -59,6 +59,7 @@ public class DialogHostView : IView
     /// <inheritdoc />
     public async Task ShowDialogAsync(IView owner)
     {
+        DialogResult = null;
         var control = owner.GetOverlayOwner();
         var root = control is Window window ? window.Presenter : control;
         var host = (control as ContentControl)?.Content as DialogHostAvalonia.DialogHost ??
@@ -71,7 +72,6 @@ public class DialogHostView : IView
                 await owner.RunOverlayAsync(_ => ShowSessionAsync(host), Close, CloseHost);
                 return;
             }
-
             await owner.WithOverlaySurfaceAsync(
                 surface =>
                 {
@@ -86,7 +86,10 @@ public class DialogHostView : IView
                 Close,
                 ownerClosed: CloseHost);
         }
-        finally { _session = null; }
+        finally
+        {
+            _session = null;
+        }
 
         // The native host closes every session without a veto when its owner disappears.
         void CloseHost() => host?.SetCurrentValue(DialogHostAvalonia.DialogHost.IsOpenProperty, false);
@@ -98,8 +101,14 @@ public class DialogHostView : IView
         host.CloseOnClickAway = Settings.CloseOnClickAway;
         host.CloseOnClickAwayParameter = Settings.CloseOnClickAwayParameter;
         host.PopupPositioner = Settings.PopupPositioner;
-        host.OverlayBackground = Settings.OverlayBackground ?? host.OverlayBackground;
-        host.DialogMargin = Settings.DialogMargin ?? host.DialogMargin;
+        if (Settings.OverlayBackground is { } background)
+        {
+            host.OverlayBackground = background;
+        }
+        if (Settings.DialogMargin.HasValue)
+        {
+            host.DialogMargin = Settings.DialogMargin.Value;
+        }
         host.DisableOpeningAnimation = Settings.DisableOpeningAnimation;
 
         var loadFailed = false;
@@ -109,19 +118,20 @@ public class DialogHostView : IView
         {
             // Opening an additional session may leave IsOpen unchanged and skip the opened event.
             _session ??= host.CurrentSession;
-            try { Loaded?.Invoke(this, EventArgs.Empty); }
+            try
+            {
+                Loaded?.Invoke(this, EventArgs.Empty);
+            }
             catch (Exception loadError)
             {
                 loadFailed = true;
-                try { Close(); }
-                catch (Exception closeError) { throw new AggregateException(loadError, closeError); }
-                finally
+                try
                 {
-                    // Force-closing the host retires every session if a native handler stranded this one.
-                    if (_session != null && host.CurrentSessions.Contains(_session))
-                    {
-                        host.SetCurrentValue(DialogHostAvalonia.DialogHost.IsOpenProperty, false);
-                    }
+                    Close();
+                }
+                catch (Exception closeError)
+                {
+                    throw new AggregateException(loadError, closeError);
                 }
                 throw;
             }
@@ -132,7 +142,10 @@ public class DialogHostView : IView
 
         void OnClosing(object? sender, DialogClosingEventArgs e)
         {
-            if (loadFailed || !e.CanBeCancelled) { return; }
+            if (loadFailed || !e.CanBeCancelled)
+            {
+                return;
+            }
             if (closingHandler != null)
             {
                 closingHandler(sender!, e);
@@ -140,9 +153,18 @@ public class DialogHostView : IView
             }
 
             var args = new CancelEventArgs();
-            try { Closing?.Invoke(this, args); }
-            finally { ClosingConfirmed = false; }
-            if (args.Cancel) { e.Cancel(); }
+            try
+            {
+                Closing?.Invoke(this, args);
+            }
+            finally
+            {
+                ClosingConfirmed = false;
+            }
+            if (args.Cancel)
+            {
+                e.Cancel();
+            }
         }
     }
 
@@ -155,20 +177,17 @@ public class DialogHostView : IView
     public void Close()
     {
         // CloseDialogCommand throws when the session has already ended.
-        var session = _session;
-        if (session == null || session.IsEnded)
+        if (_session is { IsEnded: false } session)
         {
-            return;
+            session.Close();
         }
-
-        session.Close();
     }
 
     /// <inheritdoc />
     public bool IsEnabled { get; set; } = true;
 
     /// <inheritdoc />
-    public bool IsVisible => true;
+    public bool IsVisible => _session is { IsEnded: false };
 
     /// <inheritdoc />
     public bool ClosingConfirmed { get; set; }

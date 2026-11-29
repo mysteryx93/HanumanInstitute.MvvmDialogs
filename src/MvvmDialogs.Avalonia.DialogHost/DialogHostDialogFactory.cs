@@ -18,22 +18,14 @@ public class DialogHostDialogFactory : DialogFactoryBase
     public override async Task<object?> ShowDialogAsync<TSettings>(IView? owner, TSettings settings) =>
         settings switch
         {
-            // MessageBoxSettings s => await ShowMessageBoxDialogAsync(owner, s, appSettings).ConfigureAwait(true),
             DialogHostSettings s => await ShowDialogHostAsync(owner, s),
             _ => await base.ShowDialogAsync(owner, settings).ConfigureAwait(true)
         };
 
     private async Task<object?> ShowDialogHostAsync(IView? owner, DialogHostSettings settings)
     {
-        owner.CheckNotNull();
         var view = new DialogHostView(settings);
-        using var events = view.ViewModel != null ? GetDialogManager().HandleDialogEvents(view.ViewModel, view) : null;
-        await view.ShowDialogAsync(owner).ConfigureAwait(true);
+        await ShowRegisteredDialogAsync(owner, view).ConfigureAwait(true);
         return view.DialogResult;
     }
-
-    // private Task<bool?> ShowMessageBoxAsync(IView? owner, MessageBoxSettings settings, AppDialogSettingsBase appSettings)
-    // {
-    //     return Task.FromResult<bool?>(null);
-    // }
 }

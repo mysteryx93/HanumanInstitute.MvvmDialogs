@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>AvaloniaQuickstart</AssemblyName>
+    <RootNamespace>AvaloniaQuickstart</RootNamespace>
+  </PropertyGroup>
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MvvmDialogsPackageVersion)' == ''">
+    <ProjectReference Include="../../../src/MvvmDialogs.Avalonia/MvvmDialogs.Avalonia.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MvvmDialogsPackageVersion)' != ''">
+    <PackageReference Include="HanumanInstitute.MvvmDialogs.Avalonia" VersionOverride="$(MvvmDialogsPackageVersion)" />
+  </ItemGroup>
+</Project>

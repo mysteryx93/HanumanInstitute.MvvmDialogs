@@ -1,16 +1,10 @@
 ﻿namespace HanumanInstitute.MvvmDialogs.Wpf;
 
-/// <summary>
-/// Class describing a <see cref="IWin32Window"/> wrapper around a WPF window.
-/// </summary>
+// Class describing a IWin32Window wrapper around a WPF window.
 internal class Win32Window : IWin32Window
 {
-    /// <summary>
-    /// Initializes a new instance of the <see cref="Win32Window"/> class.
-    /// </summary>
-    /// <param name="window">The WPF window to wrap.</param>
+    // Initializes a new instance of the Win32Window class.
     public Win32Window(Window window) => Handle = new WindowInteropHelper(window).Handle;
 
-    /// <inheritdoc />
     public IntPtr Handle { get; }
 }

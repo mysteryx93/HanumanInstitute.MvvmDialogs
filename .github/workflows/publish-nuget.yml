@@ -1,0 +1,55 @@
+name: Publish to NuGet
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-nuget-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Download the release packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          gh release download --dir "$RUNNER_TEMP/packages" \
+            --pattern '*.nupkg' --pattern '*.snupkg' -- "$RELEASE_TAG"
+
+      - name: Push packages to NuGet.org
+        shell: bash
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          if [[ -z "$NUGET_API_KEY" ]]; then
+            echo '::error::Set the NUGET_API_KEY repository secret before publishing.'
+            exit 1
+          fi
+
+          shopt -s nullglob
+          packages=()
+          for package in "$RUNNER_TEMP"/packages/*.nupkg; do
+            [[ "$package" != *.symbols.nupkg ]] || continue
+            packages+=("$package")
+          done
+          if (( ${#packages[@]} == 0 )); then
+            echo '::error::The release has no NuGet packages.'
+            exit 1
+          fi
+
+          for package in "${packages[@]}"; do
+            dotnet nuget push "$package" --api-key "$NUGET_API_KEY" \
+              --source https://api.nuget.org/v3/index.json --skip-duplicate
+          done

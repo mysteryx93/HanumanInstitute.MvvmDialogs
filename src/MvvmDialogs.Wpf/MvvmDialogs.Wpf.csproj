@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFrameworks>net462;net10.0-windows;net11.0-windows</TargetFrameworks>
+    <TargetFrameworks>net462;$(LtsDotNetTargetFramework)-windows;$(CurrentDotNetTargetFramework)-windows</TargetFrameworks>
     <LangVersion>default</LangVersion>
     <Nullable>enable</Nullable>
     <OutputType>Library</OutputType>
@@ -10,21 +10,26 @@
     <SignAssembly>true</SignAssembly>
     <AssemblyOriginatorKeyFile>../StrongName.snk</AssemblyOriginatorKeyFile>
     <PackageId>HanumanInstitute.MvvmDialogs.Wpf</PackageId>
+    <Description>Open modal windows, native message boxes, and file and folder dialogs from WPF view models.</Description>
+    <PackageTags>$(PackageTags) wpf windows openfiledialog savefiledialog folderbrowserdialog</PackageTags>
+    <PackageProjectUrl>$(RepositoryUrl)/blob/master/docs/wpf.md</PackageProjectUrl>
     <AssemblyName>HanumanInstitute.MvvmDialogs.Wpf</AssemblyName>
     <RootNamespace>HanumanInstitute.MvvmDialogs.Wpf</RootNamespace>
     <GenerateDocumentationFile>True</GenerateDocumentationFile>
     <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
+    <DefineConstants>$(DefineConstants);MVVMDIALOGS_WPF</DefineConstants>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <PackageIcon>icon_64x64.png</PackageIcon>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(TargetFramework)' == 'net11.0-windows'">
+  <PropertyGroup Condition="'$(TargetFramework)' == '$(CurrentDotNetTargetFramework)-windows'">
 		<Features>$(Features);runtime-async=on</Features>
 	</PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\MvvmDialogs\MvvmDialogs.csproj" />
+    <Compile Include="../MvvmDialogs.WinUI/GeneratedViewLocatorBase.cs" Link="GeneratedViewLocatorBase.cs" />
+    <ProjectReference Include="..\MvvmDialogs\MvvmDialogs.csproj" PrivateAssets="none" />
   </ItemGroup>
 
   <ItemGroup>

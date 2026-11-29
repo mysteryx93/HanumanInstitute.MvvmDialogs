@@ -1,0 +1,13 @@
+global using System;
+global using System.ComponentModel;
+global using System.Threading.Tasks;
+global using Avalonia;
+global using Avalonia.Controls;
+global using Avalonia.Markup.Xaml;
+global using HanumanInstitute.MvvmDialogs;
+global using HanumanInstitute.MvvmDialogs.Avalonia;
+global using HanumanInstitute.MvvmDialogs.FrameworkDialogs;
+global using Microsoft.Extensions.DependencyInjection;
+global using ReactiveUI;
+global using ReactiveUI.Avalonia;
+global using ReactiveUI.SourceGenerators;

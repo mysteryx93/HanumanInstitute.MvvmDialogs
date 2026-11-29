@@ -1,8 +1,6 @@
 namespace HanumanInstitute.MvvmDialogs.Avalonia.Tests;
 
-/// <summary>
-/// <see cref="DialogManagerBase{T}"/> with synchronous dispatch for unit tests.
-/// </summary>
+// DialogManagerBase{T} with synchronous dispatch for unit tests.
 internal sealed class FakeDialogManager : DialogManagerBase<object>
 {
     public FakeDialogManager(IDialogFactory dialogFactory, IViewLocator viewLocator = null)
@@ -15,20 +13,25 @@ internal sealed class FakeDialogManager : DialogManagerBase<object>
     public IView CreatedDialog { get; set; }
     public IView OwnerView { get; set; }
 
+    public IView RegisteredOwner { get; private set; }
+
+    public override IDisposable RegisterView(INotifyPropertyChanged viewModel, IView dialog, IView owner = null)
+    {
+        RegisteredOwner = owner;
+        return base.RegisterView(viewModel, dialog, owner);
+    }
+
     protected override bool IsDesignMode => false;
 
-    protected override IView CreateWrapper(INotifyPropertyChanged viewModel, ViewDefinition viewDef)
+    protected override IView CreateViewWrapper(INotifyPropertyChanged viewModel, ViewDefinition viewDef)
     {
         if (CreatedDialog == null)
         {
             throw new NotSupportedException();
         }
 
-        CreatedDialog.Initialize(viewModel, viewDef);
         return CreatedDialog;
     }
-
-    protected override IView AsWrapper(object view) => throw new NotSupportedException();
 
     protected override void Dispatch(Action action) => action();
 

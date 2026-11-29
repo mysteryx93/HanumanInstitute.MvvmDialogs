@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="Workspace.Android/Workspace.Android.csproj">
+    <Deploy Solution="Debug|Any CPU" />
+  </Project>
+  <Project Path="Workspace.Browser/Workspace.Browser.csproj" />
+  <Project Path="Workspace.Desktop/Workspace.Desktop.csproj" />
+  <Project Path="Workspace.iOS/Workspace.iOS.csproj" />
+  <Project Path="Workspace/Workspace.csproj" />
+</Solution>

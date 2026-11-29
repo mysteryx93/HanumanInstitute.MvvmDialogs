@@ -1,0 +1,174 @@
+name: build-all
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-all
+  cancel-in-progress: false
+
+jobs:
+  build-apple-pickers:
+    runs-on: xcode-27
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Build MAUI Apple assemblies
+        shell: bash
+        run: |
+          dotnet workload install ios maccatalyst
+          project=src/MvvmDialogs.Maui/MvvmDialogs.Maui.csproj
+          for framework in net11.0-ios net10.0-ios net11.0-maccatalyst net10.0-maccatalyst; do
+            version=$(dotnet msbuild "$project" -nologo -p:TargetFramework="$framework" -getProperty:TargetPlatformVersion)
+            test -n "$version"
+            output="$RUNNER_TEMP/apple-build/$framework"
+            dotnet build "$project" -f "$framework" -c Release -o "$output" \
+              -p:BuildMauiNativePickers=Apple -p:GeneratePackageOnBuild=false
+            destination="$RUNNER_TEMP/apple-pickers/$framework$version"
+            mkdir -p "$destination"
+            cp "$output"/HanumanInstitute.MvvmDialogs.Maui.{dll,xml} "$destination/"
+          done
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: maui-apple-pickers
+          path: ${{ runner.temp }}/apple-pickers
+          if-no-files-found: error
+
+  pack:
+    needs: build-apple-pickers
+    runs-on: windows-2025-vs2026
+    env:
+      DOTNET_NOLOGO: 'true'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-tags: true
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: maui-apple-pickers
+          path: ${{ runner.temp }}/apple-pickers
+
+      - name: Install Android build tools
+        shell: pwsh
+        run: |
+          dotnet workload install android
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $project = 'src/MvvmDialogs.Maui/MvvmDialogs.Maui.csproj'
+          foreach ($framework in @('net11.0-android', 'net10.0-android')) {
+            dotnet build $project -f $framework -t:InstallAndroidDependencies `
+              -p:BuildMauiNativePickers=true -p:AcceptAndroidSdkLicenses=true `
+              "-p:AndroidSdkDirectory=$env:ANDROID_HOME"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      - name: Build MAUI Windows demos
+        shell: pwsh
+        run: |
+          dotnet workload install maui-windows
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $framework = 'net11.0-windows10.0.19041.0'
+          foreach ($demo in 'PhotoCraft', 'Workspace') {
+            dotnet build "samples/Maui/$demo/$demo.csproj" -c Release -f $framework "-p:MauiSampleFrameworks=$framework"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      - name: Build and pack libraries
+        id: pack
+        shell: pwsh
+        run: |
+          $packageDirectory = Join-Path $env:RUNNER_TEMP 'packages'
+          $projects = @(Get-ChildItem -Path 'src/*/*.csproj' -File)
+          $version = $null
+          $packageCount = 0
+
+          foreach ($project in $projects) {
+            $metadata = dotnet msbuild $project.FullName -nologo -p:Configuration=Release `
+              -getProperty:IsPackable,PackageId,PackageVersion
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $properties = ($metadata | ConvertFrom-Json).Properties
+            if ($properties.IsPackable -ne 'true') { continue }
+
+            if ($null -eq $version) { $version = $properties.PackageVersion }
+            if ($properties.PackageVersion -ne $version) {
+              throw "Package $($properties.PackageId) must use release version $version."
+            }
+
+            $packOptions = @()
+            if ($project.BaseName -eq 'MvvmDialogs.Maui') {
+              $applePickers = Join-Path $env:RUNNER_TEMP 'apple-pickers'
+              $packOptions += '-p:BuildMauiNativePickers=true', "-p:MauiApplePickerAssets=$applePickers"
+            }
+            dotnet pack $project.FullName --configuration Release --output $packageDirectory `
+              -p:GeneratePackageOnBuild=false @packOptions
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $packageCount++
+          }
+
+          if ($packageCount -eq 0) { throw 'No packable projects were found in src.' }
+          $packages = @(Get-ChildItem -Path $packageDirectory -Filter '*.nupkg' -File |
+            Where-Object Name -NotLike '*.symbols.nupkg')
+          if ($packages.Count -ne $packageCount) {
+            throw "Expected $packageCount NuGet packages, found $($packages.Count)."
+          }
+
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Attach packages to the draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE_VERSION: ${{ steps.pack.outputs.version }}
+        run: |
+          $tag = "v$env:PACKAGE_VERSION"
+          $existingTag = git tag --list $tag
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($existingTag) {
+            $tagCommit = git rev-parse "refs/tags/$tag^{commit}"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if ($tagCommit -ne $env:GITHUB_SHA) {
+              throw "Tag $tag already points to $tagCommit. Run this workflow from that tag or bump the package version."
+            }
+          }
+
+          $packageDirectory = Join-Path $env:RUNNER_TEMP 'packages'
+          $packages = @(Get-ChildItem -Path $packageDirectory -File |
+            Where-Object { $_.Extension -in '.nupkg', '.snupkg' } |
+            ForEach-Object FullName)
+
+          $releases = gh api --paginate "repos/$env:GITHUB_REPOSITORY/releases?per_page=100" `
+            --jq '.[] | {tag_name, draft, target_commitish}'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $existing = $releases | ForEach-Object { $_ | ConvertFrom-Json } |
+            Where-Object tag_name -EQ $tag
+
+          if ($existing) {
+            if (@($existing).Count -ne 1 -or !$existing.draft -or $existing.target_commitish -ne $env:GITHUB_SHA) {
+              throw "Release $tag already exists. Only a draft for this commit can be refreshed."
+            }
+
+            gh release upload $tag @packages --clobber
+            exit $LASTEXITCODE
+          }
+
+          $releaseFlags = @('--draft', '--target', $env:GITHUB_SHA, '--title', $tag, '--generate-notes')
+          if ($env:PACKAGE_VERSION.Contains('-')) { $releaseFlags += '--prerelease' }
+          gh release create $tag @packages @releaseFlags
+          exit $LASTEXITCODE

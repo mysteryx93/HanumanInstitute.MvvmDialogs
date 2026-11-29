@@ -1,0 +1,32 @@
+<UserControl x:Class="AvaloniaPhotoCraft.Views.PhotoCraftTabView"
+             xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:photo="using:MvvmDialogs.Samples.PhotoCraft" x:DataType="photo:PhotoCraftTabViewModel">
+    <ScrollViewer>
+        <StackPanel Margin="20" Spacing="12">
+            <TextBlock Text="{Binding Editor.Status}" TextWrapping="Wrap" />
+            <Button Content="Close canvas tab" Command="{Binding CloseDocumentCommand}" />
+            <StackPanel Spacing="12" IsEnabled="{Binding Editor.CanEdit}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Text="{Binding Editor.ImageWidth}" />
+                    <TextBlock Text="×" />
+                    <TextBlock Text="{Binding Editor.ImageHeight}" />
+                    <TextBlock Text="px" />
+                </StackPanel>
+                <WrapPanel ItemSpacing="8" LineSpacing="8">
+                    <Button Content="Show in PhotoCraft" Command="{Binding Editor.ShowPhotoCraftCommand}" />
+                    <Button Content="Add rectangle" Command="{Binding Editor.AddRectangleCommand}" />
+                    <Button Content="Draw brush stroke" Command="{Binding Editor.DrawStrokeCommand}" />
+                    <Button Content="Undo" Command="{Binding Editor.UndoCommand}" IsEnabled="{Binding Editor.CanUndo}" />
+                    <Button Content="Redo" Command="{Binding Editor.RedoCommand}" IsEnabled="{Binding Editor.CanRedo}" />
+                    <Button Content="Refresh" Command="{Binding Editor.RefreshCommand}" />
+                </WrapPanel>
+                <WrapPanel ItemSpacing="8" LineSpacing="8">
+                    <TextBox Text="{Binding Editor.Caption}" PlaceholderText="Canvas text" MinWidth="200"
+                             AutomationProperties.Name="Canvas text" />
+                    <Button Content="Add text" Command="{Binding Editor.AddTextCommand}" />
+                </WrapPanel>
+                <Button Content="Export PNG…" Command="{Binding Editor.ExportPngCommand}" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

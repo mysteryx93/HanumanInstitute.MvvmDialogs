@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>AvaloniaGallery.Android</AssemblyName>
+    <RootNamespace>AvaloniaGallery.Android</RootNamespace>
+  </PropertyGroup>
+  <PropertyGroup>
+    <TargetFramework>$(CurrentDotNetTargetFramework)-android</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <SupportedOSPlatformVersion>23.0</SupportedOSPlatformVersion>
+    <ApplicationId>com.hanumaninstitute.mvvmdialogs.gallery</ApplicationId>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Android" />
+    <ProjectReference Include="../Gallery/Gallery.csproj" />
+  </ItemGroup>
+</Project>

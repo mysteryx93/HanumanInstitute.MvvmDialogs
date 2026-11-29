@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>MauiQuickstart</AssemblyName>
+    <RootNamespace>MauiQuickstart</RootNamespace>
+  </PropertyGroup>
+  <PropertyGroup>
+    <ApplicationTitle>MvvmDialogs MAUI Quickstart</ApplicationTitle>
+    <ApplicationId>org.hanumaninstitute.mvvmdialogs.mauiquickstart</ApplicationId>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Maui.Controls" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <ProjectReference Include="../../../src/MvvmDialogs.Maui/MvvmDialogs.Maui.csproj" />
+    <ProjectReference Include="../../../src/MvvmDialogs.Generators/MvvmDialogs.Generators.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

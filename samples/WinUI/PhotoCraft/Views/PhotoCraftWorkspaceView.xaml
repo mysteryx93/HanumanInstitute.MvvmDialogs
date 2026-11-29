@@ -1,0 +1,85 @@
+<samples:StartupWindow x:Class="MvvmDialogs.Samples.PhotoCraft.PhotoCraftWorkspaceView"
+                       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                       xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                       xmlns:photo="using:MvvmDialogs.Samples.PhotoCraft"
+                       xmlns:samples="using:MvvmDialogs.Samples"
+                       mc:Ignorable="d"
+                       Title="PhotoCraft demo" StartupWidth="760" StartupHeight="500">
+    <Grid Padding="12"
+          d:DataContext="{d:DesignInstance Type=photo:PhotoCraftWorkspaceViewModel, IsDesignTimeCreatable=False}">
+        <Grid RowDefinitions="Auto,Auto" RowSpacing="16"
+              VerticalAlignment="Center" Visibility="{Binding ShowExecutablePicker}">
+            <TextBlock FontSize="16" TextAlignment="Center" TextWrapping="Wrap"
+                       Text="This app controls an external app from a ViewModel through a custom IView" />
+            <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8" MaxWidth="560">
+                <TextBox Text="{Binding ExecutablePath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         PlaceholderText="PhotoCraft executable path"
+                         AutomationProperties.Name="PhotoCraft executable path" />
+                <Button Grid.Column="1" Content="Browse…" Command="{Binding BrowseExecutableCommand}" />
+            </Grid>
+        </Grid>
+        <Button HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="{Binding ShowExecutablePicker}"
+                Content="New PhotoCraft canvas" Command="{Binding NewPhotoCraftCanvasCommand}" />
+        <TabView TabItemsSource="{Binding Documents}" SelectedItem="{Binding Documents.CurrentItem, Mode=TwoWay}"
+                 Visibility="{Binding ShowCanvasWorkspace}"
+                 TabWidthMode="SizeToContent" IsAddTabButtonVisible="False" CanDragTabs="False" CanReorderTabs="False"
+                 TabCloseRequested="OnCanvasCloseRequested" AutomationProperties.Name="PhotoCraft canvases">
+            <TabView.TabStripFooter>
+                <Button HorizontalAlignment="Right" Content="New PhotoCraft canvas"
+                        Command="{Binding NewPhotoCraftCanvasCommand}" />
+            </TabView.TabStripFooter>
+            <TabView.TabItemTemplate>
+                <DataTemplate x:DataType="photo:PhotoCraftTabViewModel">
+                    <TabViewItem Header="{Binding Title}" Content="{Binding}" IsClosable="True">
+                        <TabViewItem.ContentTemplate>
+                            <DataTemplate x:DataType="photo:PhotoCraftTabViewModel">
+                                <ScrollViewer>
+                                    <StackPanel Padding="16" Spacing="8">
+                                        <TextBlock Text="{Binding Editor.Status}" TextWrapping="Wrap" />
+                                        <ContentControl IsEnabled="{Binding Editor.CanEdit}"
+                                                        HorizontalContentAlignment="Stretch">
+                                            <StackPanel Spacing="8">
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <TextBlock Text="{Binding Editor.ImageWidth}" />
+                                                    <TextBlock Text="×" />
+                                                    <TextBlock Text="{Binding Editor.ImageHeight}" />
+                                                    <TextBlock Text="px" />
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <Button Content="Show in PhotoCraft"
+                                                            Command="{Binding Editor.ShowPhotoCraftCommand}" />
+                                                    <Button Content="Add rectangle"
+                                                            Command="{Binding Editor.AddRectangleCommand}" />
+                                                    <Button Content="Draw brush stroke"
+                                                            Command="{Binding Editor.DrawStrokeCommand}" />
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <Button Content="Undo" Command="{Binding Editor.UndoCommand}"
+                                                            IsEnabled="{Binding Editor.CanUndo}" />
+                                                    <Button Content="Redo" Command="{Binding Editor.RedoCommand}"
+                                                            IsEnabled="{Binding Editor.CanRedo}" />
+                                                    <Button Content="Refresh" Command="{Binding Editor.RefreshCommand}" />
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <TextBox
+                                                        Text="{Binding Editor.Caption, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                        Width="200" AutomationProperties.Name="Canvas text" />
+                                                    <Button Content="Add text"
+                                                            Command="{Binding Editor.AddTextCommand}" />
+                                                </StackPanel>
+                                                <Button Content="Export PNG…"
+                                                        Command="{Binding Editor.ExportPngCommand}" />
+                                            </StackPanel>
+                                        </ContentControl>
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </DataTemplate>
+                        </TabViewItem.ContentTemplate>
+                    </TabViewItem>
+                </DataTemplate>
+            </TabView.TabItemTemplate>
+        </TabView>
+    </Grid>
+</samples:StartupWindow>

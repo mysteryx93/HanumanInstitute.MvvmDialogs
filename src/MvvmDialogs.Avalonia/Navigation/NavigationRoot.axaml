@@ -7,9 +7,4 @@
              x:Class="HanumanInstitute.MvvmDialogs.Avalonia.Navigation.NavigationRoot"
              x:DataType="navigation:NavigationManager">
     <ContentControl Content="{Binding CurrentView}" />
-    <!--<TransitioningContentControl Content="{Binding CurrentView}" >
-        <TransitioningContentControl.PageTransition>
-            <PageSlide Orientation="Horizontal" Duration="0:00:00.300" />
-        </TransitioningContentControl.PageTransition>
-    </TransitioningContentControl>-->
 </UserControl>

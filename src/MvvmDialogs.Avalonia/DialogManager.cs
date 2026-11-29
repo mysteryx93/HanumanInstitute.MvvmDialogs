@@ -1,4 +1,5 @@
-﻿using Avalonia.Media;
+using System.Runtime.CompilerServices;
+using Avalonia.Media;
 using Microsoft.Extensions.Logging;
 
 namespace HanumanInstitute.MvvmDialogs.Avalonia;
@@ -8,9 +9,9 @@ namespace HanumanInstitute.MvvmDialogs.Avalonia;
 /// </summary>
 public class DialogManager : DialogManagerBase<ContentControl>
 {
+    private readonly ConditionalWeakTable<Window, IView> _windows = new();
     private readonly NavigationManager? _navigationManager;
     private readonly IDispatcher _dispatcher;
-    private readonly bool _useNavigation;
 
     /// <inheritdoc />
     public DialogManager(
@@ -23,11 +24,10 @@ public class DialogManager : DialogManagerBase<ContentControl>
         base(viewLocator ?? new ViewLocatorBase(), dialogFactory ?? new DialogFactory(), logger)
     {
         _dispatcher = dispatcher ?? Dispatcher.UIThread;
-        _useNavigation = Application.Current?.ApplicationLifetime is ISingleViewApplicationLifetime ||
-                         (viewLocator is IViewLocatorNavigation navigation && navigation.ForceSinglePageNavigation);
-        if (_useNavigation)
+        if (Application.Current?.ApplicationLifetime is ISingleViewApplicationLifetime ||
+            ViewLocator is IViewLocatorNavigation { UseSinglePageNavigation: true })
         {
-            _navigationManager = new(View_Closing);
+            _navigationManager = new(ConfirmViewClosingAsync);
             _navigationManager.Launch(customNavigationRoot);
         }
     }
@@ -37,32 +37,84 @@ public class DialogManager : DialogManagerBase<ContentControl>
     /// </summary>
     public INavigationManager? NavigationManager => _navigationManager;
 
-    // Awaits the close decision so navigation can recheck history before removing a page.
-    internal Task ConfirmNavigationCloseAsync(IView dialog, CancelEventArgs e) =>
-        ConfirmViewClosingAsync(dialog, e);
+        protected override bool IsDesignMode => Design.IsDesignMode;
 
     /// <inheritdoc />
-    protected override bool IsDesignMode => Design.IsDesignMode;
-
-    /// <inheritdoc />
-    public override IDisposable HandleDialogEvents(INotifyPropertyChanged viewModel, IView dialog) =>
-        dialog is ViewNavigationWrapper ? HandleDialogEvents(viewModel, dialog, forwardLoadedAndClosed: false) : base.HandleDialogEvents(viewModel, dialog);
-
-    /// <inheritdoc />
-    protected override IView CreateWrapper(INotifyPropertyChanged viewModel, ViewDefinition viewDef)
+    public override IDisposable RegisterView(INotifyPropertyChanged viewModel, IView dialog, IView? owner = null)
     {
-        var wrapper = _useNavigation ? (IView)new ViewNavigationWrapper(_navigationManager!, View_Closing) : new ViewWrapper();
-        wrapper.Initialize(viewModel, viewDef);
-        return wrapper;
+        if (dialog is ViewNavigationWrapper page)
+        {
+            return SubscribeToNavigationEvents(viewModel, page);
+        }
+        if (dialog is not ViewWrapper wrapper)
+        {
+            return base.RegisterView(viewModel, dialog, owner);
+        }
+
+        var window = wrapper.Ref;
+        _windows.Add(window, dialog);
+        return SubscribeToViewEvents(viewModel, dialog, true, Closing, () => _windows.Remove(window));
+
+        async void Closing(object? sender, CancelEventArgs e)
+        {
+            var reason = (e as WindowClosingEventArgs)?.CloseReason ?? WindowCloseReason.WindowClosing;
+            // Avalonia visits children first. The nearest managed owner handles their request.
+            if (reason == WindowCloseReason.OwnerWindowClosing &&
+                window.Owner is Window ownerWindow && FindManagedWindow(ownerWindow) != null)
+            {
+                return;
+            }
+
+            if (reason is WindowCloseReason.WindowClosing or WindowCloseReason.OwnerWindowClosing)
+            {
+                await CloseBranchAsync(dialog, e);
+            }
+            else if (!e.Cancel && !dialog.ClosingConfirmed)
+            {
+                if (IsClosePending(dialog))
+                {
+                    e.Cancel = true;
+                }
+                else
+                {
+                    View_Closing(dialog, e);
+                }
+            }
+        }
     }
 
-    /// <inheritdoc />
-    /// <exception cref="ArgumentException">The navigation view has no <see cref="INotifyPropertyChanged"/> data context.</exception>
-    protected override IView AsWrapper(ContentControl view) =>
-        view is Window w
-            ? w.AsWrapper()
-            : ((UserControl)view).AsWrapper(_navigationManager!, View_Closing) ??
-              throw new ArgumentException("The navigation view requires an INotifyPropertyChanged data context.", nameof(view));
+    // Keep one wrapper identity for the lifetime of a managed window.
+    private IView? FindManagedWindow(Window window) => _windows.TryGetValue(window, out var view) ? view : null;
+
+    private IView? FindOrWrapWindow(Window? window) =>
+        window == null ? null : FindManagedWindow(window) ?? window.AsWrapper();
+
+        protected override IEnumerable<IView>? GetOwnedViews(IView owner)
+    {
+        var window = (Window)owner.RefObj;
+        if (FindManagedWindow(window) != owner)
+        {
+            return null;
+        }
+        if (window.ClosingBehavior != WindowClosingBehavior.OwnerAndChildWindows)
+        {
+            return Array.Empty<IView>();
+        }
+        return window.OwnedWindows.Select(FindManagedWindow).OfType<IView>();
+    }
+
+        protected override IView CreateViewWrapper(INotifyPropertyChanged viewModel, ViewDefinition viewDef)
+    {
+        var expectedType = _navigationManager != null ? typeof(UserControl) : typeof(Window);
+        if (!expectedType.IsAssignableFrom(viewDef.ViewType))
+        {
+            throw new TypeLoadException(
+                $"Dialog view {viewDef.ViewType.FullName} for {viewModel.GetType().FullName} must derive from {expectedType.FullName}.");
+        }
+        return _navigationManager is { } navigation
+            ? new ViewNavigationWrapper(navigation, ConfirmViewClosingAsync)
+            : new ViewWrapper();
+    }
 
     private static IEnumerable<Window> Windows =>
         (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Windows ?? Array.Empty<Window>();
@@ -70,28 +122,29 @@ public class DialogManager : DialogManagerBase<ContentControl>
     /// <inheritdoc />
     public override IView? FindViewByViewModel(INotifyPropertyChanged viewModel)
     {
-        if (_useNavigation)
+        if (_navigationManager is { } navigation)
         {
-            return _navigationManager!.FindOpenView(viewModel);
+            return navigation.FindOpenView(viewModel);
         }
-        return Windows.FirstOrDefault(x => ReferenceEquals(viewModel, x.DataContext)).AsWrapper();
+        var window = Windows.FirstOrDefault(x => ReferenceEquals(viewModel, x.DataContext));
+        return FindOrWrapWindow(window);
     }
 
     /// <inheritdoc />
     public override IView? GetMainWindow()
     {
-        if (_useNavigation)
+        if (_navigationManager != null)
         {
             return null;
         }
 
-        return (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow.AsWrapper();
+        return FindOrWrapWindow((Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow);
     }
 
     /// <inheritdoc />
     public override IView? GetDummyWindow()
     {
-        if (_useNavigation)
+        if (_navigationManager != null)
         {
             return null;
         }
@@ -110,8 +163,7 @@ public class DialogManager : DialogManagerBase<ContentControl>
         return parent.AsWrapper();
     }
 
-    /// <inheritdoc />
-    protected override void Dispatch(Action action)
+        protected override void Dispatch(Action action)
     {
         if (_dispatcher.CheckAccess())
         {
@@ -123,30 +175,6 @@ public class DialogManager : DialogManagerBase<ContentControl>
         }
     }
 
-    /// <inheritdoc />
-    protected override Task<T> DispatchAsync<T>(Func<T> action) =>
-        //_dispatcher.CheckAccess() ? Task.FromResult(action()) : _dispatcher.InvokeAsync(action, DispatcherPriority.Render);
-        _dispatcher.CheckAccess() ? Task.FromResult(action()) : DispatchWithResult(action);
-
-    /// <summary>
-    /// Work-around for missing interface member in Avalonia v11-preview1.
-    /// </summary>
-    private Task<T> DispatchWithResult<T>(Func<T> action)
-    {
-        var tcs = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _dispatcher.Post(
-            () =>
-            {
-                try
-                {
-                    tcs.SetResult(action());
-                }
-                catch (Exception ex)
-                {
-                    tcs.SetException(ex);
-                }
-            },
-            DispatcherPriority.Render);
-        return tcs.Task;
-    }
+        protected override Task<T> DispatchAsync<T>(Func<T> action) =>
+        _dispatcher.CheckAccess() ? Task.FromResult(action()) : UiExtensions.RunUiAsync(_dispatcher, action, DispatcherPriority.Render);
 }

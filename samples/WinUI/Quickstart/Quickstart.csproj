@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>WinUIQuickstart</AssemblyName>
+    <RootNamespace>WinUIQuickstart</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" />
+    <ProjectReference Include="../../../src/MvvmDialogs.WinUI/MvvmDialogs.WinUI.csproj" />
+  </ItemGroup>
+</Project>

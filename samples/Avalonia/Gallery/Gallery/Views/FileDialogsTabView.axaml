@@ -1,0 +1,29 @@
+<UserControl x:Class="AvaloniaGallery.Views.FileDialogsTabView" xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:design="using:AvaloniaGallery"
+             d:DataContext="{x:Static design:DesignData.FileDialogs}"
+             xmlns:vm="using:AvaloniaGallery.ViewModels" x:DataType="vm:FileDialogsTabViewModel">
+    <ScrollViewer>
+        <StackPanel Classes="tab-content">
+            <WrapPanel Classes="control-row" LineSpacing="6">
+                <CheckBox Content="Allow multi-select" IsChecked="{Binding AllowMultiple}" />
+                <CheckBox Content="Start in Documents" IsChecked="{Binding StartInDocuments}" />
+            </WrapPanel>
+            <WrapPanel Classes="control-row">
+                <Button Content="Open file" Command="{Binding OpenFile}" />
+                <Button Content="Select folder" Command="{Binding SelectFolder}" />
+                <Button Content="{Binding SaveButtonText}" Command="{Binding SaveFile}" />
+            </WrapPanel>
+            <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8" IsEnabled="{Binding !IsBookmarkBusy}">
+                <Button Content="Bookmark a file" Command="{Binding Bookmark}" />
+                <Button Grid.Column="1" Content="Read" Command="{Binding ShowBookmarkSize}"
+                        AutomationProperties.Name="Read bookmarked file size" />
+                <TextBlock Grid.Column="2" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           Text="{Binding BookmarkName}"
+                           AutomationProperties.LiveSetting="Polite" />
+            </Grid>
+            <TextBlock Classes="result" Text="{Binding Message}" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,12 @@
+<UserControl x:Class="AvaloniaGallery.Views.PromptView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:design="using:AvaloniaGallery"
+             d:DataContext="{x:Static design:DesignData.Prompt}"
+             xmlns:local="using:AvaloniaGallery.ViewModels" x:DataType="local:PromptViewModel">
+    <StackPanel Spacing="6">
+        <TextBox Text="{Binding Text}" PlaceholderText="Value" AutomationProperties.Name="Value" />
+        <CheckBox Content="Keep open" IsChecked="{Binding KeepOpen}" />
+    </StackPanel>
+</UserControl>

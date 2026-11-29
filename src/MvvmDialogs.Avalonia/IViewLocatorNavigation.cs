@@ -1,17 +1,17 @@
 ﻿namespace HanumanInstitute.MvvmDialogs.Avalonia;
 
 /// <summary>
-/// When implemented alongside IViewLocator, allows to force single page navigation even on desktop.  
+/// Exposes single-page navigation settings for an Avalonia <see cref="IViewLocator"/>.
 /// </summary>
 public interface IViewLocatorNavigation
 {
     /// <summary>
-    /// Gets or sets whether to force single-page navigation. Setting this to true can allow running in single-page mode on desktop.
+    /// Gets or sets whether to enable single-page navigation regardless of the application lifetime.
     /// </summary>
     bool ForceSinglePageNavigation { get; set; }
 
     /// <summary>
-    /// Gets whether the application runs in single-page navigation mode.
+    /// Gets whether the locator resolves views for single-page navigation.
     /// </summary>
     bool UseSinglePageNavigation { get; }
 }

@@ -1,0 +1,12 @@
+global using ReactiveUI;
+global using ReactiveUI.SourceGenerators;
+global using HanumanInstitute.MvvmDialogs;
+global using HanumanInstitute.MvvmDialogs.FrameworkDialogs;
+global using HanumanInstitute.MvvmDialogs.Wpf;
+global using System;
+global using System.ComponentModel;
+global using System.Threading.Tasks;
+global using System.Windows;
+global using System.Windows.Controls;
+global using MessageBoxButton = HanumanInstitute.MvvmDialogs.FrameworkDialogs.MessageBoxButton;
+global using MessageBoxImage = HanumanInstitute.MvvmDialogs.FrameworkDialogs.MessageBoxImage;

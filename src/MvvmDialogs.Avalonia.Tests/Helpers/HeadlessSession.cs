@@ -3,14 +3,14 @@ namespace HanumanInstitute.MvvmDialogs.Avalonia.Tests;
 /// <summary>
 /// Owns a headless dispatcher session and the windows it opens for a test.
 /// </summary>
-public class HeadlessSession : IAsyncDisposable
+public class HeadlessSession(Type appBuilder = null) : IAsyncDisposable
 {
     private readonly Stack<Window> _windows = new();
 
     /// <summary>
     /// Returns the Avalonia HeadlessUnitTestSession.
     /// </summary>
-    public HeadlessUnitTestSession Session => field ??= HeadlessUnitTestSession.StartNew(typeof(HeadlessAppBuilder));
+    public HeadlessUnitTestSession Session => field ??= HeadlessUnitTestSession.StartNew(appBuilder ?? typeof(HeadlessAppBuilder));
 
     // Shows a window during Run and registers it for teardown in the same dispatch.
     internal Window ShowWindow(Window window)
@@ -37,8 +37,14 @@ public class HeadlessSession : IAsyncDisposable
         Session.Dispatch(
             async () =>
             {
-                try { await action(); }
-                finally { CloseWindows(); }
+                try
+                {
+                    await action();
+                }
+                finally
+                {
+                    CloseWindows();
+                }
                 return true;
             },
             TestContext.Current.CancellationToken);
@@ -53,7 +59,10 @@ public class HeadlessSession : IAsyncDisposable
     {
         while (_windows.TryPop(out var window))
         {
-            if (window.IsVisible) { window.Close(); }
+            if (window.IsVisible)
+            {
+                window.Close();
+            }
         }
     }
 }

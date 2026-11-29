@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>MauiWorkspace</AssemblyName>
+    <RootNamespace>MauiWorkspace</RootNamespace>
+  </PropertyGroup>
+  <PropertyGroup>
+    <ApplicationTitle>MvvmDialogs MAUI Workspace</ApplicationTitle>
+    <ApplicationId>org.hanumaninstitute.mvvmdialogs.mauiworkspace</ApplicationId>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Avalonia/Workspace/Workspace/ViewModels/*.cs"
+             Link="ViewModels/%(Filename)%(Extension)" />
+    <Compile Include="../../Avalonia/Workspace/Workspace/Layout/*.cs"
+             Link="Layout/%(Filename)%(Extension)" />
+    <Compile Include="../TabHost.cs" Link="Views/TabHost.cs" />
+    <Compile Include="../CheckBoxSizing.cs" Link="Views/CheckBoxSizing.cs" />
+    <PackageReference Include="Microsoft.Maui.Controls" />
+    <PackageReference Include="ReactiveUI" />
+    <PackageReference Include="ReactiveUI.SourceGenerators" />
+    <ProjectReference Include="../../../src/MvvmDialogs.Maui/MvvmDialogs.Maui.csproj" />
+  </ItemGroup>
+</Project>

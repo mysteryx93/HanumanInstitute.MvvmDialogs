@@ -75,7 +75,10 @@ public class FluentContentView : IView
         ExceptionDispatchInfo? closeFailure = null;
         dialog.Loaded += (s, e) =>
         {
-            try { Loaded?.Invoke(s, e); }
+            try
+            {
+                Loaded?.Invoke(s, e);
+            }
             catch (Exception error)
             {
                 loadFailure = ExceptionDispatchInfo.Capture(error);
@@ -84,11 +87,20 @@ public class FluentContentView : IView
         };
         dialog.Closing += (s, e) =>
         {
-            if (retiring) { return; }
+            if (retiring)
+            {
+                return;
+            }
 
             var args = new CancelEventArgs();
-            try { Closing?.Invoke(s, args); }
-            finally { ClosingConfirmed = false; }
+            try
+            {
+                Closing?.Invoke(s, args);
+            }
+            finally
+            {
+                ClosingConfirmed = false;
+            }
             if (args.Cancel)
             {
                 e.Cancel = true;
@@ -96,8 +108,14 @@ public class FluentContentView : IView
         };
         dialog.Closed += (s, e) =>
         {
-            try { Closed?.Invoke(s, e); }
-            catch (Exception error) { closeFailure = ExceptionDispatchInfo.Capture(error); }
+            try
+            {
+                Closed?.Invoke(s, e);
+            }
+            catch (Exception error)
+            {
+                closeFailure = ExceptionDispatchInfo.Capture(error);
+            }
         };
 
         try
@@ -116,11 +134,17 @@ public class FluentContentView : IView
 
         void Retire()
         {
-            if (retiring) { return; }
+            if (retiring)
+            {
+                return;
+            }
             retiring = true;
             Dispatcher.UIThread.Post(() =>
             {
-                if (ReferenceEquals(Ref, dialog)) { dialog.Hide(); }
+                if (ReferenceEquals(Ref, dialog))
+                {
+                    dialog.Hide();
+                }
             });
         }
     }

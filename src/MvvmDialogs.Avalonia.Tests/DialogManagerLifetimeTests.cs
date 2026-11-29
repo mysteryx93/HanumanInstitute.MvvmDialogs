@@ -3,26 +3,117 @@ namespace HanumanInstitute.MvvmDialogs.Avalonia.Tests;
 public class DialogManagerLifetimeTests
 {
     [Fact]
-    public void HandleDialogEvents_RequestClose_ClosesDialog()
+    public void Show_WithOwner_RegistersViewWithResolvedOwner()
+    {
+        var manager = CreateManager();
+        manager.CreatedDialog = new FakeView();
+        manager.OwnerView = new FakeView();
+
+        manager.Show(new FirstViewModel(), new SecondViewModel());
+
+        Assert.Same(manager.OwnerView, manager.RegisteredOwner);
+    }
+
+    [Fact]
+    public async Task ShowDialogAsync_WithOwner_RegistersViewWithResolvedOwner()
+    {
+        var manager = CreateManager();
+        manager.CreatedDialog = new FakeView();
+        manager.OwnerView = new FakeView();
+
+        await manager.ShowDialogAsync(new FirstViewModel(), new SecondViewModel());
+
+        Assert.Same(manager.OwnerView, manager.RegisteredOwner);
+    }
+
+    [Fact]
+    public void RegisterView_WhenSubscriptionThrows_DetachesEarlierHandler()
+    {
+        var manager = CreateManager();
+        var viewModel = new RegistrationProbe();
+        var dialog = new FakeView();
+
+        var register = () => manager.RegisterView(viewModel, dialog);
+
+        Assert.Throws<InvalidOperationException>(register);
+        viewModel.OnRequestClose();
+        Assert.Equal(0, dialog.CloseCount);
+    }
+
+    [Fact]
+    public async Task RegisterView_WhenWindowSubscriptionThrows_AllowsRetry()
+    {
+        await using var ui = new HeadlessSession();
+        await ui.Run(() =>
+        {
+            var manager = new DialogManager();
+            var viewModel = new RegistrationProbe();
+            var dialog = new ViewWrapper();
+            dialog.InitializeExisting(viewModel, new Window());
+
+            Assert.Throws<InvalidOperationException>(() => manager.RegisterView(viewModel, dialog));
+            viewModel.FailSubscription = false;
+            using var registration = manager.RegisterView(viewModel, dialog);
+        });
+    }
+
+    // Throws after the manager has subscribed to RequestClose.
+    private class RegistrationProbe : FirstViewModel, IActivable
+    {
+        public bool FailSubscription { get; set; } = true;
+
+        event EventHandler IActivable.RequestActivate
+        {
+            add
+            {
+                if (FailSubscription)
+                {
+                    throw new InvalidOperationException("Subscription failed.");
+                }
+            }
+            remove { }
+        }
+    }
+
+    [Fact]
+    public void RegisterView_RequestClose_ClosesDialog()
     {
         var manager = CreateManager();
         var viewModel = new FirstViewModel();
         var dialog = new FakeView();
 
-        manager.HandleDialogEvents(viewModel, dialog);
+        manager.RegisterView(viewModel, dialog);
         viewModel.OnRequestClose();
 
         Assert.Equal(1, dialog.CloseCount);
     }
 
     [Fact]
-    public void HandleDialogEvents_AfterClosed_RequestCloseDoesNotRetainDialog()
+    public void RegisterView_RepeatedLoadEvents_NotifyModelOncePerOpening()
+    {
+        var manager = CreateManager();
+        var model = new FirstViewModel();
+        var dialog = new FakeView();
+        using var registration = manager.RegisterView(model, dialog);
+
+        dialog.RaiseLoaded();
+        dialog.RaiseLoaded();
+        Assert.Equal(1, model.LoadedCount);
+
+        dialog.RaiseClosed();
+        using var reopened = manager.RegisterView(model, dialog);
+        dialog.RaiseLoaded();
+        Assert.Equal(2, model.LoadedCount);
+    }
+
+    [Fact]
+    public void RegisterView_AfterClosed_RequestCloseDoesNotRetainDialog()
     {
         var manager = CreateManager();
         var viewModel = new FirstViewModel();
         var dialog = new FakeView();
 
-        manager.HandleDialogEvents(viewModel, dialog);
+        manager.RegisterView(viewModel, dialog);
         dialog.RaiseClosed();
         viewModel.OnRequestClose();
 
@@ -30,13 +121,13 @@ public class DialogManagerLifetimeTests
     }
 
     [Fact]
-    public void HandleDialogEvents_AfterClosed_RequestActivateDoesNotRetainDialog()
+    public void RegisterView_AfterClosed_RequestActivateDoesNotRetainDialog()
     {
         var manager = CreateManager();
         var viewModel = new FirstViewModel();
         var dialog = new FakeView();
 
-        manager.HandleDialogEvents(viewModel, dialog);
+        manager.RegisterView(viewModel, dialog);
         dialog.RaiseClosed();
         viewModel.OnRequestActivate();
 
@@ -44,12 +135,12 @@ public class DialogManagerLifetimeTests
     }
 
     [Fact]
-    public void HandleDialogEvents_ClosedCallbackThrows_DetachesViewModelRequests()
+    public void RegisterView_ClosedCallbackThrows_DetachesViewModelRequests()
     {
         var manager = CreateManager();
         var viewModel = new ThrowingCloseViewModel();
         var dialog = new FakeView();
-        manager.HandleDialogEvents(viewModel, dialog);
+        manager.RegisterView(viewModel, dialog);
 
         var close = dialog.RaiseClosed;
 
@@ -73,19 +164,20 @@ public class DialogManagerLifetimeTests
             var failure = new InvalidOperationException("Close subscriber failed.");
             Exception reported = null;
             view.Closed += (_, _) => throw failure;
-            using var events = manager.HandleDialogEvents(model, view);
+            using var events = manager.RegisterView(model, view);
             Dispatcher.UIThread.UnhandledException += OnUnhandled;
             try
             {
                 view.Show(null);
-
                 view.Close();
                 Dispatcher.UIThread.RunJobs();
-
                 Assert.Same(failure, reported);
                 Assert.Equal(1, model.ClosedCount);
             }
-            finally { Dispatcher.UIThread.UnhandledException -= OnUnhandled; }
+            finally
+            {
+                Dispatcher.UIThread.UnhandledException -= OnUnhandled;
+            }
 
             void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
             {
@@ -95,17 +187,14 @@ public class DialogManagerLifetimeTests
         });
     }
 
-    private class ThrowingCloseViewModel : FirstViewModel
-    {
-        public override void OnClosed() => throw new InvalidOperationException("Close callback failed.");
-    }
-
-    [Fact]
-    public void HandleDialogEvents_Closed_DoesNotKeepDialogAliveFromViewModel()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RegisterView_AfterRelease_DoesNotKeepDialogAliveFromViewModel(bool closeView)
     {
         var manager = CreateManager();
         var viewModel = new FirstViewModel();
-        var dialogRef = SubscribeAndClose(manager, viewModel);
+        var dialogRef = SubscribeAndRelease(manager, viewModel, closeView);
 
         GC.Collect();
         GC.WaitForPendingFinalizers();
@@ -118,33 +207,17 @@ public class DialogManagerLifetimeTests
     }
 
     [Fact]
-    public void HandleDialogEvents_WhenDisposed_RequestCloseDoesNotCloseDialog()
+    public void RegisterView_WhenDisposed_RequestCloseDoesNotCloseDialog()
     {
         var manager = CreateManager();
         var viewModel = new FirstViewModel();
         var dialog = new FakeView();
 
-        var events = manager.HandleDialogEvents(viewModel, dialog);
+        var events = manager.RegisterView(viewModel, dialog);
         events.Dispose();
         viewModel.OnRequestClose();
 
         Assert.Equal(0, dialog.CloseCount);
-    }
-
-    [Fact]
-    public void HandleDialogEvents_WhenDisposed_DoesNotKeepDialogAliveFromViewModel()
-    {
-        var manager = CreateManager();
-        var viewModel = new FirstViewModel();
-        var dialogRef = SubscribeAndDispose(manager, viewModel);
-
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
-        GC.Collect();
-
-        Assert.False(dialogRef.IsAlive);
-        GC.KeepAlive(viewModel);
-        GC.KeepAlive(manager);
     }
 
     [Fact]
@@ -163,6 +236,26 @@ public class DialogManagerLifetimeTests
         Assert.Equal("show failed", ex.Message);
         viewModel.OnRequestClose();
         Assert.Equal(0, dialog.CloseCount);
+    }
+
+    [Fact]
+    public void Show_WhenShowingAndCleanupThrow_PreservesBothErrors()
+    {
+        var showError = new InvalidOperationException("Show failed.");
+        var detachError = new InvalidOperationException("Detach failed.");
+        var dialog = new Mock<IView>();
+        dialog.Setup(view => view.Show(null)).Throws(showError);
+        dialog.SetupRemove(view => view.Closed -= It.IsAny<EventHandler>()).Throws(detachError);
+        var manager = CreateManager();
+        manager.CreatedDialog = dialog.Object;
+
+        var show = () => manager.Show(null, new FirstViewModel());
+
+        var error = Assert.Throws<AggregateException>(show);
+        Assert.Collection(
+            error.InnerExceptions,
+            original => Assert.Same(showError, original),
+            rollback => Assert.Same(detachError, Assert.Single(Assert.IsType<AggregateException>(rollback).InnerExceptions)));
     }
 
     [Fact]
@@ -201,16 +294,16 @@ public class DialogManagerLifetimeTests
     }
 
     [Fact]
-    public void HandleDialogEvents_ReusedViewModel_OnlyCurrentDialogReceivesClose()
+    public void RegisterView_ReusedViewModel_OnlyCurrentDialogReceivesClose()
     {
         var manager = CreateManager();
         var viewModel = new FirstViewModel();
         var first = new FakeView();
         var second = new FakeView();
 
-        manager.HandleDialogEvents(viewModel, first);
+        manager.RegisterView(viewModel, first);
         first.RaiseClosed();
-        manager.HandleDialogEvents(viewModel, second);
+        manager.RegisterView(viewModel, second);
         viewModel.OnRequestClose();
 
         Assert.Equal(0, first.CloseCount);
@@ -255,7 +348,7 @@ public class DialogManagerLifetimeTests
     }
 
     [Fact]
-    public void HandleDialogEvents_NestedClose_AllowsOtherView()
+    public void RegisterView_NestedClose_AllowsOtherView()
     {
         var manager = CreateManager();
         var parentVm = new ClosingProbe();
@@ -271,8 +364,8 @@ public class DialogManagerLifetimeTests
         var parentArgs = new CancelEventArgs();
         var childArgs = new CancelEventArgs();
         parentVm.OnClosingAction = _ => child.RaiseClosing(childArgs);
-        using var parentEvents = manager.HandleDialogEvents(parentVm, parent);
-        using var childEvents = manager.HandleDialogEvents(childVm, child);
+        using var parentEvents = manager.RegisterView(parentVm, parent);
+        using var childEvents = manager.RegisterView(childVm, child);
 
         parent.RaiseClosing(parentArgs);
 
@@ -322,22 +415,19 @@ public class DialogManagerLifetimeTests
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static WeakReference SubscribeAndClose(FakeDialogManager manager, FirstViewModel viewModel)
+    private static WeakReference SubscribeAndRelease(FakeDialogManager manager, FirstViewModel viewModel, bool closeView)
     {
         var dialog = new FakeView();
-        var dialogRef = new WeakReference(dialog);
-        manager.HandleDialogEvents(viewModel, dialog);
-        dialog.RaiseClosed();
-        return dialogRef;
-    }
-
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static WeakReference SubscribeAndDispose(FakeDialogManager manager, FirstViewModel viewModel)
-    {
-        var dialog = new FakeView();
-        var dialogRef = new WeakReference(dialog);
-        manager.HandleDialogEvents(viewModel, dialog).Dispose();
-        return dialogRef;
+        var registration = manager.RegisterView(viewModel, dialog);
+        if (closeView)
+        {
+            dialog.RaiseClosed();
+        }
+        else
+        {
+            registration.Dispose();
+        }
+        return new WeakReference(dialog);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

@@ -1,0 +1,15 @@
+<Project>
+  <Import Project="../../Directory.Build.props" />
+
+  <PropertyGroup>
+    <TargetFramework>$(CurrentDotNetTargetFramework)-windows10.0.19041.0</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
+    <Platforms>x64;ARM64;x86</Platforms>
+    <PlatformTarget Condition="'$(PlatformTarget)' == 'AnyCPU' Or '$(PlatformTarget)' == ''">x64</PlatformTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)StartupWindow.cs" Link="StartupWindow.cs" />
+  </ItemGroup>
+</Project>

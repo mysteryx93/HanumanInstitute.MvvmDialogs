@@ -5,36 +5,15 @@
 namespace HanumanInstitute.MvvmDialogs.Avalonia.MessageBox;
 
 /// <summary>
-/// Default framework dialog factory that will create instances of standard Windows dialogs.
+/// Displays Avalonia message boxes as windows or popups.
 /// </summary>
-public class MessageBoxDialogFactory : DialogFactoryBase
+/// <param name="chain">The fallback factory for other dialogs.</param>
+public class MessageBoxDialogFactory(IDialogFactory? chain = null) : DialogFactoryBase(chain)
 {
-    private readonly IMessageBoxApi _api;
-
     /// <summary>
     /// Gets or sets the message box type to show.
     /// </summary>
     public MessageBoxMode Mode { get; set; }
-
-    /// <summary>
-    /// Initializes a new instance of a FrameworkDialog.
-    /// </summary>
-    /// <param name="chain">If the dialog is not handled by this class, calls this other handler next.</param>
-    public MessageBoxDialogFactory(IDialogFactory? chain = null)
-        : this(chain, null)
-    {
-    }
-
-    /// <summary>
-    /// Initializes a new instance of a FrameworkDialog.
-    /// </summary>
-    /// <param name="chain">If the dialog is not handled by this class, calls this other handler next.</param>
-    /// <param name="api">An interface exposing Avalonia messagebox dialogs API.</param>
-    internal MessageBoxDialogFactory(IDialogFactory? chain, IMessageBoxApi? api)
-        : base(chain)
-    {
-        _api = api ?? new MessageBoxApi();
-    }
 
     /// <inheritdoc />
     public override async Task<object?> ShowDialogAsync<TSettings>(IView? owner, TSettings settings) =>
@@ -46,23 +25,24 @@ public class MessageBoxDialogFactory : DialogFactoryBase
 
     private async Task<bool?> ShowMessageBoxDialogAsync(IView? owner, MessageBoxSettings settings)
     {
-        var apiSettings = new MessageBoxApiSettings
-        {
-            Title = settings.Title,
-            Text = settings.Content,
-            Buttons = SyncButton(settings.Button),
-            Icon = SyncIcon(settings.Icon),
-            EnterDefaultButton = SyncDefaultEnter(settings.Button, settings.DefaultValue),
-            EscDefaultButton = SyncDefaultEsc(settings.Button)
-        };
-
-        if (Mode == MessageBoxMode.Popup && owner.GetOverlayOwner() == null)
+        var ownerControl = owner.GetOverlayOwner();
+        if (Mode == MessageBoxMode.Popup && ownerControl == null)
         {
             throw new InvalidOperationException("A message box requires a dialog owner.");
         }
-        var dialog = _api.CreateMessageBox(apiSettings);
+        var dialog = MessageBoxManager.GetMessageBoxStandard(
+            new()
+            {
+                ContentTitle = settings.Title,
+                ContentMessage = settings.Content,
+                ButtonDefinitions = SyncButton(settings.Button),
+                Icon = SyncIcon(settings.Icon),
+                WindowStartupLocation = WindowStartupLocation.CenterScreen,
+                EnterDefaultButton = SyncDefaultEnter(settings.Button, settings.DefaultValue),
+                EscDefaultButton = SyncDefaultEsc(settings.Button)
+            });
         var result = Mode == MessageBoxMode.Popup ? await owner.WithOverlaySurfaceAsync(dialog.ShowAsPopupAsync, dialog.Close, ButtonResult.Cancel) :
-            owner.GetRef() is Window window ? await dialog.ShowWindowDialogAsync(window) :
+            (ownerControl as Window ?? TopLevel.GetTopLevel(ownerControl) as Window) is { } window ? await dialog.ShowWindowDialogAsync(window) :
             throw new InvalidCastException("Owner must be of type Window.");
 
         return result switch

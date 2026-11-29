@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>AvaloniaWorkspace.iOS</AssemblyName>
+    <RootNamespace>AvaloniaWorkspace.iOS</RootNamespace>
+  </PropertyGroup>
+  <PropertyGroup>
+    <TargetFramework>$(CurrentDotNetTargetFramework)-ios</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <SupportedOSPlatformVersion>13.0</SupportedOSPlatformVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.iOS" />
+    <ProjectReference Include="../Workspace/Workspace.csproj" />
+  </ItemGroup>
+</Project>

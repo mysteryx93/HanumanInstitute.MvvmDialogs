@@ -1,0 +1,18 @@
+<Window xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+        x:Class="MauiQuickstart.Views.MainView"
+        Title="MvvmDialogs MAUI Quickstart" Width="400" Height="300">
+    <ContentPage>
+        <Grid Padding="24" RowSpacing="12" RowDefinitions="Auto,Auto,*">
+            <Label Text="Names" FontSize="24" FontAttributes="Bold" />
+            <Button Grid.Row="1" Text="Add name" Command="{Binding AddNameCommand}" HorizontalOptions="Start" />
+            <CollectionView Grid.Row="2" ItemsSource="{Binding Names}">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Label Margin="0,4" Text="{Binding .}" />
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </Grid>
+    </ContentPage>
+</Window>

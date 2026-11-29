@@ -1,0 +1,31 @@
+<UserControl x:Class="WpfGallery.Views.DialogsTabView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:design="clr-namespace:WpfGallery"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             d:DataContext="{x:Static design:DesignData.Dialogs}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="18">
+            <WrapPanel>
+                <Button Content="Open modal" Command="{Binding ModalCommand}" />
+                <Button Content="Modal (sync)" Command="{Binding SyncCommand}" />
+                <Button Content="Open child" Command="{Binding OpenCommand}" />
+            </WrapPanel>
+            <WrapPanel Margin="0,12,0,8">
+                <ComboBox IsEnabled="{Binding HasChild}" ItemsSource="{Binding Children}"
+                          SelectedItem="{Binding Children.CurrentItem, Mode=TwoWay}" Width="160"
+                          IsSynchronizedWithCurrentItem="False"
+                          DisplayMemberPath="Title" AutomationProperties.Name="Non-modal window" Margin="0,0,8,0" />
+                <Button IsEnabled="{Binding HasChild}" Content="Activate" Command="{Binding ActivateCommand}"
+                        Margin="0,0,8,0" VerticalAlignment="Center" />
+                <Button IsEnabled="{Binding HasChild}" Content="Close" Command="{Binding CloseCommand}"
+                        Margin="0,0,8,0" VerticalAlignment="Center" />
+                <Button Content="Close all &amp; quit" Command="{Binding CloseAllAndQuitCommand}"
+                        Margin="0" VerticalAlignment="Center" />
+            </WrapPanel>
+            <TextBlock Style="{StaticResource ResultText}" Text="{Binding Message}" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

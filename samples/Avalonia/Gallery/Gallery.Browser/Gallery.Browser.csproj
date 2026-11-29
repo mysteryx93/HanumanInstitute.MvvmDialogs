@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <PropertyGroup>
+    <AssemblyName>AvaloniaGallery.Browser</AssemblyName>
+    <RootNamespace>AvaloniaGallery.Browser</RootNamespace>
+  </PropertyGroup>
+  <PropertyGroup>
+    <TargetFramework>$(CurrentDotNetTargetFramework)-browser</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <UseMonoRuntime>true</UseMonoRuntime>
+    <WasmBuildNative>true</WasmBuildNative>
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Browser" />
+    <ProjectReference Include="../Gallery/Gallery.csproj" />
+  </ItemGroup>
+</Project>

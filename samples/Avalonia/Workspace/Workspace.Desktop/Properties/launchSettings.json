@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "Windowed": {
+      "commandName": "Project"
+    },
+    "Single-page navigation": {
+      "commandName": "Project",
+      "commandLineArgs": "navigation"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="MauiGallery.Views.DialogsTabView">
+    <VerticalStackLayout Spacing="10">
+        <FlexLayout Wrap="Wrap">
+            <Button Text="Open child" Margin="0,0,8,4" Command="{Binding OpenCommand}" />
+            <Button Text="Modal dialog" Margin="0,0,8,4" Command="{Binding ModalCommand}" />
+            <Button Text="Popup" Margin="0,0,0,4" Command="{Binding PopupCommand}" />
+        </FlexLayout>
+        <Label Text="{Binding Message}" Style="{StaticResource GalleryResultText}" />
+    </VerticalStackLayout>
+</ContentView>

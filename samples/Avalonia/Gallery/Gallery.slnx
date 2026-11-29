@@ -1,0 +1,10 @@
+<Solution>
+  <Project Path="Gallery/Gallery.csproj" />
+  <Project Path="Gallery.Tests/Gallery.Tests.csproj" />
+  <Project Path="Gallery.Desktop/Gallery.Desktop.csproj" />
+  <Project Path="Gallery.Browser/Gallery.Browser.csproj" />
+  <Project Path="Gallery.Android/Gallery.Android.csproj">
+    <Deploy Solution="Debug|Any CPU" />
+  </Project>
+  <Project Path="Gallery.iOS/Gallery.iOS.csproj" />
+</Solution>

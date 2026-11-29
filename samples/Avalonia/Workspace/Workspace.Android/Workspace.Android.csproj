@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>AvaloniaWorkspace.Android</AssemblyName>
+    <RootNamespace>AvaloniaWorkspace.Android</RootNamespace>
+  </PropertyGroup>
+  <PropertyGroup>
+    <TargetFramework>$(CurrentDotNetTargetFramework)-android</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <SupportedOSPlatformVersion>23.0</SupportedOSPlatformVersion>
+    <ApplicationId>com.hanumaninstitute.mvvmdialogs.dockpanel</ApplicationId>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Android" />
+    <ProjectReference Include="../Workspace/Workspace.csproj" />
+  </ItemGroup>
+</Project>

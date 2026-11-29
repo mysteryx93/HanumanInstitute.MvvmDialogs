@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>AvaloniaWorkspace</AssemblyName>
+    <RootNamespace>AvaloniaWorkspace</RootNamespace>
+  </PropertyGroup>
+  <PropertyGroup>
+    <TargetFramework />
+    <TargetFrameworks>$(CurrentDotNetTargetFramework);$(CurrentDotNetTargetFramework)-browser</TargetFrameworks>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="ReactiveUI.Avalonia" />
+    <PackageReference Include="ReactiveUI.SourceGenerators" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <ProjectReference Include="../../../../src/MvvmDialogs.Avalonia/MvvmDialogs.Avalonia.csproj" />
+    <ProjectReference Include="../../../../src/MvvmDialogs.Avalonia.MessageBox/MvvmDialogs.Avalonia.MessageBox.csproj" />
+  </ItemGroup>
+</Project>

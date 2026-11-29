@@ -11,7 +11,8 @@ public interface IDialogStorageFile : IDialogStorageItem
     Task<Stream> OpenReadAsync();
 
     /// <summary>
-    /// Opens stream for writing to the file.
+    /// Opens a writable stream for replacing the file contents.
+    /// Write the complete contents and dispose the stream to finish the save.
     /// </summary>
     Task<Stream> OpenWriteAsync();
 }

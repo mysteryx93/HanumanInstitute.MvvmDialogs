@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <AssemblyName>AvaloniaQuickstart.Tests</AssemblyName>
+    <RootNamespace>AvaloniaQuickstart.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Moq" />
+    <PackageReference Include="xunit.v3" />
+    <ProjectReference Include="../Quickstart/Quickstart.csproj" />
+  </ItemGroup>
+</Project>

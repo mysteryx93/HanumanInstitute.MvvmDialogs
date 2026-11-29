@@ -23,9 +23,18 @@ public static class CancellableActions
 
     private static void NotifyChanged()
     {
-        if (Changed == null) { return; }
-        if (Dispatcher.UIThread.CheckAccess()) { Changed?.Invoke(RegistrationSource, EventArgs.Empty); }
-        else { Dispatcher.UIThread.Post(NotifyChanged); }
+        if (Changed == null)
+        {
+            return;
+        }
+        if (Dispatcher.UIThread.CheckAccess())
+        {
+            Changed?.Invoke(RegistrationSource, EventArgs.Empty);
+        }
+        else
+        {
+            Dispatcher.UIThread.Post(NotifyChanged);
+        }
     }
 
     /// <summary>
@@ -54,14 +63,16 @@ public static class CancellableActions
         try
         {
             var pending = action();
-            if (!pending.IsCompleted) { NotifyChanged(); }
+            if (!pending.IsCompleted)
+            {
+                NotifyChanged();
+            }
             return await pending.ConfigureAwait(true);
         }
         finally
         {
-            bool removed;
-            lock (s_list) { removed = s_list.Remove(entry); }
-            if (removed) { NotifyChanged(); }
+            lock (s_list) { s_list.Remove(entry); }
+            NotifyChanged();
         }
     }
 
@@ -100,23 +111,41 @@ public static class CancellableActions
         lock (s_list)
         {
             entry = LastMatching(scope);
-            if (entry == null) { return false; }
-            if (entry.Dismissing) { return true; }
+            if (entry == null)
+            {
+                return false;
+            }
+            if (entry.Dismissing)
+            {
+                return true;
+            }
             entry.Dismissing = true;
         }
 
         // Android needs dismissal to run after its platform Back event returns.
-        if (post) { Dispatcher.UIThread.Post(Dismiss); }
-        else { Dismiss(); }
+        if (post)
+        {
+            Dispatcher.UIThread.Post(Dismiss);
+        }
+        else
+        {
+            Dismiss();
+        }
         return true;
 
         void Dismiss()
         {
             lock (s_list)
             {
-                if (!s_list.Contains(entry)) { return; }
+                if (!s_list.Contains(entry))
+                {
+                    return;
+                }
             }
-            try { entry.Cancel(); }
+            try
+            {
+                entry.Cancel();
+            }
             finally
             {
                 // A veto leaves the registration active for the next Back.
@@ -135,7 +164,10 @@ public static class CancellableActions
 
     private static bool Matches(object? owner, object? request)
     {
-        if (owner == null || request == null || ReferenceEquals(owner, request)) { return true; }
+        if (owner == null || request == null || ReferenceEquals(owner, request))
+        {
+            return true;
+        }
         if (owner is Visual visual && request is Visual source)
         {
             var top = TopLevel.GetTopLevel(visual);

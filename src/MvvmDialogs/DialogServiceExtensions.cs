@@ -79,7 +79,7 @@ public static class DialogServiceExtensions
         settings ??= new();
         settings.AllowMultiple ??= false;
         var result = await service.ShowOpenFilesDialogAsync(ownerViewModel, settings).ConfigureAwait(true);
-        return result.Count > 0 ? result[0] : null;
+        return PickerResults.TakeFirstAndDisposeRest(result);
     }
 
     /// <summary>
@@ -88,7 +88,7 @@ public static class DialogServiceExtensions
     /// <param name="service">The IDialogService on which to attach the extension method.</param>
     /// <param name="ownerViewModel">A view model that represents the owner window of the dialog.</param>
     /// <param name="settings">The settings for the open file dialog.</param>
-    /// <returns>The list of files selected by the user, or null if the user cancelled.</returns>
+    /// <returns>The list of files selected by the user, or an empty list if no files were selected.</returns>
     /// <exception cref="ViewNotRegisteredException">No view is registered with specified owner view model as data context.</exception>
     public static async Task<IReadOnlyList<IDialogStorageFile>> ShowOpenFilesDialogAsync(
         this IDialogService service,
@@ -98,10 +98,9 @@ public static class DialogServiceExtensions
         settings ??= new();
         settings.AllowMultiple ??= true;
         settings.SelectedFileType = null;
-        return (IReadOnlyList<IDialogStorageFile>)(await service.DialogManager.ShowFrameworkDialogAsync(
+        return (IReadOnlyList<IDialogStorageFile>?)await service.DialogManager.ShowFrameworkDialogAsync(
             ownerViewModel,
-            settings,
-            x => string.Join(", ", x)).ConfigureAwait(true))!;
+            settings).ConfigureAwait(true) ?? [];
     }
 
     /// <summary>
@@ -130,16 +129,16 @@ public static class DialogServiceExtensions
     /// <param name="service">The IDialogService on which to attach the extension method.</param>
     /// <param name="ownerViewModel">A view model that represents the owner window of the dialog.</param>
     /// <param name="settings">The settings for the folder browser dialog.</param>
-    /// <returns>The path of the folder selected by the user, or null if the user cancelled.</returns>
+    /// <returns>The list of folders selected by the user, or an empty list if no folders were selected.</returns>
     /// <exception cref="ViewNotRegisteredException">No view is registered with specified owner view model as data context.</exception>
     public static async Task<IReadOnlyList<IDialogStorageFolder>> ShowOpenFoldersDialogAsync(
         this IDialogService service,
         INotifyPropertyChanged? ownerViewModel,
         OpenFolderDialogSettings? settings = null)
     {
-        return (IReadOnlyList<IDialogStorageFolder>)(await service.DialogManager.ShowFrameworkDialogAsync(
+        return (IReadOnlyList<IDialogStorageFolder>?)await service.DialogManager.ShowFrameworkDialogAsync(
             ownerViewModel,
-            settings ?? new OpenFolderDialogSettings()).ConfigureAwait(true))!;
+            settings ?? new OpenFolderDialogSettings()).ConfigureAwait(true) ?? [];
     }
 
     /// <summary>
@@ -158,6 +157,6 @@ public static class DialogServiceExtensions
         settings ??= new();
         settings.AllowMultiple ??= false;
         var result = await service.ShowOpenFoldersDialogAsync(ownerViewModel, settings).ConfigureAwait(true);
-        return result?.FirstOrDefault();
+        return PickerResults.TakeFirstAndDisposeRest(result);
     }
 }

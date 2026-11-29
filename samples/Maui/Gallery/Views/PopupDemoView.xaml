@@ -1,0 +1,11 @@
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="MauiGallery.Views.PopupDemoView">
+    <VerticalStackLayout Padding="4" Spacing="12">
+        <Label Text="Toolkit popup" FontSize="22" FontAttributes="Bold" TextColor="#202124" />
+        <HorizontalStackLayout Spacing="8">
+            <Button Text="Accept" Command="{Binding AcceptCommand}" />
+            <Button Text="Cancel" Command="{Binding CancelCommand}" />
+        </HorizontalStackLayout>
+    </VerticalStackLayout>
+</ContentView>

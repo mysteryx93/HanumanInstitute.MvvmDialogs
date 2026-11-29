@@ -1,0 +1,54 @@
+<Window x:Class="MvvmDialogs.Samples.PhotoCraft.PhotoCraftWorkspaceView"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:photo="using:MvvmDialogs.Samples.PhotoCraft"
+        xmlns:views="using:AvaloniaPhotoCraft.Views"
+        x:DataType="photo:PhotoCraftWorkspaceViewModel"
+        Title="PhotoCraft demo" Width="760" Height="500" MinWidth="360" MinHeight="300">
+    <Grid Margin="12">
+        <Grid RowDefinitions="Auto,Auto" RowSpacing="16"
+              VerticalAlignment="Center"
+              IsVisible="{Binding ShowExecutablePicker}">
+            <TextBlock FontSize="16" Text="This app controls an external app from a ViewModel through a custom IView"
+                       TextAlignment="Center" TextWrapping="Wrap" />
+            <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8" MaxWidth="560">
+                <TextBox Text="{Binding ExecutablePath, Mode=TwoWay}" PlaceholderText="PhotoCraft executable path"
+                         AutomationProperties.Name="PhotoCraft executable path" />
+                <Button Grid.Column="1" Content="Browse…" Command="{Binding BrowseExecutableCommand}" />
+            </Grid>
+        </Grid>
+        <TabControl ItemsSource="{Binding Documents}" IsVisible="{Binding ShowCanvasWorkspace}"
+                    HorizontalContentAlignment="Stretch"
+                    VerticalContentAlignment="Stretch"
+                    SelectedItem="{Binding Documents.CurrentItem, Mode=TwoWay}">
+            <TabControl.Template>
+                <ControlTemplate>
+                    <Grid RowDefinitions="Auto,*">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" VerticalAlignment="Top" Margin="8,0,0,0"
+                                    Content="New PhotoCraft canvas"
+                                    Command="{Binding $parent[Window].DataContext.NewPhotoCraftCanvasCommand}" />
+                            <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+                        </DockPanel>
+                        <ContentPresenter Grid.Row="1" Name="PART_SelectedContentHost"
+                                          Margin="{TemplateBinding Padding}"
+                                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </Grid>
+                </ControlTemplate>
+            </TabControl.Template>
+            <TabControl.ItemTemplate>
+                <DataTemplate x:DataType="photo:PhotoCraftTabViewModel">
+                    <TextBlock Text="{Binding Title}" />
+                </DataTemplate>
+            </TabControl.ItemTemplate>
+            <TabControl.ContentTemplate>
+                <DataTemplate>
+                    <views:PhotoCraftTabView />
+                </DataTemplate>
+            </TabControl.ContentTemplate>
+        </TabControl>
+        <Button HorizontalAlignment="Right" VerticalAlignment="Top" IsVisible="{Binding ShowExecutablePicker}"
+                Content="New PhotoCraft canvas" Command="{Binding NewPhotoCraftCanvasCommand}" />
+    </Grid>
+</Window>

@@ -1,10 +1,12 @@
-﻿namespace HanumanInstitute.MvvmDialogs.Avalonia;
+namespace HanumanInstitute.MvvmDialogs.Avalonia;
 
 /// <summary>
 /// Strongly-typed View Locator that does not rely on reflection.
 /// </summary>
-public abstract class StrongViewLocator : StrongViewLocatorBase, IDataTemplate, IViewLocatorNavigation
+public class StrongViewLocator : StrongViewLocatorBase, IDataTemplate, IViewLocatorNavigation
 {
+    private readonly Dictionary<Type, ViewDefinition> _navigationViews = new();
+
     /// <summary>
     /// Registers specified views as being associated with specified view model type.
     /// </summary>
@@ -16,27 +18,43 @@ public abstract class StrongViewLocator : StrongViewLocatorBase, IDataTemplate, 
         Register<TViewModel>(new(typeof(TView), () => new TView()));
 
     /// <summary>
-    /// Registers specified views as being associated with specified view model type.
-    /// DesktopWindow or NavigationView will be selected based on runtime needs.  
+    /// Registers a window for a desktop dialog.
+    /// </summary>
+    /// <typeparam name="TViewModel">The view model type to register.</typeparam>
+    /// <typeparam name="TWindow">The window type to create.</typeparam>
+    public void RegisterWindow<TViewModel, TWindow>()
+        where TViewModel : INotifyPropertyChanged
+        where TWindow : Window, new() =>
+        Register<TViewModel, TWindow>();
+
+    /// <summary>
+    /// Registers both display modes for a view model so lookup can select the active mode.
     /// </summary>
     /// <typeparam name="TViewModel">The type of view model to register.</typeparam>
     /// <typeparam name="TNavView">The UserControl view associated with the view model for navigation mode.</typeparam>
-    /// <typeparam name="TDeskView">The Window view associated with the view model for desktop applications.</typeparam>
-    public void Register<TViewModel, TNavView, TDeskView>()
+    /// <typeparam name="TDesktopWindow">The Window view associated with the view model for desktop applications.</typeparam>
+    public void Register<TViewModel, TNavView, TDesktopWindow>()
         where TViewModel : INotifyPropertyChanged
         where TNavView : UserControl, new()
-        where TDeskView : Window, new() =>
-        Register<TViewModel>(UseSinglePageNavigation ? new(typeof(TNavView), () => new TNavView()) : new ViewDefinition(typeof(TDeskView), () => new TDeskView()));
+        where TDesktopWindow : Window, new()
+    {
+        RegisterWindow<TViewModel, TDesktopWindow>();
+        _navigationViews.Add(typeof(TViewModel), new(typeof(TNavView), static () => new TNavView()));
+    }
+
+        protected override bool TryLocate(Type viewModelType, out ViewDefinition view) =>
+        (UseSinglePageNavigation && _navigationViews.TryGetValue(viewModelType, out view)) ||
+        base.TryLocate(viewModelType, out view);
 
     /// <summary>
     /// Gets or sets whether to force single-page navigation. Setting this to true can allow running in single-page mode on desktop.
     /// </summary>
-    public bool ForceSinglePageNavigation
+    public virtual bool ForceSinglePageNavigation
     {
         get => _forceSinglePageNavigation;
         set
         {
-            if (Registrations.Count > 0)
+            if (Registrations.Count > 0 || _navigationViews.Count > 0)
             {
                 throw new InvalidOperationException("ForceSinglePageNavigation must be set before registering views.");
             }
@@ -62,7 +80,9 @@ public abstract class StrongViewLocator : StrongViewLocatorBase, IDataTemplate, 
     }
 
     /// <inheritdoc />
-    public virtual bool Match(object? data) => data is INotifyPropertyChanged;
+    public virtual bool Match(object? data) =>
+        data is INotifyPropertyChanged && TryLocate(data.GetType(), out var view) &&
+        view.TypeDerivesFrom<Control>() && !view.TypeDerivesFrom<TopLevel>();
 
     /// <summary>
     /// Gets whether the application runs in single-page navigation mode.

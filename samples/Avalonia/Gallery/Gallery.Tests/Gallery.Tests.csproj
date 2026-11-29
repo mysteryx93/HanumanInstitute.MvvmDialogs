@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <AssemblyName>AvaloniaGallery.Tests</AssemblyName>
+    <RootNamespace>AvaloniaGallery.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Moq" />
+    <PackageReference Include="xunit.v3" />
+    <ProjectReference Include="../Gallery/Gallery.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,12 +1,9 @@
-﻿namespace HanumanInstitute.MvvmDialogs;
+namespace HanumanInstitute.MvvmDialogs;
 
 /// <summary>
 /// Interface describing a generic window.
 /// </summary>
-/// <remarks>
-/// This interface allows cross-platform support, and allows for custom windows
-/// not deriving from the standard types.
-/// </remarks>
+/// <remarks>This interface allows cross-platform support, and allows for custom windows not deriving from the standard types.</remarks>
 public interface IView
 {
     /// <summary>
@@ -51,6 +48,7 @@ public interface IView
     /// <summary>
     /// Opens a window and returns without waiting for the newly opened window to close.
     /// </summary>
+    /// <param name="owner">The owner of the view or dialog.</param>
     void Show(IView? owner);
 
     /// <summary>
@@ -59,6 +57,7 @@ public interface IView
     /// <returns>
     /// A task that represents the asynchronous operation.
     /// </returns>
+    /// <param name="owner">The owner of the view or dialog.</param>
     Task ShowDialogAsync(IView owner);
 
     /// <summary>

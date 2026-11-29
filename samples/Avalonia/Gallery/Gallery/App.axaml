@@ -1,0 +1,75 @@
+<Application x:Class="AvaloniaGallery.App" xmlns="https://github.com/avaloniaui"
+             xmlns:vm="using:AvaloniaGallery.ViewModels" xmlns:views="using:AvaloniaGallery.Views"
+             xmlns:samples="using:MvvmDialogs.Samples"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fluent="using:FluentAvalonia.Styling" xmlns:host="using:DialogHostAvalonia"
+             RequestedThemeVariant="Default">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Default">
+                    <SolidColorBrush x:Key="GalleryResultForeground" Color="#176536" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="GalleryResultForeground" Color="#83DBA2" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+            <SolidColorBrush x:Key="SystemRegionBrush" Color="{DynamicResource SolidBackgroundFillColorBase}" />
+        </ResourceDictionary>
+    </Application.Resources>
+    <Application.DataTemplates>
+        <DataTemplate DataType="samples:CountryViewModel" x:DataType="samples:CountryViewModel">
+            <TextBlock Text="{Binding Label}" />
+        </DataTemplate>
+        <DataTemplate DataType="vm:PromptViewModel">
+            <views:PromptView />
+        </DataTemplate>
+        <DataTemplate DataType="vm:OverlayViewModel">
+            <views:OverlayView />
+        </DataTemplate>
+    </Application.DataTemplates>
+    <Application.Styles>
+        <fluent:FluentAvaloniaTheme />
+        <Style Selector="Button">
+            <Setter Property="Padding" Value="12,7" />
+            <Setter Property="CornerRadius" Value="8" />
+        </Style>
+        <Style Selector="CheckBox">
+            <Setter Property="Margin" Value="4,0" />
+        </Style>
+        <Style Selector="ListBoxItem">
+            <Setter Property="MinHeight" Value="28" />
+            <Setter Property="Padding" Value="12,4" />
+        </Style>
+        <Style Selector="WrapPanel.control-row">
+            <Setter Property="ItemSpacing" Value="8" />
+            <Setter Property="LineSpacing" Value="8" />
+        </Style>
+        <Style Selector="StackPanel.tab-content">
+            <Setter Property="Margin" Value="2,12" />
+            <Setter Property="Spacing" Value="12" />
+        </Style>
+        <Style Selector="StackPanel.dialog-content">
+            <Setter Property="Margin" Value="24" />
+            <Setter Property="Spacing" Value="12" />
+        </Style>
+        <Style Selector="TextBlock.dialog-title">
+            <Setter Property="FontSize" Value="22" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="TextBlock.result">
+            <Setter Property="Margin" Value="0,6,0,0" />
+            <Setter Property="Foreground" Value="{DynamicResource GalleryResultForeground}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="AutomationProperties.LiveSetting" Value="Polite" />
+        </Style>
+        <host:DialogHostStyles />
+        <Style Selector="host|DialogHost">
+            <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorTertiaryBrush}" />
+            <Setter Property="host:DialogHostStyle.BorderBrush" Value="{DynamicResource SurfaceStrokeColorFlyoutBrush}" />
+            <Setter Property="host:DialogHostStyle.BorderThickness" Value="1" />
+            <Setter Property="host:DialogHostStyle.CornerRadius" Value="8" />
+        </Style>
+    </Application.Styles>
+</Application>

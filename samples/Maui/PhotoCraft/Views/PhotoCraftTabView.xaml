@@ -1,0 +1,36 @@
+<ContentView x:Class="MauiPhotoCraft.Views.PhotoCraftTabView"
+             xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:photo="clr-namespace:MvvmDialogs.Samples.PhotoCraft"
+             x:DataType="photo:PhotoCraftTabViewModel">
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="8">
+            <Label Text="{Binding Editor.Status}" />
+            <Button Text="Close canvas tab" Command="{Binding CloseDocumentCommand}" HorizontalOptions="Start" />
+            <VerticalStackLayout Spacing="8" IsEnabled="{Binding Editor.CanEdit}">
+                <HorizontalStackLayout Spacing="6">
+                    <Label Text="{Binding Editor.ImageWidth}" />
+                    <Label Text="×" />
+                    <Label Text="{Binding Editor.ImageHeight}" />
+                    <Label Text="px" />
+                </HorizontalStackLayout>
+                <FlexLayout Wrap="Wrap">
+                    <Button Text="Show in PhotoCraft" Command="{Binding Editor.ShowPhotoCraftCommand}" Margin="0,0,8,4" />
+                    <Button Text="Add rectangle" Command="{Binding Editor.AddRectangleCommand}" Margin="0,0,8,4" />
+                    <Button Text="Draw brush stroke" Command="{Binding Editor.DrawStrokeCommand}" Margin="0,0,8,4" />
+                    <Button Text="Undo" Command="{Binding Editor.UndoCommand}" IsEnabled="{Binding Editor.CanUndo}"
+                            Margin="0,0,8,4" />
+                    <Button Text="Redo" Command="{Binding Editor.RedoCommand}" IsEnabled="{Binding Editor.CanRedo}"
+                            Margin="0,0,8,4" />
+                    <Button Text="Refresh" Command="{Binding Editor.RefreshCommand}" Margin="0,0,8,4" />
+                </FlexLayout>
+                <HorizontalStackLayout Spacing="8">
+                    <Entry Text="{Binding Editor.Caption}" WidthRequest="200" Placeholder="Canvas text"
+                           SemanticProperties.Description="Canvas text" />
+                    <Button Text="Add text" Command="{Binding Editor.AddTextCommand}" />
+                </HorizontalStackLayout>
+                <Button Text="Export PNG…" Command="{Binding Editor.ExportPngCommand}" HorizontalOptions="Start" />
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentView>

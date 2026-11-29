@@ -1,19 +1,16 @@
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="../Directory.Build.props" />
+
   <PropertyGroup>
-    <LangVersion>latest</LangVersion>
-    <Nullable>enable</Nullable>
     <VersionPrefix>3.0-beta1</VersionPrefix>
     <Authors>Etienne Charland</Authors>
-    <Company>Hanuman Institute</Company>
     <Product>HanumanInstitute.MvvmDialogs</Product>
     <Copyright>Copyright © 2009-2026 MVVM Dialogs contributors</Copyright>
     <NeutralLanguage>en-US</NeutralLanguage>
     <RepositoryUrl>https://github.com/mysteryx93/HanumanInstitute.MvvmDialogs</RepositoryUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <Description>Library simplifying the concept of opening dialogs from a view model when using
-      MVVM in WPF</Description>
-    <PackageTags>wpf avalonia mvvm dialog window messagebox openfiledialog savefiledialog
-      folderbrowserdialog messagedialog contentdialog fileopenpicker filesavepicker folderpicker
-      android ios mobile xamarin</PackageTags>
+    <PackageProjectUrl>$(RepositoryUrl)</PackageProjectUrl>
+    <Description>Shared .NET MVVM dialog service for opening dialogs and file pickers from testable view models.</Description>
+    <PackageTags>mvvm dialog dialogservice messagebox filepicker</PackageTags>
   </PropertyGroup>
 </Project>

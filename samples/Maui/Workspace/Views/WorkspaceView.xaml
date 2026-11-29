@@ -1,0 +1,74 @@
+<ContentView x:Class="MauiWorkspace.Views.WorkspaceView"
+             xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:MauiWorkspace.Views"
+             xmlns:vm="clr-namespace:MvvmDialogs.Samples.Workspace.ViewModels"
+             xmlns:views="clr-namespace:MvvmDialogs.Samples.Workspace.Views"
+             xmlns:tabs="clr-namespace:MvvmDialogs.Samples.Maui"
+             x:DataType="vm:MainViewModel">
+    <ContentView.Resources>
+        <local:SelectedDocumentConverter x:Key="SelectedDocument" />
+    </ContentView.Resources>
+    <Grid RowDefinitions="Auto,*">
+        <FlexLayout Wrap="Wrap" AlignItems="Center" Margin="8,6">
+            <Button Text="New document" Command="{Binding OpenDocumentCommand}" Margin="0,0,6,4" />
+            <Button Text="Open Panel A" Command="{Binding OpenPanelACommand}" Margin="0,0,6,4" />
+            <Button Text="Open Panel B" Command="{Binding OpenPanelBCommand}" Margin="0,0,6,4" />
+        </FlexLayout>
+        <views:PanelHost x:Name="PanelsArea" Grid.Row="1">
+            <Grid x:Name="DocumentsArea" ZIndex="-2" IsClippedToBounds="True">
+                <tabs:TabHost ItemsSource="{Binding Documents}"
+                              SelectedItem="{Binding Documents.CurrentItem, Mode=TwoWay}"
+                              SemanticProperties.Description="Documents">
+                    <tabs:TabHost.HeaderTemplate>
+                        <DataTemplate x:DataType="vm:DocumentViewModel">
+                            <Border StrokeShape="RoundRectangle 6,6,0,0" StrokeThickness="2"
+                                    Stroke="{AppThemeBinding Light=#D5DEE8, Dark=#4D5969}"
+                                    BackgroundColor="{AppThemeBinding Light=#F1F4F8, Dark=#252D37}">
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Value="True">
+                                        <DataTrigger.Binding>
+                                            <MultiBinding Converter="{StaticResource SelectedDocument}">
+                                                <Binding Path="." />
+                                                <Binding Path="Owner.Documents.CurrentItem" />
+                                            </MultiBinding>
+                                        </DataTrigger.Binding>
+                                        <Setter Property="BackgroundColor"
+                                                Value="{AppThemeBinding Light=#CDE4FA, Dark=#2C5278}" />
+                                        <Setter Property="Stroke">
+                                            <Setter.Value>
+                                                <SolidColorBrush Color="{AppThemeBinding Light=#2264AA, Dark=#80B5ED}" />
+                                            </Setter.Value>
+                                        </Setter>
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Grid ColumnDefinitions="Auto,Auto">
+                                    <Label Text="{Binding Title}" Margin="12,0,4,0" VerticalTextAlignment="Center" />
+                                    <Button Grid.Column="1" Text="×" Command="{Binding CloseDocumentCommand}"
+                                            WidthRequest="44" HeightRequest="44" Padding="0" FontSize="18"
+                                            BackgroundColor="Transparent"
+                                            TextColor="{AppThemeBinding Light=#25364A, Dark=#F0F4FA}"
+                                            SemanticProperties.Description="{Binding Title, StringFormat='Close {0}'}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </tabs:TabHost.HeaderTemplate>
+                    <tabs:TabHost.ContentTemplate>
+                        <DataTemplate x:DataType="vm:DocumentViewModel">
+                            <Editor Text="{Binding Text, Mode=TwoWay}" AutoSize="Disabled" VerticalOptions="Fill"
+                                    Placeholder="Type here…" SemanticProperties.Description="Document text" />
+                        </DataTemplate>
+                    </tabs:TabHost.ContentTemplate>
+                </tabs:TabHost>
+                <Label Text="No documents open" HorizontalOptions="Center" VerticalOptions="Center"
+                       IsVisible="False" InputTransparent="True">
+                    <Label.Triggers>
+                        <DataTrigger TargetType="Label" Binding="{Binding Documents.Count, FallbackValue=0}" Value="0">
+                            <Setter Property="IsVisible" Value="True" />
+                        </DataTrigger>
+                    </Label.Triggers>
+                </Label>
+            </Grid>
+        </views:PanelHost>
+    </Grid>
+</ContentView>

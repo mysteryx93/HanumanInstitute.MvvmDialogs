@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(CurrentDotNetTargetFramework)</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>HanumanInstitute.MvvmDialogs.Generators.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <PackageReference Include="xunit.v3" />
+    <ProjectReference Include="../MvvmDialogs.Generators/MvvmDialogs.Generators.csproj" />
+  </ItemGroup>
+</Project>

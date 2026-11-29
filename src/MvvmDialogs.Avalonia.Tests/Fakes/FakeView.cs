@@ -1,8 +1,6 @@
 namespace HanumanInstitute.MvvmDialogs.Avalonia.Tests;
 
-/// <summary>
-/// Minimal <see cref="IView"/> for lifetime and event tests.
-/// </summary>
+// Minimal IView for lifetime and event tests.
 internal sealed class FakeView : IView
 {
     public int CloseCount { get; private set; }

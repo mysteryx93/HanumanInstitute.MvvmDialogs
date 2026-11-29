@@ -1,14 +1,12 @@
-﻿namespace HanumanInstitute.MvvmDialogs.Avalonia;
+namespace HanumanInstitute.MvvmDialogs.Avalonia;
 
 /// <inheritdoc />
 public abstract class AvaloniaDialogStorageItem : IDialogStorageItem
 {
     private readonly IStorageItem _item;
 
-    /// <summary>
-    /// Initializes a new instance of DialogStorageItem as a bridge to specified Avalonia IStorageItem.
-    /// </summary>
-    /// <param name="item">An Avalonia IStorageItem from which to get the values.</param>
+    // Initializes a new instance of DialogStorageItem as a bridge to specified Avalonia IStorageItem.
+    // An Avalonia IStorageItem from which to get the values.
     protected AvaloniaDialogStorageItem(IStorageItem item)
     {
         _item = item;
@@ -21,11 +19,7 @@ public abstract class AvaloniaDialogStorageItem : IDialogStorageItem
     public Uri Path => _item.Path;
 
     /// <inheritdoc />
-    public string? TryGetLocalPath() => _item.TryGetLocalPath();
-
-    /// <inheritdoc />
-    public string LocalPath => _item.TryGetLocalPath() ??
-                               throw new InvalidOperationException("This storage item has no local filesystem path. Use TryGetLocalPath or open a stream.");
+    public string? LocalPath => _item.TryGetLocalPath();
 
     /// <inheritdoc />
     public async Task<DesktopDialogStorageItemProperties> GetBasicPropertiesAsync()

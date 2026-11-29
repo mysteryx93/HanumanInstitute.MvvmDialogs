@@ -1,0 +1,41 @@
+<Project Sdk="Uno.Sdk/7.0.22">
+  <PropertyGroup>
+    <AssemblyName>UnoGallery</AssemblyName>
+    <RootNamespace>UnoGallery</RootNamespace>
+  </PropertyGroup>
+  <PropertyGroup>
+    <ApplicationTitle>MvvmDialogs Uno Gallery</ApplicationTitle>
+    <ApplicationId>org.hanumaninstitute.mvvmdialogs.unogallery</ApplicationId>
+  </PropertyGroup>
+  <ItemGroup>
+    <AdditionalFiles Include="ViewLocator.json" />
+    <Compile Include="../../Avalonia/Gallery/Gallery/Models/Country*.cs"
+             Link="Models/%(Filename)%(Extension)" />
+    <Compile Include="../../Avalonia/Gallery/Gallery/Services/BrowserSampleWriter.cs" Link="Services/BrowserSampleWriter.cs" />
+    <Compile Include="../../Avalonia/Gallery/Gallery/ViewModels/SelectionViewModel.cs"
+             Link="ViewModels/SelectionViewModel.cs" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="ReactiveUI" />
+    <PackageReference Include="ReactiveUI.SourceGenerators" />
+    <Page Include="../../WinUI/Gallery/Views/SelectionTabView.xaml" Link="Views/SelectionTabView.xaml" />
+    <Compile Include="../../WinUI/Gallery/Views/SelectionTabView.xaml.cs" Link="Views/SelectionTabView.xaml.cs" />
+    <Page Include="../../WinUI/Gallery/Views/CountryView.xaml" Link="Views/CountryView.xaml" />
+    <Compile Include="../../WinUI/Gallery/Views/CountryView.xaml.cs" Link="Views/CountryView.xaml.cs" />
+    <Page Include="../../WinUI/Gallery/Views/GalleryResultStyles.xaml" Link="Views/GalleryResultStyles.xaml" />
+    <Compile Include="../../WinUI/Gallery/Views/GalleryWrapPanel.cs" Link="Views/GalleryWrapPanel.cs" />
+    <Page Include="../../WinUI/Gallery/Views/ChildView.xaml" Link="Views/ChildView.xaml" />
+    <Compile Include="../../WinUI/Gallery/Views/ChildView.xaml.cs" Link="Views/ChildView.xaml.cs" />
+    <Page Include="../../WinUI/Gallery/Views/DialogsTabView.xaml" Link="Views/DialogsTabView.xaml" />
+    <Compile Include="../../WinUI/Gallery/Views/DialogsTabView.xaml.cs" Link="Views/DialogsTabView.xaml.cs" />
+    <Page Include="../../WinUI/Gallery/Views/ModalDialogView.xaml" Link="Views/ModalDialogView.xaml" />
+    <Compile Include="../../WinUI/Gallery/Views/ModalDialogView.xaml.cs" Link="Views/ModalDialogView.xaml.cs" />
+    <Page Include="../../WinUI/Gallery/Views/PromptsTabView.xaml" Link="Views/PromptsTabView.xaml" />
+    <Compile Include="../../WinUI/Gallery/Views/PromptsTabView.xaml.cs" Link="Views/PromptsTabView.xaml.cs" />
+    <ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) != 'windows'"
+                      Include="../../../src/MvvmDialogs.Uno/MvvmDialogs.Uno.csproj" />
+    <ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'"
+                      Include="../../../src/MvvmDialogs.WinUI/MvvmDialogs.WinUI.csproj" />
+    <ProjectReference Include="../../../src/MvvmDialogs.Generators/MvvmDialogs.Generators.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

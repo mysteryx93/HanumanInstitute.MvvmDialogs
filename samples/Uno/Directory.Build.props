@@ -1,0 +1,24 @@
+<Project>
+  <Import Project="../../Directory.Build.props" />
+
+  <PropertyGroup>
+    <TargetFrameworks>$(CurrentDotNetTargetFramework)-android;$(CurrentDotNetTargetFramework)-ios;$(CurrentDotNetTargetFramework)-browserwasm;$(CurrentDotNetTargetFramework)-desktop</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);$(CurrentDotNetTargetFramework)-windows10.0.26100</TargetFrameworks>
+    <TargetFrameworks Condition="'$(UnoSampleFrameworks)' != ''">$(UnoSampleFrameworks)</TargetFrameworks>
+    <OutputType>Exe</OutputType>
+    <UnoSingleProject>true</UnoSingleProject>
+    <UnoDisableHotDesign>true</UnoDisableHotDesign>
+    <UnoDisableMCPSupport>true</UnoDisableMCPSupport>
+    <UnoFeatures Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) != 'windows'">Skia</UnoFeatures>
+    <UnoSplashScreenFile Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'browserwasm'">$(MSBuildThisFileDirectory)../../src/icon_64x64.png</UnoSplashScreenFile>
+    <UnoSplashScreenBaseSize Condition="'$(UnoSplashScreenFile)' != ''">64,64</UnoSplashScreenBaseSize>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationPublisher>Hanuman Institute</ApplicationPublisher>
+    <WindowsPackageType>None</WindowsPackageType>
+    <DefaultLanguage Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">en-US</DefaultLanguage>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)../WinUI/StartupWindow.cs" Link="StartupWindow.cs" />
+  </ItemGroup>
+</Project>

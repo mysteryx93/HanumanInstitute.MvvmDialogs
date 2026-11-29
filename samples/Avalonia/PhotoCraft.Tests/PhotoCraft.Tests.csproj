@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <AssemblyName>PhotoCraft.Tests</AssemblyName>
+    <RootNamespace>MvvmDialogs.Samples.PhotoCraft.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <ProjectReference Include="../../../src/MvvmDialogs/MvvmDialogs.csproj" />
+    <Compile Include="../PhotoCraft/PhotoCraft/IPhotoCraftProcess.cs" Link="PhotoCraft/IPhotoCraftProcess.cs" />
+    <Compile Include="../PhotoCraft/PhotoCraft/PhotoCraftDocument.cs" Link="PhotoCraft/PhotoCraftDocument.cs" />
+    <Compile Include="../PhotoCraft/PhotoCraft/PhotoCraftMembership.cs" Link="PhotoCraft/PhotoCraftMembership.cs" />
+    <Compile Include="../PhotoCraft/PhotoCraft/PhotoCraftSession.cs" Link="PhotoCraft/PhotoCraftSession.cs" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>MauiPhotoCraft</AssemblyName>
+    <RootNamespace>MauiPhotoCraft</RootNamespace>
+  </PropertyGroup>
+  <PropertyGroup>
+    <TargetFrameworks Condition="'$(MauiSampleFrameworks)' == ''">$(CurrentDotNetTargetFramework)-windows10.0.19041.0</TargetFrameworks>
+    <ApplicationTitle>MvvmDialogs MAUI PhotoCraft</ApplicationTitle>
+    <ApplicationId>org.hanumaninstitute.mvvmdialogs.mauiphotocraft</ApplicationId>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Avalonia/PhotoCraft/PhotoCraft/*.cs" Link="PhotoCraft/%(Filename)%(Extension)" />
+    <Compile Include="../../Avalonia/PhotoCraft/ViewModels/*.cs" Link="ViewModels/%(Filename)%(Extension)" />
+    <Compile Include="../TabHost.cs" Link="Views/TabHost.cs" />
+    <PackageReference Include="Microsoft.Maui.Controls" />
+    <PackageReference Include="ReactiveUI" />
+    <PackageReference Include="ReactiveUI.SourceGenerators" />
+    <ProjectReference Include="../../../src/MvvmDialogs.Maui/MvvmDialogs.Maui.csproj" />
+    <ProjectReference Include="../../../src/MvvmDialogs.Generators/MvvmDialogs.Generators.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

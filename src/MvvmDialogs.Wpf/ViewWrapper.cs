@@ -1,4 +1,4 @@
-﻿namespace HanumanInstitute.MvvmDialogs.Wpf;
+namespace HanumanInstitute.MvvmDialogs.Wpf;
 
 /// <summary>
 /// Class wrapping an instance of WPF <see cref="Window"/> within <see cref="IView"/>.
@@ -11,25 +11,27 @@ public class ViewWrapper : IView, IViewSync
     /// </summary>
     /// <param name="viewModel"></param>
     /// <param name="viewDef"></param>
-    public void Initialize(INotifyPropertyChanged viewModel, ViewDefinition viewDef)
-    {
-        Ref = (Window)viewDef.Create();
-        ViewModel = viewModel;
-    }
+    public void Initialize(INotifyPropertyChanged viewModel, ViewDefinition viewDef) =>
+        InitializeExisting(viewModel, viewDef.Create());
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ViewWrapper"/> class.
     /// </summary>
+    /// <param name="viewModel">The view model to associate with the view.</param>
+    /// <param name="view">The view to use.</param>
     public void InitializeExisting(INotifyPropertyChanged viewModel, object view)
     {
         Ref = (Window)view;
-        ViewModel = viewModel;
+        if (!ReferenceEquals(Ref.DataContext, viewModel))
+        {
+            ViewModel = viewModel;
+        }
     }
 
     /// <summary>
     /// Gets the Window reference held by this class.
     /// </summary>
-    public Window Ref { get; private set; } = default!;
+    public Window Ref { get; internal set; } = default!;
 
     /// <summary>
     /// Gets the Window reference held by this class.
@@ -48,23 +50,33 @@ public class ViewWrapper : IView, IViewSync
     {
         add
         {
-            if (value != null)
+            if (value == null)
             {
-                var handler = new RoutedEventHandler(value.Invoke);
-                _loadedHandlers.Add(value, handler);
-                Ref.Loaded += handler;
+                return;
             }
+            if (_loaded == null)
+            {
+                Ref.Loaded += WindowLoaded;
+            }
+            _loaded += value;
         }
         remove
         {
-            if (value != null && _loadedHandlers.TryGetValue(value, out var handler))
+            if (_loaded == null)
             {
-                Ref.Loaded -= handler;
-                _loadedHandlers.Remove(value);
+                return;
+            }
+            _loaded -= value;
+            if (_loaded == null)
+            {
+                Ref.Loaded -= WindowLoaded;
             }
         }
     }
-    private readonly Dictionary<EventHandler, RoutedEventHandler> _loadedHandlers = new();
+
+    private EventHandler? _loaded;
+
+    private void WindowLoaded(object sender, RoutedEventArgs e) => _loaded?.Invoke(sender, e);
 
     /// <summary>
     /// Occurs when the window is about to close.
@@ -73,14 +85,23 @@ public class ViewWrapper : IView, IViewSync
     {
         add
         {
-            if (value == null) { return; }
-            if (_closing == null) { Ref.Closing += WindowClosing; }
+            if (value == null)
+            {
+                return;
+            }
+            if (_closing == null)
+            {
+                Ref.Closing += WindowClosing;
+            }
             _closing += value;
         }
         remove
         {
             _closing -= value;
-            if (_closing == null) { Ref.Closing -= WindowClosing; }
+            if (_closing == null)
+            {
+                Ref.Closing -= WindowClosing;
+            }
         }
     }
 
@@ -89,8 +110,14 @@ public class ViewWrapper : IView, IViewSync
     // Keep a retry approved until every wrapper subscriber has seen the native close attempt.
     private void WindowClosing(object? sender, CancelEventArgs e)
     {
-        try { _closing?.Invoke(sender, e); }
-        finally { ClosingConfirmed = false; }
+        try
+        {
+            _closing?.Invoke(sender, e);
+        }
+        finally
+        {
+            ClosingConfirmed = false;
+        }
     }
 
     /// <summary>
@@ -102,17 +129,10 @@ public class ViewWrapper : IView, IViewSync
         remove => Ref.Closed -= value;
     }
 
-    ///// <summary>
-    ///// Initializes a new instance of the <see cref="ViewWrapper"/> class.
-    ///// </summary>
-    ///// <param name="window">The window.</param>
-    //public ViewWrapper(Window window) =>
-    //    this.Ref = window ?? throw new ArgumentNullException(nameof(window));
-
     /// <inheritdoc />
-    public INotifyPropertyChanged ViewModel
+    public INotifyPropertyChanged? ViewModel
     {
-        get => (INotifyPropertyChanged)Ref.DataContext;
+        get => Ref.DataContext as INotifyPropertyChanged;
         set => Ref.DataContext = value;
     }
 

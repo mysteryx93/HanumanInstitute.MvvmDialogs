@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>WpfPhotoCraft</AssemblyName>
+    <RootNamespace>WpfPhotoCraft</RootNamespace>
+  </PropertyGroup>
+  <PropertyGroup>
+    <TargetFramework>$(CurrentDotNetTargetFramework)-windows10.0.19041.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Avalonia/PhotoCraft/PhotoCraft/*.cs" Link="PhotoCraft/%(Filename)%(Extension)" />
+    <Compile Include="../../Avalonia/PhotoCraft/ViewModels/*.cs" Link="ViewModels/%(Filename)%(Extension)" />
+    <PackageReference Include="ReactiveUI.Wpf" />
+    <PackageReference Include="ReactiveUI.SourceGenerators" />
+    <ProjectReference Include="../../../src/MvvmDialogs.Wpf/MvvmDialogs.Wpf.csproj" />
+    <ProjectReference Include="../../../src/MvvmDialogs.Generators/MvvmDialogs.Generators.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

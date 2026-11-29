@@ -71,7 +71,10 @@ public interface INavigationManager
     Task<bool> GoBackAsync()
     {
         var current = CurrentViewModel;
-        if (!CanGoBack || current == null) { return Task.FromResult(false); }
+        if (!CanGoBack || current == null)
+        {
+            return Task.FromResult(false);
+        }
 
         Close(current);
         return Task.FromResult(!ReferenceEquals(CurrentViewModel, current));

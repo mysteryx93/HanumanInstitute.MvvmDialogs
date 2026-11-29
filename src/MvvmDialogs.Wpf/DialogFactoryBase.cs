@@ -1,4 +1,4 @@
-﻿// ReSharper disable MemberCanBePrivate.Global
+// ReSharper disable MemberCanBePrivate.Global
 
 namespace HanumanInstitute.MvvmDialogs.Wpf;
 
@@ -16,10 +16,8 @@ public abstract class DialogFactoryBase : IDialogFactory, IDialogFactorySync
     /// <inheritdoc />
     public IDialogFactory ChainTop { get; private set; }
 
-    /// <summary>
-    /// Initializes a new instance of a FrameworkDialog.
-    /// </summary>
-    /// <param name="chain">If the dialog is not handled by this class, calls this other handler next.</param>
+    // Initializes a new instance of a FrameworkDialog.
+    // If the dialog is not handled by this class, calls this other handler next.
     protected DialogFactoryBase(IDialogFactory? chain)
     {
         Chain = chain;
@@ -37,7 +35,10 @@ public abstract class DialogFactoryBase : IDialogFactory, IDialogFactorySync
     /// <inheritdoc />
     public Task<object?> ShowDialogAsync<TSettings>(IView? owner, TSettings settings)
     {
-        if (owner is not null and not ViewWrapper) throw new ArgumentException($"{nameof(owner)} must be of type {nameof(ViewWrapper)}");
+        if (owner is not null and not ViewWrapper)
+        {
+            throw new ArgumentException($"{nameof(owner)} must be of type {nameof(ViewWrapper)}");
+        }
 
         return ShowDialogAsync((ViewWrapper?)owner, settings);
     }
@@ -45,7 +46,10 @@ public abstract class DialogFactoryBase : IDialogFactory, IDialogFactorySync
     /// <inheritdoc />
     public object? ShowDialog<TSettings>(IView? owner, TSettings settings)
     {
-        if (owner is not null and not ViewWrapper) throw new ArgumentException($"{nameof(owner)} must be of type {nameof(ViewWrapper)}");
+        if (owner is not null and not ViewWrapper)
+        {
+            throw new ArgumentException($"{nameof(owner)} must be of type {nameof(ViewWrapper)}");
+        }
 
         return ShowDialog((ViewWrapper?)owner, settings);
     }

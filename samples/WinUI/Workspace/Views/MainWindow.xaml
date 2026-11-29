@@ -1,0 +1,15 @@
+<samples:StartupWindow x:Class="MvvmDialogs.Samples.Workspace.MainWindow"
+                       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                       xmlns:samples="using:MvvmDialogs.Samples"
+                       xmlns:local="using:MvvmDialogs.Samples.Workspace"
+                       Title="Workspace demo" StartupWidth="1100" StartupHeight="700">
+    <Grid RowDefinitions="Auto,*">
+        <StackPanel Orientation="Horizontal" Spacing="6" Margin="8,6">
+            <Button Content="New document" Command="{Binding OpenDocumentCommand}" />
+            <Button Content="Open Panel A" Command="{Binding OpenPanelACommand}" />
+            <Button Content="Open Panel B" Command="{Binding OpenPanelBCommand}" />
+        </StackPanel>
+        <local:WorkspaceListView Grid.Row="1" />
+    </Grid>
+</samples:StartupWindow>

@@ -1,4 +1,4 @@
-﻿namespace HanumanInstitute.MvvmDialogs.Wpf
+namespace HanumanInstitute.MvvmDialogs.Wpf
 {
     /// <summary>
     /// Strongly-typed View Locator that does not rely on reflection.
@@ -15,5 +15,15 @@
             where TView : Control, new() =>
             Register<TViewModel>(
                 new(typeof(TView), () => new TView()));
+
+        /// <summary>
+        /// Registers a window for a WPF dialog.
+        /// </summary>
+        /// <typeparam name="TViewModel">The view model type to register.</typeparam>
+        /// <typeparam name="TWindow">The window type to create.</typeparam>
+        public void RegisterWindow<TViewModel, TWindow>()
+            where TViewModel : INotifyPropertyChanged
+            where TWindow : Window, new() =>
+            Register<TViewModel, TWindow>();
     }
 }

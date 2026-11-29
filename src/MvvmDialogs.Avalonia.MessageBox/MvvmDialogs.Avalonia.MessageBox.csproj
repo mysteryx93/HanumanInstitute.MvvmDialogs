@@ -1,7 +1,7 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-      <TargetFrameworks>net11.0;net10.0</TargetFrameworks>
+      <TargetFrameworks>$(CurrentDotNetTargetFramework);$(LtsDotNetTargetFramework);$(CurrentDotNetTargetFramework)-browser</TargetFrameworks>
       <LangVersion>default</LangVersion>
       <Nullable>enable</Nullable>
       <OutputType>Library</OutputType>
@@ -10,6 +10,9 @@
       <SignAssembly>true</SignAssembly>
       <AssemblyOriginatorKeyFile>../StrongName.snk</AssemblyOriginatorKeyFile>
       <PackageId>HanumanInstitute.MvvmDialogs.Avalonia.MessageBox</PackageId>
+      <Description>Show MessageBox.Avalonia popups and windowed message boxes from Avalonia view models.</Description>
+      <PackageTags>$(PackageTags) avalonia popup messagebox.avalonia</PackageTags>
+      <PackageProjectUrl>$(RepositoryUrl)/blob/master/docs/avalonia.md#message-boxes-overlays-and-pickers</PackageProjectUrl>
       <AssemblyName>HanumanInstitute.MvvmDialogs.Avalonia.MessageBox</AssemblyName>
       <RootNamespace>HanumanInstitute.MvvmDialogs.Avalonia.MessageBox</RootNamespace>
       <GenerateDocumentationFile>True</GenerateDocumentationFile>
@@ -19,7 +22,7 @@
       <FileVersion>2.1.0.24361</FileVersion>
     </PropertyGroup>
 
-    <PropertyGroup Condition="'$(TargetFramework)' == 'net11.0'">
+    <PropertyGroup Condition="'$(TargetFramework)' == '$(CurrentDotNetTargetFramework)'">
 		<Features>$(Features);runtime-async=on</Features>
 	</PropertyGroup>
 

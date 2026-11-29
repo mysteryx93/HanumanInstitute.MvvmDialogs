@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>WpfQuickstart</AssemblyName>
+    <RootNamespace>WpfQuickstart</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MvvmDialogsPackageVersion)' == ''">
+    <ProjectReference Include="../../../src/MvvmDialogs.Wpf/MvvmDialogs.Wpf.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MvvmDialogsPackageVersion)' != ''">
+    <PackageReference Include="HanumanInstitute.MvvmDialogs.Wpf" VersionOverride="$(MvvmDialogsPackageVersion)" />
+  </ItemGroup>
+</Project>

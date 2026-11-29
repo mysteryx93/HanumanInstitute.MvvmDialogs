@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>WinUIGallery</AssemblyName>
+    <RootNamespace>WinUIGallery</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <AdditionalFiles Include="ViewLocator.json" />
+    <Compile Include="../../Avalonia/Gallery/Gallery/Models/Country*.cs"
+             Link="Models/%(Filename)%(Extension)" />
+    <Compile Include="../../Avalonia/Gallery/Gallery/ViewModels/SelectionViewModel.cs"
+             Link="ViewModels/SelectionViewModel.cs" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" />
+    <ProjectReference Include="../../../src/MvvmDialogs.WinUI/MvvmDialogs.WinUI.csproj" />
+    <ProjectReference Include="../../../src/MvvmDialogs.Generators/MvvmDialogs.Generators.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

@@ -1,5 +1,7 @@
-﻿// ReSharper disable MemberCanBePrivate.Global
+// ReSharper disable MemberCanBePrivate.Global
 // ReSharper disable SuspiciousTypeConversion.Global
+
+using System.Diagnostics.CodeAnalysis;
 
 namespace HanumanInstitute.MvvmDialogs;
 
@@ -9,14 +11,10 @@ namespace HanumanInstitute.MvvmDialogs;
 /// <typeparam name="T">The base data type of the dialog window for target framework.</typeparam>
 public abstract class DialogManagerBase<T> : IDialogManager
 {
-    /// <summary>
-    /// Locator responsible for finding a dialog type matching a view model.
-    /// </summary>
+    // Locator responsible for finding a dialog type matching a view model.
     protected IViewLocator ViewLocator { get; }
 
-    /// <summary>
-    /// A factory to resolve framework dialog types.
-    /// </summary>
+    // A factory to resolve framework dialog types.
     protected IDialogFactory DialogFactory { get; }
 
     /// <inheritdoc />
@@ -25,17 +23,13 @@ public abstract class DialogManagerBase<T> : IDialogManager
     /// <inheritdoc />
     public bool AllowConcurrentDialogs { get; set; }
 
-    /// <summary>
-    /// Returns whether the code is running in design mode.
-    /// </summary>
+    // Returns whether the code is running in design mode.
     protected abstract bool IsDesignMode { get; }
 
-    /// <summary>
-    /// Initializes a new instance of the DisplayManager class.
-    /// </summary>
-    /// <param name="viewLocator">Locator responsible for finding a dialog type matching a view model.</param>
-    /// <param name="dialogFactory">A factory to resolve framework dialog types.</param>
-    /// <param name="logger">A ILogger to capture MvvmDialogs logs.</param>
+    // Initializes a new instance of the DisplayManager class.
+    // Locator responsible for finding a dialog type matching a view model.
+    // A factory to resolve framework dialog types.
+    // A ILogger to capture MvvmDialogs logs.
     protected DialogManagerBase(IViewLocator viewLocator, IDialogFactory dialogFactory, ILogger<DialogManagerBase<T>>? logger)
     {
         ViewLocator = viewLocator;
@@ -44,53 +38,66 @@ public abstract class DialogManagerBase<T> : IDialogManager
         Logger = logger;
     }
 
-    /// <summary>
-    /// Gets or sets whether to raise ViewModel view events when dialog events occur.
-    /// Must be set to False for view navigation because it would re-trigger the same event in loop.
-    /// </summary>
-    protected bool ForwardViewEvents { get; set; } = true;
-
     /// <inheritdoc />
     public virtual void Show(INotifyPropertyChanged? ownerViewModel, INotifyPropertyChanged viewModel)
     {
-        if (IsDesignMode) { return; }
+        if (IsDesignMode)
+        {
+            return;
+        }
         Dispatch(() =>
         {
-            var viewDef = ViewLocator.Locate(viewModel);
-            Logger?.LogInformation("View: {View}; ViewModel: {ViewModel}; Owner: {OwnerViewModel}", viewDef.ViewType, viewModel.GetType(), ownerViewModel?.GetType());
-
-            var dialog = CreateDialog(viewModel, viewDef);
-            var events = HandleDialogEvents(viewModel, dialog);
-            try
-            {
-                dialog.Show(FindViewByViewModelOrThrow(ownerViewModel));
-            }
-            catch
-            {
-                events.Dispose();
-                throw;
-            }
+            var viewDef = LocateView(viewModel, ownerViewModel);
+            ShowResolvedView(ownerViewModel, viewModel, viewDef);
         });
+    }
+
+    // Resolves the mapped view and records the view model and owner for the presentation.
+    internal ViewDefinition LocateView(INotifyPropertyChanged viewModel, INotifyPropertyChanged? ownerViewModel)
+    {
+        var viewDef = ViewLocator.Locate(viewModel);
+        Logger?.LogInformation("View: {View}; ViewModel: {ViewModel}; Owner: {OwnerViewModel}", viewDef.ViewType, viewModel.GetType(), ownerViewModel?.GetType());
+        return viewDef;
+    }
+
+    // Registers and shows a mapped view on the UI thread.
+    internal virtual void ShowResolvedView(INotifyPropertyChanged? ownerViewModel, INotifyPropertyChanged viewModel, ViewDefinition viewDef)
+    {
+        var owner = FindViewByViewModelOrThrow(ownerViewModel);
+        var dialog = CreateDialog(viewModel, viewDef);
+        var registration = RegisterView(viewModel, dialog, owner);
+        try
+        {
+            dialog.Show(owner);
+        }
+        catch (Exception error)
+        {
+            ViewRegistration.Rollback(registration, error);
+            throw;
+        }
     }
 
     /// <inheritdoc />
     public virtual async Task ShowDialogAsync(INotifyPropertyChanged ownerViewModel, IModalDialogViewModel viewModel)
     {
-        if (IsDesignMode) { return; }
+        if (IsDesignMode)
+        {
+            return;
+        }
         await await DispatchAsync(async () =>
         {
-            var viewDef = ViewLocator.Locate(viewModel);
-            Logger?.LogInformation("View: {View}; ViewModel: {ViewModel}; Owner: {OwnerViewModel}", viewDef.ViewType, viewModel.GetType(), ownerViewModel.GetType());
+            var viewDef = LocateView(viewModel, ownerViewModel);
 
+            var owner = FindViewByViewModelOrThrow(ownerViewModel);
             var dialog = CreateDialog(viewModel, viewDef);
-            var events = HandleDialogEvents(viewModel, dialog);
+            var registration = RegisterView(viewModel, dialog, owner);
             try
             {
-                await dialog.ShowDialogAsync(FindViewByViewModelOrThrow(ownerViewModel)!);
+                await PresentModalViewAsync(dialog, owner);
             }
-            catch
+            catch (Exception error)
             {
-                events.Dispose();
+                ViewRegistration.Rollback(registration, error);
                 throw;
             }
 
@@ -98,211 +105,151 @@ public abstract class DialogManagerBase<T> : IDialogManager
         });
     }
 
-    /// <summary>
-    /// Returns the IView with a DataContext equal to specified ViewModel.
-    /// </summary>
-    /// <param name="viewModel">The ViewModel to search for.</param>
-    /// <returns>A IView, or null.</returns>
-    /// <exception cref="InvalidOperationException">Cannot find View for viewModel type.</exception>
-    protected IView? FindViewByViewModelOrThrow(INotifyPropertyChanged? viewModel)
-    {
-        if (viewModel == null) { return null; }
-        var owner = FindViewByViewModel(viewModel);
-        if (owner == null)
-        {
-            throw new InvalidOperationException($"Cannot find View for viewModel of type {viewModel.GetType()}");
-        }
-        return owner;
-    }
+    // Resolves the view for a supplied view model.
+    // The view model to look up.
+    // The resolved view, or null when no view model is supplied.
+    // No view exists for the supplied view model.
+    [return: NotNullIfNotNull(nameof(viewModel))]
+    protected IView? FindViewByViewModelOrThrow(INotifyPropertyChanged? viewModel) =>
+        viewModel == null
+            ? null
+            : FindViewByViewModel(viewModel) ??
+              throw new InvalidOperationException($"Cannot find View for viewModel of type {viewModel.GetType()}");
 
-    /// <summary>
-    /// Creates a new IWindow from the configured IDialogFactory.
-    /// </summary>
-    /// <param name="viewModel">The view model of the new dialog.</param>
-    /// <param name="viewDef">The view definition including its type and how to create one.</param>
-    /// <returns>The new IWindow.</returns>
-    /// <exception cref="TypeLoadException">Could not load view for view model.</exception>
+    // Creates and initializes the dialog from its mapped view definition.
+    // The view model of the new dialog.
+    // The view definition including its type and how to create one.
+    // The initialized view.
+    // Could not load view for view model.
     protected IView CreateDialog(INotifyPropertyChanged viewModel, ViewDefinition viewDef)
     {
-        // ReSharper disable once SuspiciousTypeConversion.Global
-        IView? dialog;
-        if (viewDef.TypeDerivesFrom<IView>())
-        {
-            dialog = (IView)viewDef.Create();
-            dialog.Initialize(viewModel, viewDef);
-        }
-        else if (viewDef.TypeDerivesFrom<T>())
-        {
-            dialog = CreateWrapper(viewModel, viewDef);
-        }
-        else
-        {
+        var dialog = viewDef.TypeDerivesFrom<IView>() ? (IView)viewDef.Create() :
+            viewDef.TypeDerivesFrom<T>() ? CreateViewWrapper(viewModel, viewDef) :
             throw new TypeLoadException($"Only dialogs of type {typeof(T)} or {typeof(IView)} are supported.");
-        }
-
+        dialog.Initialize(viewModel, viewDef);
         return dialog;
     }
 
-    /// <summary>
-    /// Creates a wrapper around a View.
-    /// </summary>
-    /// <param name="viewModel">The view model of the View.</param>
-    /// <param name="viewDef">The view definition including its type and how to create one.</param>
-    protected abstract IView CreateWrapper(INotifyPropertyChanged viewModel, ViewDefinition viewDef);
+    // Creates an uninitialized wrapper for a native view mapping.
+    // The manager initializes the returned wrapper before registering it.
+    // The view model of the View.
+    // The view definition including its type and how to create one.
+    protected abstract IView CreateViewWrapper(INotifyPropertyChanged viewModel, ViewDefinition viewDef);
 
-    /// <summary>
-    /// Creates a wrapper around a View.
-    /// </summary>
-    /// <param name="view">The view to create a wrapper for.</param>
-    protected abstract IView AsWrapper(T view);
-
-    /// <summary>
-    /// Dispatches an action to the UI thread.
-    /// </summary>
-    /// <param name="action">The action to execute on the UI thread.</param>
+    // Dispatches an action to the UI thread.
+    // The action to execute on the UI thread.
     protected abstract void Dispatch(Action action);
 
-    /// <summary>
-    /// Dispatches an asynchronous action to the UI thread.
-    /// </summary>
-    /// <param name="action">The action to execute on the UI thread.</param>
-    /// <typeparam name="D">The return type of the dispatched function.</typeparam>
+    // Dispatches an asynchronous action to the UI thread.
+    // The action to execute on the UI thread.
+    // The return type of the dispatched function.
     protected abstract Task<D> DispatchAsync<D>(Func<D> action);
 
-    /// <summary>
-    /// Handles window events. By default, ICloseable and IActivable are handled.
-    /// </summary>
-    /// <param name="viewModel">The view model of the new dialog.</param>
-    /// <param name="dialog">The dialog being shown.</param>
-    /// <returns>
-    /// A handle that detaches view-model event handlers. Dispose it if showing the dialog fails
-    /// before <see cref="IView.Closed"/> is raised.
-    /// </returns>
-    public virtual IDisposable HandleDialogEvents(INotifyPropertyChanged viewModel, IView dialog) =>
-        HandleDialogEvents(viewModel, dialog, forwardLoadedAndClosed: ForwardViewEvents);
+    // Awaits a modal view within its host's lifetime.
+    protected virtual Task PresentModalViewAsync(IView view, IView owner) => view.ShowDialogAsync(owner);
 
-    /// <summary>
-    /// Registers dialog events and lets wrappers that notify their own view model skip Loaded and Closed forwarding.
-    /// </summary>
-    protected IDisposable HandleDialogEvents(INotifyPropertyChanged viewModel, IView dialog, bool forwardLoadedAndClosed)
+    /// <inheritdoc />
+    public virtual IDisposable RegisterView(INotifyPropertyChanged viewModel, IView dialog, IView? owner = null) =>
+        SubscribeToViewEvents(viewModel, dialog, forwardLoadedAndClosed: true);
+
+    // Attaches lifecycle handlers while allowing the platform to handle native closing
+    // and unregister the view during cleanup.
+    protected IDisposable SubscribeToViewEvents(
+        INotifyPropertyChanged? viewModel,
+        IView dialog,
+        bool forwardLoadedAndClosed,
+        EventHandler<CancelEventArgs>? closingHandler = null,
+        Action? unregister = null)
     {
-        var cleanup = new EventCleanup();
-        if (viewModel is ICloseable closable)
+        if (closingHandler == null && viewModel is IViewClosing)
         {
-            void CloseHandler(object? sender, EventArgs e) => Dispatch(dialog.Close);
-            closable.RequestClose += CloseHandler;
-            cleanup.Add(() => closable.RequestClose -= CloseHandler);
-        }
-        if (viewModel is IActivable activable)
-        {
-            void ActivateHandler(object? sender, EventArgs e) => Dispatch(dialog.Activate);
-            activable.RequestActivate += ActivateHandler;
-            cleanup.Add(() => activable.RequestActivate -= ActivateHandler);
-        }
-        if (viewModel is IViewClosing)
-        {
-            void ClosingHandler(object? sender, CancelEventArgs e) => View_Closing(dialog, e);
-            dialog.Closing += ClosingHandler;
-            cleanup.Add(() => dialog.Closing -= ClosingHandler);
-        }
-        if (forwardLoadedAndClosed && viewModel is IViewLoaded loaded)
-        {
-            void LoadedHandler(object? sender, EventArgs e) => loaded.OnLoaded();
-            dialog.Loaded += LoadedHandler;
-            cleanup.Add(() => dialog.Loaded -= LoadedHandler);
+            closingHandler = (_, e) => View_Closing(dialog, e);
         }
 
-        var closed = forwardLoadedAndClosed ? viewModel as IViewClosed : null;
-        if (!cleanup.IsEmpty || closed != null)
+        return ViewRegistration.Attach(viewModel, dialog, Dispatch, forwardLoadedAndClosed, closingHandler, unregister);
+    }
+
+    // Wires model requests and cleanup for a page that handles its lifecycle callbacks.
+    internal IDisposable SubscribeToNavigationEvents<TView>(INotifyPropertyChanged viewModel, NavigationPage<TView> page, Action? unregister = null)
+        where TView : class =>
+        ViewRegistration.Attach(viewModel, page, Dispatch, forwardLoadedAndClosed: false, closingHandler: null, unregister);
+
+    private readonly CloseCoordinator _closeCoordinator = new();
+
+    // Closes the managed descendants before closing the owner.
+    // A veto or a change in ownership during confirmation stops the request.
+    protected Task CloseBranchAsync(IView owner, CancelEventArgs? closing = null) =>
+        _closeCoordinator.CloseAsync(owner, EnumerateCloseBranch(owner), closing);
+
+    // Checks whether a view is already participating in a coordinated close.
+    protected bool IsClosePending(IView view) => _closeCoordinator.IsPending(view);
+
+    // Returns directly owned views in close order.
+    // Return null for a view outside managed ownership.
+    protected virtual IEnumerable<IView>? GetOwnedViews(IView owner) => null;
+
+    // Enumerates current ownership edges, with each descendant before its owner.
+    private IEnumerable<KeyValuePair<IView?, IView>> EnumerateCloseBranch(IView view, IView? owner = null)
+    {
+        var children = GetOwnedViews(view);
+        if (children == null)
         {
-            void ClosedHandler(object? sender, EventArgs e)
+            yield break;
+        }
+        foreach (var child in children)
+        {
+            foreach (var descendant in EnumerateCloseBranch(child, view))
             {
-                cleanup.Dispose();
-                closed?.OnClosed();
+                yield return descendant;
             }
-
-            dialog.Closed += ClosedHandler;
-            cleanup.Add(() => dialog.Closed -= ClosedHandler);
         }
-
-        return cleanup;
+        yield return new(owner, view);
     }
 
-    private sealed class EventCleanup : IDisposable
-    {
-        private Action? _detach;
-
-        public bool IsEmpty => _detach == null;
-
-        public void Add(Action detach) => _detach += detach;
-
-        public void Dispose() => Interlocked.Exchange(ref _detach, null)?.Invoke();
-    }
-
-    private readonly HashSet<IView> _closingViews = new();
-
     /// <summary>
-    /// Forwards the close request to the view model and retries the close
-    /// if asynchronous confirmation approves it.
+    /// Handles a native closing event and retries the close after asynchronous approval.
     /// </summary>
-    public async void View_Closing(IView dialog, CancelEventArgs e) =>
-        await EvaluateClosingAsync(dialog, e, retryClose: true).ConfigureAwait(true);
-
-    /// <summary>
-    /// Awaits the view model's close decision.
-    /// Navigation can await the decision before removing a page.
-    /// </summary>
-    protected Task ConfirmViewClosingAsync(IView dialog, CancelEventArgs e) =>
-        EvaluateClosingAsync(dialog, e, retryClose: false);
-
-    // Serializes a view's close decision and retries when the caller's event has already returned.
-    private async Task EvaluateClosingAsync(IView dialog, CancelEventArgs e, bool retryClose)
+    /// <param name="dialog">The dialog being handled.</param>
+    /// <param name="e">The event arguments.</param>
+    public async void View_Closing(IView dialog, CancelEventArgs e)
     {
-        if (dialog.ViewModel is not IViewClosing closing || dialog.ClosingConfirmed)
+        if (e.Cancel)
         {
-            dialog.ClosingConfirmed = true;
+            return;
+        }
+        var decision = _closeCoordinator.ConfirmClosingAsync(dialog, e);
+        var deferred = !decision.IsCompleted;
+        if (deferred)
+        {
+            e.Cancel = true;
+        }
+        if (!await decision)
+        {
+            e.Cancel = true;
             return;
         }
 
-        // Suppress repeat requests for the same view while its confirmation is active.
-        lock (_closingViews)
+        dialog.ClosingConfirmed = true;
+        if (!deferred)
         {
-            if (!_closingViews.Add(dialog))
-            {
-                e.Cancel = true;
-                return;
-            }
+            return;
         }
 
         try
         {
-            // ReSharper disable once MethodHasAsyncOverload
-            closing.OnClosing(e);
-            if (e.Cancel)
-            {
-                // caller returns and window stays open
-                await Task.Yield();
-
-                await closing.OnClosingAsync(e).ConfigureAwait(true);
-                if (!e.Cancel)
-                {
-                    dialog.ClosingConfirmed = true;
-                    if (retryClose) { dialog.Close(); }
-                }
-            }
-            else
-            {
-                dialog.ClosingConfirmed = true;
-            }
+            dialog.Close();
         }
         finally
         {
-            lock (_closingViews)
-            {
-                _closingViews.Remove(dialog);
-            }
+            dialog.ClosingConfirmed = false;
         }
     }
+
+    /// <summary>
+    /// Evaluates the view model's close decision and rejects concurrent requests for that view.
+    /// </summary>
+    /// <param name="dialog">The dialog being handled.</param>
+    public Task<bool> ConfirmViewClosingAsync(IView dialog) => _closeCoordinator.ConfirmClosingAsync(dialog, null);
 
     private readonly SemaphoreSlim _semaphoreShow = new(1);
 
@@ -313,63 +260,61 @@ public abstract class DialogManagerBase<T> : IDialogManager
         Func<object?, string>? resultToString = null)
         where TSettings : DialogSettingsBase
     {
-        if (IsDesignMode) { return null; }
+        if (IsDesignMode)
+        {
+            return null;
+        }
 
-        // Pair acquisition and release even when the setting changes while a dialog is open.
         var serialize = !AllowConcurrentDialogs;
+        Logger?.LogInformation("Dialog: {Dialog}; Title: {Title}", settings.GetType().Name, settings.Title);
+        var result = await await DispatchAsync(() => PresentFrameworkDialogAsync(ownerViewModel, settings, serialize)).ConfigureAwait(true);
+        Logger?.LogInformation("Dialog: {Dialog}; Result: {Result}", settings.GetType().Name, resultToString != null ? resultToString(result) : result?.ToString());
+        return result;
+    }
+
+    // Presents a framework dialog on the UI thread. A multi-window host can bind the request
+    // to its destination before awaiting that window's presentation queue.
+    protected virtual async Task<object?> PresentFrameworkDialogAsync<TSettings>(INotifyPropertyChanged? ownerViewModel, TSettings settings, bool serialize)
+        where TSettings : DialogSettingsBase
+    {
         if (serialize)
         {
             await _semaphoreShow.WaitAsync();
         }
-
+        IView? temporaryOwner = null;
         try
         {
-            Logger?.LogInformation("Dialog: {Dialog}; Title: {Title}", settings.GetType().Name, settings.Title);
-
-            var result = await await DispatchAsync(async () =>
+            var owner = ownerViewModel == null
+                ? null
+                : FindViewByViewModel(ownerViewModel) ?? throw new ArgumentException($"No view found with specified ownerViewModel of type {ownerViewModel.GetType()}.");
+            if (ownerViewModel == null && UseFallbackOwner(settings))
             {
-                IView? owner = null;
-                var isDummyOwner = false;
-                try
+                owner = GetMainWindow();
+                if (owner?.IsVisible != true)
                 {
-                    if (ownerViewModel != null)
-                    {
-                        owner = FindViewByViewModel(ownerViewModel) ??
-                                throw new ArgumentException($"No view found with specified ownerViewModel of type {ownerViewModel.GetType()}.");
-                    }
-                    else
-                    {
-                        // If no owner is specified, get MainWindow if available, otherwise create a dummy parent window.
-                        owner = GetMainWindow();
-                        if (owner == null || !owner.IsVisible)
-                        {
-                            owner = GetDummyWindow();
-                            isDummyOwner = true;
-                        }
-                    }
-
-                    return await DialogFactory.ShowDialogAsync(owner, settings).ConfigureAwait(true);
+                    owner = temporaryOwner = GetDummyWindow();
                 }
-                finally
-                {
-                    if (isDummyOwner)
-                    {
-                        owner?.Close();
-                    }
-                }
-            }).ConfigureAwait(true);
-
-            Logger?.LogInformation("Dialog: {Dialog}; Result: {Result}", settings.GetType().Name, resultToString != null ? resultToString(result) : result?.ToString());
-            return result;
+            }
+            return await DialogFactory.ShowDialogAsync(owner, settings).ConfigureAwait(true);
         }
         finally
         {
-            if (serialize)
+            try
             {
-                _semaphoreShow.Release();
+                temporaryOwner?.Close();
+            }
+            finally
+            {
+                if (serialize)
+                {
+                    _semaphoreShow.Release();
+                }
             }
         }
     }
+
+    // Determines whether a framework dialog with no requested owner should use a host window.
+    internal virtual bool UseFallbackOwner(DialogSettingsBase settings) => true;
 
     /// <inheritdoc />
     public abstract IView? FindViewByViewModel(INotifyPropertyChanged viewModel);
@@ -378,5 +323,5 @@ public abstract class DialogManagerBase<T> : IDialogManager
     public abstract IView? GetMainWindow();
 
     /// <inheritdoc />
-    public abstract IView? GetDummyWindow();
+    public virtual IView? GetDummyWindow() => null;
 }

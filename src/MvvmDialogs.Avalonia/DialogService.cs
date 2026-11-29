@@ -1,4 +1,4 @@
-﻿namespace HanumanInstitute.MvvmDialogs.Avalonia;
+namespace HanumanInstitute.MvvmDialogs.Avalonia;
 
 /// <summary>
 /// Class abstracting the interaction between view models and views when it comes to
@@ -9,10 +9,7 @@ public class DialogService : DialogServiceBase
     /// <summary>
     /// Initializes a new instance of the <see cref="DialogServiceBase"/> class.
     /// </summary>
-    /// <remarks>
-    /// By default, <see cref="ViewLocatorBase"/> is used as dialog type locator
-    /// and <see cref="DialogFactory"/> is used as framework dialog factory.
-    /// </remarks>
+    /// <remarks>By default, <see cref="ViewLocatorBase"/> is used as dialog type locator and <see cref="DialogFactory"/> is used as framework dialog factory.</remarks>
     public DialogService()
         : this(null)
     {
@@ -27,12 +24,11 @@ public class DialogService : DialogServiceBase
         IDialogManager? dialogManager = null,
         Func<Type, object?>? viewModelFactory = null)
         : base(
-            dialogManager ?? new DialogManager(dialogFactory: new DialogFactory()),
+            dialogManager ?? new DialogManager(),
             viewModelFactory)
     {
     }
 
-    /// <inheritdoc />
-    protected override Type? GetViewType(IView? view) =>
+        protected override Type? GetViewType(IView? view) =>
         view is ViewNavigationWrapper page ? page.ViewType : base.GetViewType(view);
 }

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(CurrentDotNetTargetFramework);$(LtsDotNetTargetFramework);$(CurrentDotNetTargetFramework)-windows10.0.19041.0;$(LtsDotNetTargetFramework)-windows10.0.19041.0</TargetFrameworks>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AssemblyName>HanumanInstitute.MvvmDialogs.Maui.Toolkit</AssemblyName>
+    <RootNamespace>HanumanInstitute.MvvmDialogs.Maui.Toolkit</RootNamespace>
+    <Description>Present CommunityToolkit.Maui popups through the MAUI dialog service.</Description>
+    <PackageTags>$(PackageTags) maui communitytoolkit popup</PackageTags>
+    <PackageIcon>icon_64x64.png</PackageIcon>
+    <PackageProjectUrl>$(RepositoryUrl)/blob/master/docs/maui.md</PackageProjectUrl>
+    <SignAssembly>true</SignAssembly>
+    <AssemblyOriginatorKeyFile>../StrongName.snk</AssemblyOriginatorKeyFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../MvvmDialogs.Maui/MvvmDialogs.Maui.csproj" PrivateAssets="none" />
+    <PackageReference Include="CommunityToolkit.Maui" />
+    <None Include="../icon_64x64.png" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>

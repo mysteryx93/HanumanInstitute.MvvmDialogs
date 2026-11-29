@@ -1,4 +1,4 @@
-﻿using HanumanInstitute.MvvmDialogs.Private;
+using HanumanInstitute.MvvmDialogs.Private;
 
 namespace HanumanInstitute.MvvmDialogs;
 
@@ -8,11 +8,9 @@ namespace HanumanInstitute.MvvmDialogs;
 /// </summary>
 public abstract class DialogServiceBase : IDialogService
 {
-    /// <summary>
-    /// Initializes a new instance of the <see cref="DialogServiceBase"/> class.
-    /// </summary>
-    /// <param name="dialogManager">Class responsible to manage UI interactions.</param>
-    /// <param name="viewModelFactory">Function used to create view model instances. This function is used only by <see cref="IDialogService.CreateViewModel"/> and is not used internally.</param>
+    // Initializes a new instance of the DialogServiceBase class.
+    // Class responsible to manage UI interactions.
+    // Function used to create view model instances. This function is used only by IDialogService.CreateViewModel and is not used internally.
     protected DialogServiceBase(IDialogManager dialogManager, Func<Type, object?>? viewModelFactory)
     {
         DialogManager = dialogManager;
@@ -24,9 +22,7 @@ public abstract class DialogServiceBase : IDialogService
     /// </summary>
     public IDialogManager DialogManager { get; }
 
-    /// <summary>
-    /// Function used to create view model instances. This function is used only by <see cref="IDialogService.CreateViewModel"/> and is not used internally.
-    /// </summary>
+    // Function used to create view model instances. This function is used only by IDialogService.CreateViewModel and is not used internally.
     protected Func<Type, object?>? ViewModelFactory { get; }
 
     /// <inheritdoc />
@@ -69,7 +65,7 @@ public abstract class DialogServiceBase : IDialogService
     /// This method is not thread-safe and must be run on the UI thread.
     /// </summary>
     /// <param name="viewModel">The view model of the dialog to close.</param>
-    /// <returns>true if the Window was successfully closed; otherwise, false.</returns>
+    /// <returns>True if the view was found and the close request was issued.</returns>
     public bool Close(INotifyPropertyChanged viewModel)
     {
         viewModel.CheckNotNull();
@@ -94,17 +90,13 @@ public abstract class DialogServiceBase : IDialogService
         return false;
     }
 
-    /// <summary>
-    /// Gets the view type for logging. A wrapper with a lazily created view can use its stored type.
-    /// </summary>
+    // Gets the view type for logging. A wrapper with a lazily created view can use its stored type.
     protected virtual Type? GetViewType(IView? view) => view?.RefObj?.GetType();
 
-    /// <summary>
-    /// Displays a non-modal dialog of specified type.
-    /// </summary>
-    /// <param name="ownerViewModel">A view model that represents the owner window of the dialog.</param>
-    /// <param name="viewModel">The view model of the new dialog.</param>
-    /// <exception cref="ViewNotRegisteredException">No view is registered with specified owner view model as data context.</exception>
+    // Displays a non-modal dialog of specified type.
+    // A view model that represents the owner window of the dialog.
+    // The view model of the new dialog.
+    // No view is registered with specified owner view model as data context.
     protected void ShowInternal(INotifyPropertyChanged? ownerViewModel, INotifyPropertyChanged viewModel)
     {
         viewModel.CheckNotNull();
@@ -112,13 +104,11 @@ public abstract class DialogServiceBase : IDialogService
         DialogManager.Show(ownerViewModel, viewModel);
     }
 
-    /// <summary>
-    /// Displays a modal dialog of specified type.
-    /// </summary>
-    /// <param name="ownerViewModel">A view model that represents the owner window of the dialog.</param>
-    /// <param name="viewModel">The view model of the new dialog.</param>
-    /// <returns>A nullable value of type <see cref="bool"/> that signifies how a window was closed by the user.</returns>
-    /// <exception cref="ViewNotRegisteredException">No view is registered with specified owner view model as data context.</exception>
+    // Displays a modal dialog of specified type.
+    // A view model that represents the owner window of the dialog.
+    // The view model of the new dialog.
+    // A nullable value of type bool that signifies how a window was closed by the user.
+    // No view is registered with specified owner view model as data context.
     protected async Task<bool?> ShowDialogInternalAsync(INotifyPropertyChanged ownerViewModel, IModalDialogViewModel viewModel)
     {
         ownerViewModel.CheckNotNull();
@@ -135,8 +125,5 @@ public abstract class DialogServiceBase : IDialogService
             $"ViewModelFactory was not set in the DialogService constructor or the function returned null for type '{type}'.");
 
     /// <inheritdoc />
-    public T CreateViewModel<T>() =>
-        (T?)ViewModelFactory?.Invoke(typeof(T)) ??
-        throw new NullReferenceException(
-            $"ViewModelFactory was not set in the DialogService constructor or the function returned null for type '{typeof(T)}'.");
+    public T CreateViewModel<T>() => (T)CreateViewModel(typeof(T));
 }

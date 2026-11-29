@@ -1,12 +1,13 @@
 ﻿namespace HanumanInstitute.MvvmDialogs;
 
 /// <summary>
-/// When implemented by a ViewModel, handles the View Loaded event.
+/// Receives the ViewModel's initial load notification for each lifecycle.
 /// </summary>
 public interface IViewLoaded
 {
     /// <summary>
-    /// Called when the view is loaded.
+    /// Called once when the ViewModel is first presented or added to a workspace.
+    /// After closure, reopening or adding the same instance starts a new lifecycle.
     /// </summary>
     void OnLoaded();
 }

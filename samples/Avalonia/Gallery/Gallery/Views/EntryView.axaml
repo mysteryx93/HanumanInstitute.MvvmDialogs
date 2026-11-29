@@ -1,0 +1,24 @@
+<UserControl x:Class="AvaloniaGallery.Views.EntryView" xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:design="using:AvaloniaGallery"
+             d:DataContext="{x:Static design:DesignData.Entry}"
+             xmlns:vm="using:AvaloniaGallery.ViewModels"
+             x:DataType="vm:EntryViewModel">
+    <ScrollViewer>
+        <StackPanel Classes="dialog-content">
+            <TextBlock Text="Enter a value" Classes="dialog-title" />
+            <StackPanel Spacing="8">
+                <TextBox Text="{Binding Text}" PlaceholderText="Value" AutomationProperties.Name="Value"
+                         Width="200" HorizontalAlignment="Left" />
+                <WrapPanel Classes="control-row">
+                    <Button Content="Accept" Command="{Binding Accept}" IsDefault="True" />
+                    <Button Content="Cancel" Command="{Binding Cancel}" IsCancel="True" />
+                    <Button Content="Close child page" Command="{Binding CloseChildPageCommand}"
+                            IsVisible="{Binding HasChildPage}" />
+                </WrapPanel>
+            </StackPanel>
+            <CheckBox Content="Ask before closing" IsChecked="{Binding ConfirmClose}" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,17 @@
+<Project Sdk="Uno.Sdk/7.0.22">
+  <PropertyGroup>
+    <AssemblyName>UnoQuickstart</AssemblyName>
+    <RootNamespace>UnoQuickstart</RootNamespace>
+  </PropertyGroup>
+  <PropertyGroup>
+    <ApplicationTitle>MvvmDialogs Uno Quickstart</ApplicationTitle>
+    <ApplicationId>org.hanumaninstitute.mvvmdialogs.unoquickstart</ApplicationId>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) != 'windows'"
+                      Include="../../../src/MvvmDialogs.Uno/MvvmDialogs.Uno.csproj" />
+    <ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'"
+                      Include="../../../src/MvvmDialogs.WinUI/MvvmDialogs.WinUI.csproj" />
+  </ItemGroup>
+</Project>

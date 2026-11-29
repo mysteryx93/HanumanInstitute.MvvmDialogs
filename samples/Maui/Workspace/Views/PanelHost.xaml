@@ -1,0 +1,47 @@
+<AbsoluteLayout x:Class="MvvmDialogs.Samples.Workspace.Views.PanelHost"
+                xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                xmlns:local="clr-namespace:MauiWorkspace.Views"
+                xmlns:vm="clr-namespace:MvvmDialogs.Samples.Workspace.ViewModels"
+                xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                IsClippedToBounds="True">
+    <AbsoluteLayout.Resources>
+        <DataTemplate x:Key="PanelCard" x:DataType="vm:PanelViewModel">
+            <Border Stroke="SteelBlue" StrokeThickness="1"
+                    BackgroundColor="{AppThemeBinding Light=White, Dark=#1F1F1F}">
+                <Border.GestureRecognizers>
+                    <PointerGestureRecognizer PointerPressed="OnPanelInput" />
+                </Border.GestureRecognizers>
+                <Grid RowDefinitions="Auto,*" IsClippedToBounds="True">
+                    <Grid x:Name="Header" BackgroundColor="SteelBlue" HeightRequest="34">
+                        <Grid.GestureRecognizers>
+                            <PointerGestureRecognizer PointerPressed="OnDragPointerPressed"
+                                                      PointerReleased="OnDragPointerReleased" />
+                            <PanGestureRecognizer PanUpdated="OnHeaderPan" />
+                        </Grid.GestureRecognizers>
+                        <Label Text="{Binding Title}" TextColor="White" Margin="8,0" VerticalOptions="Center" />
+                        <Button Text="×" Command="{Binding CloseCommand}" Padding="0"
+                                WidthRequest="28" HeightRequest="28"
+                                HorizontalOptions="End" VerticalOptions="Center"
+                                SemanticProperties.Description="{Binding Title, StringFormat='Close {0}'}" />
+                    </Grid>
+                    <ScrollView Grid.Row="1" Padding="8,6,18,6">
+                        <local:ToolPaneView x:Name="Body" Interacted="OnPanelInput" />
+                    </ScrollView>
+                    <Label x:Name="Grip" Grid.Row="1" Text="//" FontSize="10" BackgroundColor="SteelBlue"
+                           TextColor="White"
+                           WidthRequest="20" HeightRequest="20" HorizontalOptions="End" VerticalOptions="End"
+                           HorizontalTextAlignment="Center" VerticalTextAlignment="Center">
+                        <Label.GestureRecognizers>
+                            <PointerGestureRecognizer PointerPressed="OnDragPointerPressed"
+                                                      PointerReleased="OnDragPointerReleased" />
+                            <PanGestureRecognizer PanUpdated="OnGripPan" />
+                        </Label.GestureRecognizers>
+                    </Label>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </AbsoluteLayout.Resources>
+    <Border x:Name="DropTargets" Stroke="#5A4682B4" StrokeThickness="60" ZIndex="-1"
+            AbsoluteLayout.LayoutBounds="0,0,1,1" AbsoluteLayout.LayoutFlags="All"
+            InputTransparent="True" IsVisible="False" />
+</AbsoluteLayout>

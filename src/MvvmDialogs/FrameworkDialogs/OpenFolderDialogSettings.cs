@@ -1,4 +1,4 @@
-﻿namespace HanumanInstitute.MvvmDialogs.FrameworkDialogs;
+namespace HanumanInstitute.MvvmDialogs.FrameworkDialogs;
 
 /// <summary>
 /// Settings for FolderBrowserDialog.
@@ -6,7 +6,9 @@
 public class OpenFolderDialogSettings : PickerDialogSettings
 {
     /// <summary>
-    /// DO NOT USE. Use OpenFolderDialog / OpenFoldersDialog instead.
+    /// Gets or sets whether multiple folders can be selected.
+    /// True requests multiple selection where supported, false requests a single folder,
+    /// and null leaves the choice to the dialog adapter.
     /// </summary>
     public bool? AllowMultiple { get; set; }
 

@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 
 namespace HanumanInstitute.MvvmDialogs.Avalonia;
 
@@ -7,64 +7,83 @@ namespace HanumanInstitute.MvvmDialogs.Avalonia;
 /// </summary>
 public class ViewLocatorBase : IDataTemplate, IViewLocator, IViewLocatorNavigation
 {
+    private readonly ViewLocatorMappings _mappings;
+
+    /// <summary>
+    /// Reads optional view locator rules from the entry assembly.
+    /// </summary>
+    public ViewLocatorBase()
+        : this(Assembly.GetEntryAssembly())
+    {
+    }
+
+    /// <summary>
+    /// Reads optional view locator rules from the specified assembly.
+    /// </summary>
+    /// <param name="configurationAssembly">The assembly that embeds ViewLocator.json, or null for convention lookup only.</param>
+    public ViewLocatorBase(Assembly? configurationAssembly) => _mappings = new(configurationAssembly);
+
     /// <inheritdoc />
     public bool ForceSinglePageNavigation { get; set; }
 
-    /// <summary>
-    /// Returns the view type name for specified view model type. By default, it replaces 'ViewModel' with 'View'.
-    /// </summary>
-    /// <param name="viewModel">The view model to get the view type for.</param>
-    /// <returns>The view type name.</returns>
-    protected virtual string GetViewName(object viewModel)
-    {
-        const string ViewModel = "ViewModel";
-        var result = viewModel.GetType().FullName!.Replace(".ViewModels.", ".Views.");
-        if (result.EndsWith(ViewModel))
-        {
-            result = result.Remove(result.Length - ViewModel.Length) + (UseSinglePageNavigation ? "View" : "Window");
-        }
-        return result;
-    }
+    // Returns the conventional view name before display-mode fallback is applied.
+    // The view model to get the view type for.
+    // The view type name.
+    protected virtual string GetViewName(object viewModel) =>
+        DesktopViewNamingConvention.GetViewName(viewModel.GetType().FullName!);
 
     /// <inheritdoc />
     public virtual Control Build(object? data)
     {
-        try
-        {
-            return (Control)Create(data!);
-        }
-        catch (Exception)
+        if (data == null)
         {
             return new TextBlock
             {
-                Text = "Not Found: " + GetViewName(data!)
+                Text = "Not Found: "
             };
+        }
+
+        try
+        {
+            return (Control)Create(data);
+        }
+        catch (MissingViewException)
+        {
+            var name = GetViewName(data);
+            return FindContentView(data, name) is { } viewType
+                ? (Control)CreateViewInstance(viewType)
+                : new TextBlock
+                {
+                    Text = "Not Found: " + name
+                };
         }
     }
 
     /// <inheritdoc />
+    /// <exception cref="TypeLoadException">The view or its configured assembly could not be located.</exception>
+    /// <exception cref="FormatException">The embedded view locator configuration is invalid.</exception>
+    /// <exception cref="InvalidOperationException">More than one view matches the model for the current display mode.</exception>
     public virtual ViewDefinition Locate(object viewModel)
     {
+        var modelType = viewModel.GetType();
         var name = GetViewName(viewModel);
-        // var type = Type.GetType(name, x => Assembly.GetEntryAssembly(), null, false);
-        var viewType = Assembly.GetAssembly(viewModel.GetType())?.GetType(name);
+        var navigation = UseSinglePageNavigation;
+        var viewType = _mappings.FindView(modelType, name, navigation ? typeof(UserControl) : typeof(Window), useWindowFallback: !navigation);
 
-        if (viewType is null || (!typeof(Control).IsAssignableFrom(viewType) && !typeof(Window).IsAssignableFrom(viewType) && !typeof(IView).IsAssignableFrom(viewType)))
+        if (viewType is null)
         {
-            var message = $"Dialog view of type {name} for view model {viewModel.GetType().FullName} is missing.";
+            var message = $"Dialog view of type {name} for view model {modelType.FullName} is missing.";
             const string ErrorInfo = "Avalonia project template includes ViewLocator in the project base. " +
                                      "You can customize it to map your view models to your views.";
-            throw new TypeLoadException(message + Environment.NewLine + ErrorInfo);
+            throw new MissingViewException(message + Environment.NewLine + ErrorInfo);
         }
         return new(viewType, () => CreateViewInstance(viewType));
     }
 
-    /// <summary>
-    /// The method used to create the view instance from it's <see cref="Type"/>.
-    /// Uses <see cref="Activator.CreateInstance(Type)"/> by default.
-    /// </summary>
-    /// <param name="viewType">The type to create a view for.</param>
-    /// <returns>The created view.</returns>
+    // The method used to create the view instance from it's Type.
+    // Uses Activator.CreateInstance(Type) by default.
+    // The type to create a view for.
+    // The created view.
     protected virtual object CreateViewInstance(Type viewType) => Activator.CreateInstance(viewType)!;
 
     /// <inheritdoc />
@@ -72,8 +91,34 @@ public class ViewLocatorBase : IDataTemplate, IViewLocator, IViewLocatorNavigati
         Locate(viewModel).Create();
 
     /// <inheritdoc />
-    public virtual bool Match(object? data) => data is INotifyPropertyChanged;
+    public virtual bool Match(object? data)
+    {
+        if (data is not INotifyPropertyChanged)
+        {
+            return false;
+        }
+
+        try
+        {
+            var view = Locate(data);
+            return view.TypeDerivesFrom<Control>() && !view.TypeDerivesFrom<TopLevel>();
+        }
+        catch (MissingViewException)
+        {
+            return FindContentView(data, GetViewName(data)) is not null;
+        }
+    }
+
+    // A content-only model can map to a control even when the dialog locator requires a window.
+    private Type? FindContentView(object model, string name)
+    {
+        var view = _mappings.FindView(model.GetType(), name, typeof(Control));
+        return view is not null && typeof(Control).IsAssignableFrom(view) && !typeof(TopLevel).IsAssignableFrom(view) ? view : null;
+    }
 
     /// <inheritdoc />
     public bool UseSinglePageNavigation => Application.Current?.ApplicationLifetime is ISingleViewApplicationLifetime || ForceSinglePageNavigation;
+
+    // Distinguishes an absent mapping from load errors raised during lookup or construction.
+    private class MissingViewException(string message) : TypeLoadException(message);
 }

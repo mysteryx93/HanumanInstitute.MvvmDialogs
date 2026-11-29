@@ -1,0 +1,30 @@
+<UserControl x:Class="AvaloniaGallery.Views.MainView" xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:design="using:AvaloniaGallery"
+             d:DataContext="{x:Static design:DesignData.Main}"
+             xmlns:vm="using:AvaloniaGallery.ViewModels" xmlns:views="using:AvaloniaGallery.Views"
+             x:DataType="vm:MainViewModel">
+    <DockPanel Margin="12">
+        <Grid DockPanel.Dock="Top" Margin="12,0,0,8" ColumnDefinitions="*,Auto">
+            <TextBlock Text="MvvmDialogs Gallery for Avalonia" FontSize="24" TextWrapping="Wrap"
+                       FontWeight="SemiBold" VerticalAlignment="Center" AutomationProperties.HeadingLevel="1" />
+            <Button Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center"
+                    Content="New window" Command="{Binding NewWindowCommand}" IsVisible="{Binding Dialogs.IsWindowed}" />
+        </Grid>
+        <TabControl>
+            <TabItem Header="Dialogs">
+                <views:DialogsTabView DataContext="{Binding Dialogs}" />
+            </TabItem>
+            <TabItem Header="File Dialogs">
+                <views:FileDialogsTabView DataContext="{Binding FileDialogs}" />
+            </TabItem>
+            <TabItem Header="Prompts">
+                <views:PromptsTabView DataContext="{Binding Prompts}" />
+            </TabItem>
+            <TabItem Header="Selection">
+                <views:SelectionTabView DataContext="{Binding Selection}" />
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</UserControl>

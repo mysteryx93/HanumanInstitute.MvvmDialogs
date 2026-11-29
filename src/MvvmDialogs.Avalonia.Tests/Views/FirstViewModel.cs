@@ -13,13 +13,6 @@ public class FirstViewModel : ReactiveObject, ICloseable, IActivable, IViewLoade
     public int ClosingCount { get; private set; }
     public int ClosedCount { get; private set; }
 
-    public void ResetCounters()
-    {
-        LoadedCount = 0;
-        ClosingCount = 0;
-        ClosedCount = 0;
-    }
-
     public virtual void OnLoaded() => LoadedCount++;
     public virtual void OnClosing(CancelEventArgs e) => ClosingCount++;
     public virtual Task OnClosingAsync(CancelEventArgs e) => Task.CompletedTask;

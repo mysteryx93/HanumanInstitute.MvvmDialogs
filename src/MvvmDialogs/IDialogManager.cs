@@ -57,17 +57,18 @@ public interface IDialogManager
     /// <summary>
     /// Returns an empty window that can be used as an owner when none is specified.
     /// </summary>
-    /// <returns>A dummy window.</returns>
+    /// <returns>A temporary owner window, or null if the host does not provide one.</returns>
     IView? GetDummyWindow();
 
     /// <summary>
-    /// Subscribes to View events. By default, ICloseable and IActivable are handled.
+    /// Registers a view with its manager and subscribes to its lifecycle events.
     /// </summary>
     /// <param name="viewModel">The view model of the new dialog.</param>
     /// <param name="dialog">The dialog being shown.</param>
+    /// <param name="owner">The owning view, or null to use the default host.</param>
     /// <returns>
-    /// A handle that detaches view-model event handlers. Dispose it if showing the dialog fails
+    /// A handle that releases the registration. Dispose it if showing the dialog fails
     /// before <see cref="IView.Closed"/> is raised; otherwise leave it so close still unsubscribes.
     /// </returns>
-    IDisposable HandleDialogEvents(INotifyPropertyChanged viewModel, IView dialog);
+    IDisposable RegisterView(INotifyPropertyChanged viewModel, IView dialog, IView? owner = null);
 }

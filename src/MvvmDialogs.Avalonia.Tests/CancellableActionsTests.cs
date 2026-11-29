@@ -32,15 +32,16 @@ public class CancellableActionsTests
         var run = CancellableActions.RunAsync(() => inner.Task, () => inner.TrySetResult(42));
 
         var cancelled = CancellableActions.CancelLast();
+        inner.TrySetResult(0);
         var result = await run;
+        var remaining = CancellableActions.Count;
+        extra.SetResult(0);
+        await extraRun;
 
         Assert.True(cancelled);
         Assert.Equal(42, result);
         Assert.False(extraCalled);
-        Assert.Equal(1, CancellableActions.Count);
-
-        extra.SetResult(0);
-        await extraRun;
+        Assert.Equal(1, remaining);
         Assert.Equal(0, CancellableActions.Count);
     }
 
@@ -60,15 +61,16 @@ public class CancellableActionsTests
         var run = CancellableActions.RunAsync(() => inner.Task, cancel);
 
         var cancelled = CancellableActions.CancelLast();
+        inner.TrySetResult(0);
         var result = await run;
+        var remaining = CancellableActions.Count;
+        extra.SetResult(0);
+        await extraRun;
 
         Assert.True(cancelled);
         Assert.Equal(42, result);
         Assert.Equal(1, cancelCalls);
-        Assert.Equal(1, CancellableActions.Count);
-
-        extra.SetResult(0);
-        await extraRun;
+        Assert.Equal(1, remaining);
         Assert.Equal(0, CancellableActions.Count);
     }
 
@@ -81,20 +83,23 @@ public class CancellableActionsTests
 
         var first = CancellableActions.CancelLast();
         var second = CancellableActions.CancelLast();
+        var remaining = CancellableActions.Count;
+        gate.SetResult(0);
+        await run;
 
         Assert.True(first);
         Assert.True(second);
         Assert.Equal(2, calls);
-        Assert.Equal(1, CancellableActions.Count);
-        gate.SetResult(0);
-        await run;
+        Assert.Equal(1, remaining);
         Assert.Equal(0, CancellableActions.Count);
     }
 
     [Fact]
     public async Task CancelLast_WhileDismissalRuns_ConsumesTheNextRequest()
     {
-        var entered = new TaskCompletionSource<int>();
+        var timeout = TimeSpan.FromSeconds(5);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var entered = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource<int>();
         var gate = new TaskCompletionSource<int>();
         var calls = 0;
@@ -108,15 +113,21 @@ public class CancellableActionsTests
             });
 
         var first = Task.Run(() => CancellableActions.CancelLast());
-        await entered.Task;
-        var second = CancellableActions.CancelLast();
-        release.SetResult(0);
-
-        Assert.True(second);
-        Assert.Equal(1, calls);
-        Assert.True(await first);
-        gate.SetResult(0);
-        await run;
+        try
+        {
+            await entered.Task.WaitAsync(timeout, cancellationToken);
+            var second = await Task.Run(() => CancellableActions.CancelLast()).WaitAsync(timeout, cancellationToken);
+            release.SetResult(0);
+            Assert.True(second);
+            Assert.True(await first.WaitAsync(timeout, cancellationToken));
+            Assert.Equal(1, calls);
+        }
+        finally
+        {
+            release.TrySetResult(0);
+            gate.TrySetResult(0);
+            await run;
+        }
         Assert.Equal(0, CancellableActions.Count);
     }
 }

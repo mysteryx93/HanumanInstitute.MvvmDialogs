@@ -1,0 +1,24 @@
+<ContentView x:Class="MvvmDialogs.Samples.CountryView"
+             xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:samples="clr-namespace:MvvmDialogs.Samples"
+             x:DataType="samples:CountryViewModel">
+    <VisualStateManager.VisualStateGroups>
+        <VisualStateGroup Name="CommonStates">
+            <VisualState Name="Normal" />
+            <VisualState Name="Selected">
+                <VisualState.Setters>
+                    <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#CDE4FA, Dark=#2C5278}" />
+                    <Setter TargetName="Indicator" Property="VisualElement.IsVisible" Value="True" />
+                    <Setter TargetName="CountryLabel" Property="Label.TextColor"
+                            Value="{AppThemeBinding Light=#102D47, Dark=#F0F6FF}" />
+                </VisualState.Setters>
+            </VisualState>
+        </VisualStateGroup>
+    </VisualStateManager.VisualStateGroups>
+    <Grid Padding="4,0,8,0" ColumnDefinitions="3,*" ColumnSpacing="5">
+        <BoxView x:Name="Indicator" Margin="0,5" CornerRadius="1.5"
+                 Color="{AppThemeBinding Light=#2264AA, Dark=#80B5ED}" IsVisible="False" />
+        <Label x:Name="CountryLabel" Grid.Column="1" Text="{Binding Label}" Style="{StaticResource GalleryListRow}" />
+    </Grid>
+</ContentView>

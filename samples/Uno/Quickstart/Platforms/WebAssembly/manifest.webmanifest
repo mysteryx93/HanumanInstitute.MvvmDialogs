@@ -1,0 +1,10 @@
+{
+  "background_color": "#ffffff",
+  "description": "UnoQuickstart",
+  "display": "standalone",
+  "name": "UnoQuickstart",
+  "short_name": "UnoQuickstart",
+  "start_url": "/index.html",
+  "theme_color": "#ffffff",
+  "scope": "/"
+}

@@ -1,4 +1,6 @@
-﻿namespace HanumanInstitute.MvvmDialogs.Avalonia.Fluent;
+using HanumanInstitute.MvvmDialogs.Avalonia.Navigation;
+
+namespace HanumanInstitute.MvvmDialogs.Avalonia.Fluent;
 
 /// <summary>
 /// An <see cref="IView"/> implementation for FluentContentDialog.
@@ -60,17 +62,23 @@ public class FluentTaskView(TaskDialogSettings settings) : IView
             Footer = Settings.Footer,
             ShowProgressBar = Settings.ShowProgressBar
         };
-        Ref = dialog;
         foreach (var button in Settings.Buttons)
         {
             dialog.Buttons.Add(button);
+        }
+        foreach (var command in Settings.Commands)
+        {
+            dialog.Commands.Add(command);
         }
 
         var retiring = false;
         ExceptionDispatchInfo? loadFailure = null;
         dialog.Loaded += (s, e) =>
         {
-            try { Loaded?.Invoke(s, e); }
+            try
+            {
+                Loaded?.Invoke(s, e);
+            }
             catch (Exception error)
             {
                 loadFailure = ExceptionDispatchInfo.Capture(error);
@@ -79,11 +87,20 @@ public class FluentTaskView(TaskDialogSettings settings) : IView
         };
         dialog.Closing += (s, e) =>
         {
-            if (retiring) { return; }
+            if (retiring)
+            {
+                return;
+            }
 
             var args = new CancelEventArgs();
-            try { Closing?.Invoke(s, args); }
-            finally { ClosingConfirmed = false; }
+            try
+            {
+                Closing?.Invoke(s, args);
+            }
+            finally
+            {
+                ClosingConfirmed = false;
+            }
             if (args.Cancel)
             {
                 e.Cancel = true;
@@ -93,11 +110,12 @@ public class FluentTaskView(TaskDialogSettings settings) : IView
 
         try
         {
+            Ref = dialog;
             DialogResult = await owner.RunOverlayAsync(
                 host =>
                 {
                     dialog.XamlRoot = host;
-                    return dialog.ShowAsync();
+                    return dialog.ShowAsync(showHosted: owner is ViewNavigationWrapper);
                 },
                 dialog.Hide,
                 Retire);
@@ -114,11 +132,17 @@ public class FluentTaskView(TaskDialogSettings settings) : IView
 
         void Retire()
         {
-            if (retiring) { return; }
+            if (retiring)
+            {
+                return;
+            }
             retiring = true;
             Dispatcher.UIThread.Post(() =>
             {
-                if (ReferenceEquals(Ref, dialog)) { dialog.Hide(); }
+                if (ReferenceEquals(Ref, dialog))
+                {
+                    dialog.Hide();
+                }
             });
         }
     }

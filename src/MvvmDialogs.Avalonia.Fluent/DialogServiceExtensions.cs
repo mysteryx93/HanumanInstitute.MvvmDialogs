@@ -30,12 +30,12 @@ public static class DialogServiceExtensions
     }
 
     /// <summary>
-    /// Displays the FolderBrowserDialog.
+    /// Displays a FluentAvalonia task dialog.
     /// </summary>
     /// <param name="service">The IDialogService on which to attach the extension method.</param>
     /// <param name="ownerViewModel">A view model that represents the owner window of the dialog.</param>
     /// <param name="settings">The settings for the task dialog.</param>
-    /// <returns>The dialog return value.</returns>
+    /// <returns>The standard dialog result, or <see cref="FATaskDialogStandardResult.None"/> if no standard result was returned.</returns>
     /// <exception cref="ViewNotRegisteredException">No view is registered with specified owner view model as data context.</exception>
     public static async Task<FATaskDialogStandardResult> ShowTaskDialogAsync(
         this IDialogService service,
@@ -44,8 +44,9 @@ public static class DialogServiceExtensions
     {
         ownerViewModel.CheckNotNull();
 
-        return (FATaskDialogStandardResult)(await service.DialogManager.ShowFrameworkDialogAsync(
+        var result = await service.DialogManager.ShowFrameworkDialogAsync(
             ownerViewModel,
-            settings ?? new TaskDialogSettings()).ConfigureAwait(true) ?? FATaskDialogStandardResult.None);
+            settings ?? new TaskDialogSettings()).ConfigureAwait(true);
+        return result is FATaskDialogStandardResult standardResult ? standardResult : FATaskDialogStandardResult.None;
     }
 }

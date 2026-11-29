@@ -1,0 +1,26 @@
+<UserControl x:Class="AvaloniaGallery.Views.ChildView" xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:design="using:AvaloniaGallery"
+             d:DataContext="{x:Static design:DesignData.Child}"
+             xmlns:vm="using:AvaloniaGallery.ViewModels"
+             x:DataType="vm:ChildViewModel">
+    <ScrollViewer>
+        <StackPanel Classes="dialog-content">
+            <TextBlock Text="{Binding Title}" Classes="dialog-title" />
+            <StackPanel Spacing="8">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="{Binding OpenDuration}" />
+                    <WrapPanel Classes="control-row">
+                        <Button Content="Open child" Command="{Binding OpenChild}" />
+                        <Button Content="Close" Command="{Binding Close}" IsVisible="{Binding !IsNavigation}" />
+                        <Button Content="Open modal" Command="{Binding OpenOwnedDialog}" />
+                        <Button Content="Back" Command="{Binding Back}" IsVisible="{Binding IsNavigation}" />
+                    </WrapPanel>
+                    <TextBlock Text="{Binding OwnedDialogResult}" TextWrapping="Wrap" />
+                </StackPanel>
+            </StackPanel>
+            <CheckBox Content="Ask before closing" IsChecked="{Binding ConfirmClose}" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

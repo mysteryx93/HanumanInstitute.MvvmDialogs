@@ -1,35 +1,48 @@
 # Change Log
 
-All notable changes to this project will be documented in this file.
-
 ## 3.0-beta1
 
-### Breaking Changes
+This is a major release and complete rewrite that solves many edge cases
 
-- Avalonia packages are now strong-name signed, which adds a public key token to their assembly identities.
-- Core and Avalonia replace `net8.0` support with `net11.0` and continue to target `net10.0`. WPF targets `net10.0-windows` and `net11.0-windows`. Core and WPF also support `net462`.
-- Bookmark operations moved out of `IDialogStorageItem`. In Avalonia, use `CanBookmark`, `SaveBookmarkAsync()`, and `ReleaseBookmarkAsync()` on `AvaloniaDialogStorageItem`.
-- `LocalPath` throws when an item has no local filesystem path. Use `TryGetLocalPath()` to check for a path or use streams to access the file.
-- In Avalonia navigation mode, awaiting `ShowDialogAsync()` throws `OperationCanceledException` if the dialog's owner or navigation host closes first.
+- Added support for WinUI, Uno and MAUI with MAUI Toolkit.
+- Added ViewLocatorGenerator.
+- Completely rewrote the single-page navigation engine and back handling.
+- Added CloseCoordinator to allow childs to veto (save confirmation) before closing the parent.
+- Added view templates support and documentation.
+- Added CollectionView, SortedCollectionView and WorkspaceCollectionView.
+- Rewrote all the demos, including Workspace with document tabs and dock panels, and PhotoCraft that controls an external app via custom IView.
+- Rewrote the documentation.
+- .NET 11 desktop builds use runtime async.
 
-### Changed
+### Breaking changes
 
-- Rewrote Avalonia navigation and `CancellableActions` to address limitations in single-page navigation, including Android Back, modal dialogs, and close confirmation. Use `CanGoBack` and `GoBackAsync()` for custom Back buttons.
-- Custom Avalonia dialogs can use `RunOverlayAsync()` with their own host or `WithOverlaySurfaceAsync()` to create a temporary overlay.
-- Open and save dialogs accept an initial filter via `SuggestedFileType` and report the user's choice in `SelectedFileType` when the platform provides it. Use `FileFilter.IndexIn()` to find a filter by instance or unique name.
-- `SaveFileDialogSettings.ShowOverwritePrompt` controls the overwrite prompt. Leaving it unset preserves the platform default.
-- Storage folders support looking up files and subfolders by name.
-- Updated to Avalonia 12.1.6 and enabled runtime async on .NET 11. The Avalonia desktop demos support Wayland with fallback.
+#### Targets and packages
 
-### Fixed
+- Packages that targeted .NET 8 now target .NET 10 and .NET 11. Core and WPF still target .NET Framework 4.6.2.
+- Avalonia packages are now strong-name signed and use Avalonia 12.2.0.
 
-- Avalonia pop-up message boxes can use a navigation page as their owner. DialogHost overlays preserve page content bindings and local data templates.
-- Dialog event handlers are detached on close or failed show. Avalonia overlays dismiss when their owner leaves, and failed Fluent dialog loads report the error and let queued dialogs proceed.
-- Close confirmation is tracked per dialog, so other windows can close while a confirmation is pending. Avalonia and WPF reset close approval after each window close attempt.
-- Changing `AllowConcurrentDialogs` while a framework dialog is open keeps the dialog queue working.
-- Asynchronous custom framework dialogs in WPF return their result.
-- Avalonia pickers resolve `SuggestedStartLocation` through the dialog owner's storage provider. `LocalPath` works on drive and volume roots.
-- Desktop storage closes the file handle after `CreateFileAsync()`, returns the moved file from `MoveAsync()`, and refreshes metadata in `GetBasicPropertiesAsync()`.
+#### Storage and filters
+
+- File filters now follow Uno’s extension-based design. [Built-in extension mappings for Avalonia](src/MvvmDialogs.Avalonia/DialogFactory.FileTypes.cs#L32)
+- Replace `FileFilter.MimeTypes` and `FileFilter.AppleUniformTypeIdentifiers` with `FileFilter.Extensions`.
+- Register custom MIME types and Apple type identifiers at startup with Avalonia’s `DialogFactory.RegisterFileTypes()`.
+- `AvaloniaDialogStorageItem.MoveAsync` returns `null` for desktop or custom folder wrappers. Resolve a path-based destination through the intended Avalonia storage provider and wrap it with `ToDialog()`.
+- Avalonia bookmark operations moved from `IDialogStorageItem` to `AvaloniaDialogStorageItem`.
+- Custom `IDialogStorageFolder` implementations and test doubles must add `GetFileAsync(string name)`.
+- Add `GetFolderAsync(string name)` to those implementations too. Both methods return `null` for missing items.
+- `IDialogStorageFile.OpenWriteAsync()` now replaces existing file contents. For in-place desktop edits, use `LocalPath` with `System.IO`.
+- `IDialogStorageItem.LocalPath` is now nullable. Check for `null` before using a filesystem API. Open a stream if the provider supplies no local path.
+- To wrap an existing path, use Avalonia’s `(await storage.TryGetFileFromPathAsync(path))?.ToDialog()` or construct a `DesktopDialogStorageFile(path)`.
+
+#### View lifecycle and custom views
+
+- Avalonia’s `ViewClosingHandler` changed from `void(IView, CancelEventArgs)` to `Task<bool>(IView)`. Return `true` to approve closure or `false` to veto it.
+- `IViewLoaded.OnLoaded` now runs once per opening, even if navigation reactivates the page or recreates its view.
+- WPF convention lookup now maps exact `ViewModels` namespace segments to `Views` and replaces the trailing `ViewModel` type suffix with `View`. For `App.ViewModelTools.InvoiceViewModel`, it looks for `App.ViewModelTools.InvoiceView`. If your view is still in `App.ViewTools`, register it explicitly or override `GetViewName`.
+- Implement `IView` directly for custom wrappers that used `ViewBase`.
+- Replace `CreateWrapper` with `CreateViewWrapper` and return an uninitialized wrapper.
+- Replace `HandleDialogEvents` with `RegisterView(model, view, owner)`.
+- Use `SubscribeToViewEvents` for per-registration lifecycle forwarding. `ForwardViewEvents` and the protected `AsWrapper` hook were removed.
 
 ## 2.4 - 2026-09-04
 
@@ -66,9 +79,9 @@ This update fixes some memory management issues and addresses some other minor i
 
 This version introduces some breaking changes.
 
-- StrongViewLocator must now have its registrations in its constructor. [See updated documentation.](https://github.com/mysteryx93/HanumanInstitute.MvvmDialogs?tab=readme-ov-file#strongviewlocator). This change was required because 2 separate instances are created: one for `MvvmDialogs` and one for `Avalonia` defined in `App.axaml`.
+- StrongViewLocator must now have its registrations in its constructor. [See updated documentation.](docs/viewlocator.md#option-2-strongviewlocator). This change was required because 2 separate instances are created: one for `MvvmDialogs` and one for `Avalonia` defined in `App.axaml`.
 - Now apply picker `SuggestedStartLocation` and `SuggestedFileName`. The property names and types have been modified.
-- Complete overhaul and simplification of `FileSystem` classes. `IPathInfoFactory` and `IBookmarkFileSystem` have been removed. [See new documentation here.](https://github.com/mysteryx93/HanumanInstitute.MvvmDialogs?tab=readme-ov-file#cross-platform-file-access) `DialogStorageFile` got renamed to `DesktopDialogStorageFile` and `DesktopDialogStorageFactory` is available.
+- Complete overhaul and simplification of `FileSystem` classes. `IPathInfoFactory` and `IBookmarkFileSystem` have been removed. [See new documentation here.](docs/dialogs.md#cross-platform-file-access) `DialogStorageFile` got renamed to `DesktopDialogStorageFile` and `DesktopDialogStorageFactory` is available.
 
 Other changes:
 
@@ -150,6 +163,8 @@ Known limitations:
 
 ## 1.4.1 - 2022-09-03
 
+Legacy Avalonia apps on this release can use the Aura.UI message-box provider. Install `HanumanInstitute.MvvmDialogs.Avalonia.AuraUI` and register `new DialogFactory().AddMessageBoxAuraUI()`.
+
 - Renamed the new ViewLoaded/ViewClosing/ViewClosed methods to OnLoaded/OnClosing/OnClosed. Interface names remain the same.
 - Fixed a crash with FluentAvalonia TaskDialog when pressing escape.
 - When owner is null, it will now use the main window, or create a dummy window.
@@ -226,7 +241,7 @@ It will call a ViewModelFactory function set in the DialogService constructor.
 ## 1.1.0 - 2022-05-26
 
 BREAKING CHANGES
-- XAML registration is no longer required and must be removed
+- Remove `md:DialogServiceViews.IsRegistered="True"` from XAML.
 
 If your convention is different than simply replacing 'ViewModel' with 'View':
 - You must add a ViewLocator to your project (see doc)
@@ -247,6 +262,13 @@ Adopting Avalonia's ViewLocator design greatly simplifies the code and avoids du
 
 Fork from FantasticFiasco/mvvm-dialogs
 
+### Migrating from FantasticFiasco/mvvm-dialogs
+
+- Reference the platform package in the application and use the `HanumanInstitute.MvvmDialogs` namespace in view models. WPF retains synchronous calls. Shared callers can use the async API.
+- For `ViewModels.MainViewModel`, change the original `Views.Main` mapping to `Views.MainView` or register the old name explicitly. Remove `md:DialogServiceViews.IsRegistered="True"` from XAML. [View mapping](docs/viewlocator.md)
+- Framework dialogs share the `HanumanInstitute.MvvmDialogs.FrameworkDialogs` settings namespace and return the selected file, folder, or button result. Use `OpenFolderDialog` for the former folder browser. Custom framework dialogs plug into the platform's factory chain. Map custom windows through `IView` and open them with the standard service calls. [Framework dialogs](docs/dialogs.md#framework-dialogs)
+- Avalonia also uses the shared calls for mobile navigation. The dialog service connects close and activation requests to the view and supports logging through Microsoft.Extensions.Logging. [View lifecycle](docs/viewmodels.md#view-lifecycle)
+
 ### What's new:
 - Support for Avalonia and WPF
 - The core is now platform-agnostic
@@ -254,5 +276,5 @@ Fork from FantasticFiasco/mvvm-dialogs
 ### TODO:
 - UWP support
 - Blazor support
-- WinUI support
+- WinUI 3 support
 - Improving tests

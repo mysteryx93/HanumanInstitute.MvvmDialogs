@@ -1,0 +1,15 @@
+<Project>
+  <PropertyGroup>
+    <CurrentDotNetTargetFramework>net11.0</CurrentDotNetTargetFramework>
+    <LtsDotNetTargetFramework>net10.0</LtsDotNetTargetFramework>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Company>Hanuman Institute</Company>
+  </PropertyGroup>
+  <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('linux'))">
+    <!-- Windows and Linux builds can share a checkout, but their NuGet assets contain host-specific paths. -->
+    <BaseIntermediateOutputPath Condition="'$(BaseIntermediateOutputPath)' == ''">obj/linux/</BaseIntermediateOutputPath>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**</DefaultItemExcludes>
+  </PropertyGroup>
+</Project>

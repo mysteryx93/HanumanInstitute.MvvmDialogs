@@ -1,6 +1,6 @@
 ﻿namespace HanumanInstitute.MvvmDialogs.Avalonia;
 
 /// <summary>
-/// A handler for the Closing event. Note that the Closing event is unsupported by the <see cref="ViewNavigationWrapper"/> and we thus support a single listener.
+/// Returns whether a navigation view can close. The host awaits the result before removing the page.
 /// </summary>
-public delegate void ViewClosingHandler(IView dialog, CancelEventArgs e);
+public delegate Task<bool> ViewClosingHandler(IView dialog);

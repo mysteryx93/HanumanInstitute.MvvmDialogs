@@ -8,9 +8,4 @@
         x:DataType="navigation:NavigationManager"
         Title="NavigationRootWindow">
     <ContentControl Content="{Binding CurrentView}" />
-    <!--<TransitioningContentControl Content="{Binding CurrentView}">
-        <TransitioningContentControl.PageTransition>
-            <PageSlide Orientation="Horizontal" Duration="0:00:00.300" />
-        </TransitioningContentControl.PageTransition>
-    </TransitioningContentControl>-->
 </Window>

@@ -8,13 +8,5 @@ public partial class NavigationRootWindow : Window
     /// <summary>
     /// Initializes a new instance of the NavigationRootWindow control.
     /// </summary>
-    public NavigationRootWindow()
-    {
-        InitializeComponent();
-    }
-
-    private void InitializeComponent()
-    {
-        AvaloniaXamlLoader.Load(this);
-    }
+    public NavigationRootWindow() => AvaloniaXamlLoader.Load(this);
 }

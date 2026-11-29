@@ -1,0 +1,14 @@
+<Window x:Class="OokiiFolderPicker.Views.MainWindow"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:design="using:OokiiFolderPicker"
+        xmlns:vm="using:OokiiFolderPicker.ViewModels"
+        d:DataContext="{x:Static design:DesignData.Main}"
+        x:DataType="vm:MainViewModel"
+        Title="Custom folder picker" Width="480" Height="180">
+    <StackPanel Margin="24" Spacing="12">
+        <Button Content="Select folder" Command="{Binding SelectFolderCommand}" />
+        <TextBlock Text="{Binding Result}" TextWrapping="Wrap" />
+    </StackPanel>
+</Window>

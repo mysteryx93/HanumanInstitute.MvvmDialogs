@@ -1,0 +1,13 @@
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="MauiQuickstart.Views.AddNameView">
+    <VerticalStackLayout Padding="24" Spacing="12">
+        <Label Text="Add name" FontSize="24" FontAttributes="Bold" />
+        <Entry Text="{Binding Name, Mode=TwoWay}" Placeholder="Name" ReturnType="Done"
+               ReturnCommand="{Binding AcceptCommand}" />
+        <HorizontalStackLayout Spacing="8">
+            <Button Text="Add" Command="{Binding AcceptCommand}" />
+            <Button Text="Cancel" Command="{Binding CancelCommand}" />
+        </HorizontalStackLayout>
+    </VerticalStackLayout>
+</ContentView>

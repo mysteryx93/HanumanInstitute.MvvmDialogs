@@ -1,4 +1,3 @@
-﻿
 namespace HanumanInstitute.MvvmDialogs.Wpf;
 
 /// <summary>
@@ -10,10 +9,7 @@ public class DialogService : DialogServiceBase, IDialogServiceSync
     /// <summary>
     /// Initializes a new instance of the <see cref="DialogServiceBase"/> class.
     /// </summary>
-    /// <remarks>
-    /// By default, <see cref="ViewLocatorBase"/> is used as dialog type locator
-    /// and <see cref="DialogFactory"/> is used as framework dialog factory.
-    /// </remarks>
+    /// <remarks>By default, <see cref="ViewLocatorBase"/> is used as dialog type locator and <see cref="DialogFactory"/> is used as framework dialog factory.</remarks>
     public DialogService()
         : this(null)
     {
@@ -28,7 +24,7 @@ public class DialogService : DialogServiceBase, IDialogServiceSync
         IDialogManager? dialogManager = null,
         Func<Type, object?>? viewModelFactory = null)
         : base(
-            dialogManager ?? new DialogManager(dialogFactory: new DialogFactory()),
+            dialogManager ?? new DialogManager(),
             viewModelFactory)
     {
     }
@@ -41,13 +37,11 @@ public class DialogService : DialogServiceBase, IDialogServiceSync
     public bool? ShowDialog<T>(INotifyPropertyChanged ownerViewModel, IModalDialogViewModel viewModel) =>
         ShowDialogInternal(ownerViewModel, viewModel);
 
-    /// <summary>
-    /// Displays a modal dialog of specified type.
-    /// </summary>
-    /// <param name="ownerViewModel">A view model that represents the owner window of the dialog.</param>
-    /// <param name="viewModel">The view model of the new dialog.</param>
-    /// <returns>A nullable value of type <see cref="bool"/> that signifies how a window was closed by the user.</returns>
-    /// <exception cref="ViewNotRegisteredException">No view is registered with specified owner view model as data context.</exception>
+    // Displays a modal dialog of specified type.
+    // A view model that represents the owner window of the dialog.
+    // The view model of the new dialog.
+    // A nullable value of type bool that signifies how a window was closed by the user.
+    // No view is registered with specified owner view model as data context.
     protected bool? ShowDialogInternal(INotifyPropertyChanged ownerViewModel, IModalDialogViewModel viewModel)
     {
         ownerViewModel.CheckNotNull();

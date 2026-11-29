@@ -1,0 +1,18 @@
+[
+  {
+    "viewModelNamespace": "HanumanInstitute.MvvmDialogs.Avalonia.Tests.Mapped",
+    "viewAssembly": "HanumanInstitute.MvvmDialogs.Avalonia",
+    "viewNamespace": "HanumanInstitute.MvvmDialogs.Avalonia"
+  },
+  {
+    "viewModelNamespace": "HanumanInstitute.MvvmDialogs.Avalonia.Tests.Mapped.Navigation",
+    "viewNamespace": "HanumanInstitute.MvvmDialogs.Avalonia.Tests.Views"
+  },
+  {
+    "viewModelNamespace": "HanumanInstitute.MvvmDialogs.Avalonia.Tests.Localized",
+    "viewNamespace": "HanumanInstitute.MvvmDialogs.Avalonia.Tests.Localized",
+    "suffixViewModel": "ModeleVue",
+    "suffixView": "Vue",
+    "suffixWindow": "Fenetre"
+  }
+]

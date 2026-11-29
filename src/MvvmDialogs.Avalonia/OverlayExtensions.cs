@@ -12,6 +12,7 @@ public static class OverlayExtensions
     /// Gets the control that can show an overlay. A covered navigation page
     /// confirming a close uses the foreground control in its navigation host.
     /// </summary>
+    /// <param name="view">The view to use.</param>
     public static Control? GetOverlayOwner(this IView? view) =>
         view is ViewNavigationWrapper page ? page.GetOverlayOwner() : view?.RefObj as Control;
 
@@ -21,6 +22,10 @@ public static class OverlayExtensions
     /// when supplied, so a dialog can bypass normal close confirmation.
     /// </summary>
     /// <exception cref="InvalidOperationException">The owner is detached from its top level.</exception>
+    /// <param name="view">The view to use.</param>
+    /// <param name="show">The callback that presents the dialog.</param>
+    /// <param name="close">The callback that requests dialog closure.</param>
+    /// <param name="ownerClosed">The callback invoked when the owner closes.</param>
     public static async Task<TResult> RunOverlayAsync<TResult>(
         this IView view,
         Func<TopLevel, Task<TResult>> show,
@@ -37,6 +42,11 @@ public static class OverlayExtensions
     /// Shows an inline dialog on its own content control over the owner. Back and owner removal
     /// dismiss the dialog. Returns <paramref name="unavailable"/> if the owner has no overlay layer.
     /// </summary>
+    /// <param name="view">The view to use.</param>
+    /// <param name="show">The callback that presents the dialog.</param>
+    /// <param name="close">The callback that requests dialog closure.</param>
+    /// <param name="unavailable">The result returned when no overlay is available.</param>
+    /// <param name="ownerClosed">The callback invoked when the owner closes.</param>
     public static async Task<TResult?> WithOverlaySurfaceAsync<TResult>(
         this IView? view,
         Func<ContentControl, Task<TResult>> show,
@@ -46,12 +56,18 @@ public static class OverlayExtensions
     {
         var owner = view.GetOverlayOwner();
         var top = await GetTopLevelAsync(owner);
-        if (top == null) { return unavailable; }
+        if (top == null)
+        {
+            return unavailable;
+        }
 
         // The window's content presenter is inside its visual layer manager.
         var target = owner is Window window ? window.Presenter : owner;
         var layer = target == null ? null : AdornerLayer.GetAdornerLayer(target);
-        if (layer == null) { return unavailable; }
+        if (layer == null)
+        {
+            return unavailable;
+        }
 
         var surface = new ContentControl
         {
@@ -107,18 +123,27 @@ public static class OverlayExtensions
 
         void CloseOnBack()
         {
-            if (pending?.IsCompleted != true) { close(); }
+            if (pending?.IsCompleted != true)
+            {
+                close();
+            }
         }
 
         // Detachment and window closure can both report the same removal.
         void OwnerGone(object? sender, EventArgs e)
         {
             var dismiss = dismissOnRemoval;
-            if (dismiss == null) { return; }
+            if (dismiss == null)
+            {
+                return;
+            }
             dismissOnRemoval = null;
             Dispatcher.UIThread.Post(() =>
             {
-                if (pending != null && !pending.IsCompleted) { dismiss(); }
+                if (pending != null && !pending.IsCompleted)
+                {
+                    dismiss();
+                }
             });
         }
     }

@@ -1,0 +1,38 @@
+<samples:StartupWindow x:Class="WinUIGallery.Views.MainView"
+                       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                       xmlns:samples="using:MvvmDialogs.Samples"
+                       xmlns:shared="using:MvvmDialogs.Samples.Views"
+                       xmlns:views="using:WinUIGallery.Views"
+                       Title="MvvmDialogs WinUI Gallery" StartupWidth="680" StartupHeight="490">
+    <Grid Padding="12" RowSpacing="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Margin="12,0,0,0" Text="MvvmDialogs Gallery for WinUI 3"
+                       FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <Button Grid.Column="1" Content="New window" Command="{Binding NewWindowCommand}" />
+        </Grid>
+        <TabView Grid.Row="1" VerticalAlignment="Stretch"
+                 IsAddTabButtonVisible="False" CanDragTabs="False" CanReorderTabs="False">
+            <TabViewItem Header="Dialogs" IsClosable="False">
+                <shared:DialogsTabView DataContext="{Binding Dialogs}" />
+            </TabViewItem>
+            <TabViewItem Header="File dialogs" IsClosable="False">
+                <views:FileDialogsTabView DataContext="{Binding FileDialogs}" />
+            </TabViewItem>
+            <TabViewItem Header="Prompts" IsClosable="False">
+                <shared:PromptsTabView DataContext="{Binding Prompts}" />
+            </TabViewItem>
+            <TabViewItem Header="Selection" IsClosable="False">
+                <shared:SelectionTabView DataContext="{Binding Selection}" />
+            </TabViewItem>
+        </TabView>
+    </Grid>
+</samples:StartupWindow>

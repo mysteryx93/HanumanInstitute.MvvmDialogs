@@ -1,0 +1,10 @@
+<Window x:Class="AvaloniaGallery.Views.ChildWindow" xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:design="using:AvaloniaGallery"
+        d:DataContext="{x:Static design:DesignData.Child}"
+        xmlns:local="using:AvaloniaGallery.Views" xmlns:vm="using:AvaloniaGallery.ViewModels"
+        x:DataType="vm:ChildViewModel" Title="{Binding Title}"
+        Width="430" Height="240" MinWidth="320" MinHeight="180" WindowStartupLocation="CenterOwner">
+    <local:ChildView />
+</Window>

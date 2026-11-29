@@ -1,0 +1,26 @@
+<ContentView x:Class="MauiWorkspace.Views.ToolPaneView"
+             xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:MvvmDialogs.Samples.Workspace.ViewModels">
+    <ContentView.Resources>
+        <DataTemplate x:Key="Clock" x:DataType="vm:PanelAViewModel">
+            <Label Text="{Binding OpenFor}" VerticalTextAlignment="Center">
+                <Label.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnClockTapped" />
+                </Label.GestureRecognizers>
+            </Label>
+        </DataTemplate>
+        <DataTemplate x:Key="Confirmation" x:DataType="vm:PanelBViewModel">
+            <HorizontalStackLayout Spacing="4">
+                <CheckBox IsChecked="{Binding AskForConfirmation, Mode=TwoWay}"
+                          SemanticProperties.Description="Ask for confirmation" Focused="OnConfirmationFocused" />
+                <Label Text="Ask for confirmation" VerticalTextAlignment="Center"
+                       AutomationProperties.IsInAccessibleTree="False">
+                    <Label.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnConfirmationTapped" />
+                    </Label.GestureRecognizers>
+                </Label>
+            </HorizontalStackLayout>
+        </DataTemplate>
+    </ContentView.Resources>
+</ContentView>

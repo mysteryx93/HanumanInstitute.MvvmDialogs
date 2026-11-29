@@ -1,10 +1,13 @@
-﻿namespace HanumanInstitute.MvvmDialogs.Wpf
+using System.Runtime.CompilerServices;
+
+namespace HanumanInstitute.MvvmDialogs.Wpf
 {
     /// <summary>
     /// DialogManager that supports extra sync methods to show dialogs.
     /// </summary>
     public class DialogManager : DialogManagerBase<Window>, IDialogManagerSync
     {
+        private readonly ConditionalWeakTable<Window, IView> _windows = new();
         private readonly Dispatcher _dispatcher;
 
         /// <inheritdoc />
@@ -22,28 +25,58 @@
             _dispatcher = dispatcher ?? Application.Current.Dispatcher;
         }
 
+                protected override bool IsDesignMode => DesignerProperties.GetIsInDesignMode(new());
+
         /// <inheritdoc />
-        protected override bool IsDesignMode => DesignerProperties.GetIsInDesignMode(new());
+        public override IDisposable RegisterView(INotifyPropertyChanged viewModel, IView dialog, IView? owner = null)
+        {
+            if (dialog is not ViewWrapper wrapper)
+            {
+                return base.RegisterView(viewModel, dialog, owner);
+            }
+
+            var window = wrapper.Ref;
+            _windows.Add(window, dialog);
+            return SubscribeToViewEvents(viewModel, dialog, true, Closing, () => _windows.Remove(window));
+
+            async void Closing(object? sender, CancelEventArgs e) => await CloseBranchAsync(dialog, e);
+        }
+
+        // Keep one wrapper identity for the lifetime of a managed window.
+        private IView? FindManagedWindow(Window window) => _windows.TryGetValue(window, out var view) ? view : null;
+
+        private IView? FindOrWrapWindow(Window? window) =>
+            window == null ? null : FindManagedWindow(window) ?? window.AsWrapper();
+
+                protected override IEnumerable<IView>? GetOwnedViews(IView owner)
+        {
+            var window = (Window)owner.RefObj;
+            if (FindManagedWindow(window) != owner)
+            {
+                return null;
+            }
+            return window.OwnedWindows.Cast<Window>().Select(FindManagedWindow).OfType<IView>();
+        }
 
         /// <inheritdoc />
         public virtual void ShowDialog(INotifyPropertyChanged ownerViewModel, IModalDialogViewModel viewModel)
         {
-            var viewDef = ViewLocator.Locate(viewModel);
-            Logger?.LogInformation("View: {View}; ViewModel: {ViewModel}; Owner: {OwnerViewModel}", viewDef.ViewType, viewModel.GetType(), ownerViewModel.GetType());
+            var viewDef = LocateView(viewModel, ownerViewModel);
 
+            var owner = FindViewByViewModelOrThrow(ownerViewModel);
             var dialog = CreateDialog(viewModel, viewDef);
-            var events = HandleDialogEvents(viewModel, dialog);
+            var registration = RegisterView(viewModel, dialog, owner);
             try
             {
-                dialog.AsSync().ShowDialog(FindViewByViewModelOrThrow(ownerViewModel)!);
+                dialog.AsSync().ShowDialog(owner);
             }
-            catch
+            catch (Exception error)
             {
-                events.Dispose();
+                ViewRegistration.Rollback(registration, error);
                 throw;
             }
 
-            Logger?.LogInformation("View: {View}; Result: {Result}", viewDef.ViewType.GetType(), viewModel.DialogResult);
+            Logger?.LogInformation("View: {View}; Result: {Result}", viewDef.ViewType, viewModel.DialogResult);
         }
 
         /// <inheritdoc />
@@ -52,38 +85,43 @@
         {
             Logger?.LogInformation("Dialog: {Dialog}; Title: {Title}", settings.GetType().Name, settings.Title);
 
-            IView? owner = null;
-            if (ownerViewModel != null)
-            {
-                owner = FindViewByViewModelOrThrow(ownerViewModel);
-            }
+            var owner = FindViewByViewModelOrThrow(ownerViewModel);
             var result = DialogFactory.AsSync().ShowDialog(owner, settings);
 
             Logger?.LogInformation("Dialog: {Dialog}; Result: {Result}", settings?.GetType().Name, resultToString != null ? resultToString(result) : result?.ToString());
             return result;
         }
 
-        /// <inheritdoc />
-        protected override IView CreateWrapper(INotifyPropertyChanged viewModel, ViewDefinition viewDef)
+                internal override bool UseFallbackOwner(DialogSettingsBase settings)
         {
-            var wrapper = new ViewWrapper();
-            wrapper.Initialize(viewModel, viewDef);
-            return wrapper;
+            if (settings is MessageBoxSettings)
+            {
+                for (IDialogFactory? factory = DialogFactory; factory != null; factory = factory.Chain)
+                {
+                    if (factory is DialogFactory wpfFactory)
+                    {
+                        return !wpfFactory.UsesDesktopNotifications;
+                    }
+                }
+            }
+            return true;
         }
 
-        /// <inheritdoc />
-        protected override IView AsWrapper(Window view) => view.AsWrapper();
+                protected override IView CreateViewWrapper(INotifyPropertyChanged viewModel, ViewDefinition viewDef) => new ViewWrapper();
 
         private static IEnumerable<Window> Windows =>
             Application.Current.Windows.Cast<Window>();
 
         /// <inheritdoc />
-        public override IView? FindViewByViewModel(INotifyPropertyChanged viewModel) =>
-            Windows.FirstOrDefault(x => ReferenceEquals(viewModel, x.DataContext)).AsWrapper();
+        public override IView? FindViewByViewModel(INotifyPropertyChanged viewModel)
+        {
+            var window = Windows.FirstOrDefault(x => ReferenceEquals(viewModel, x.DataContext));
+            return FindOrWrapWindow(window);
+        }
 
         /// <inheritdoc />
         public override IView? GetMainWindow() =>
-            Application.Current.MainWindow.AsWrapper();
+            FindOrWrapWindow(Application.Current.MainWindow);
 
         /// <inheritdoc />
         public override IView? GetDummyWindow()
@@ -102,8 +140,7 @@
             return parent.AsWrapper();
         }
 
-        /// <inheritdoc />
-        protected override void Dispatch(Action action)
+                protected override void Dispatch(Action action)
         {
             if (_dispatcher.CheckAccess())
             {
@@ -115,8 +152,7 @@
             }
         }
 
-        /// <inheritdoc />
-        protected override Task<T> DispatchAsync<T>(Func<T> action) =>
+                protected override Task<T> DispatchAsync<T>(Func<T> action) =>
             _dispatcher.CheckAccess() ? Task.FromResult(action()) : _dispatcher.InvokeAsync(action, DispatcherPriority.Render).Task;
     }
 }

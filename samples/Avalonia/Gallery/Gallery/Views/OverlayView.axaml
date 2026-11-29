@@ -1,0 +1,26 @@
+<UserControl x:Class="AvaloniaGallery.Views.OverlayView" xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:design="using:AvaloniaGallery"
+             d:DataContext="{x:Static design:DesignData.Overlay}"
+             xmlns:vm="using:AvaloniaGallery.ViewModels"
+             xmlns:host="clr-namespace:DialogHostAvalonia;assembly=DialogHost.Avalonia"
+             x:CompileBindings="True" x:DataType="vm:OverlayViewModel">
+    <UserControl.Styles>
+        <Style Selector="Button">
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+    </UserControl.Styles>
+    <StackPanel Margin="20" Spacing="12">
+        <TextBox Text="{Binding Text}" PlaceholderText="Value" IsVisible="{Binding CollectsText}"
+                 AutomationProperties.Name="Value" />
+        <CheckBox Content="Keep overlay open" IsChecked="{Binding KeepOpen}" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Accept" IsVisible="{Binding CollectsText}"
+                    Command="{Binding $parent[host:DialogHost].CloseDialogCommand}" CommandParameter="{Binding Text}" />
+            <Button Content="Dismiss" Command="{Binding $parent[host:DialogHost].CloseDialogCommand}"
+                    CommandParameter="Dismiss button" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

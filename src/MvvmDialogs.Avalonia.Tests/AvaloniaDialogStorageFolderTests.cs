@@ -1,71 +1,38 @@
+﻿using System.IO;
 using Avalonia.Platform.Storage;
 
 namespace HanumanInstitute.MvvmDialogs.Avalonia.Tests;
 
 public class AvaloniaDialogStorageFolderTests
 {
-    [Fact]
-    public void LocalPath_VolumeRoot_ReturnsFullPath()
-    {
-        var root = Path.GetPathRoot(Environment.CurrentDirectory)!;
-        var folder = CreateFolder(root);
-
-        var path = new AvaloniaDialogStorageFolder(folder).LocalPath;
-
-        Assert.Equal(new DirectoryInfo(root).FullName, path);
-    }
-
-    [Fact]
-    public void LocalPath_NestedFolder_ReturnsFullPath()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void LocalPath_FileUri_ReturnsFullPath(bool useRoot)
     {
         var directory = Environment.CurrentDirectory;
-        var folder = CreateFolder(directory);
+        var path = useRoot ? Path.GetPathRoot(directory)! : directory;
+        var item = new Mock<IStorageFolder>();
+        item.SetupGet(folder => folder.Path).Returns(new Uri(path));
+        var storage = new AvaloniaDialogStorageFolder(item.Object);
+        var expected = new DirectoryInfo(path).FullName;
 
-        var path = new AvaloniaDialogStorageFolder(folder).LocalPath;
+        var localPath = storage.LocalPath;
 
-        Assert.Equal(new DirectoryInfo(directory).FullName, path);
+        Assert.Equal(expected, localPath);
     }
 
-    [Fact]
-    public void TryGetLocalPath_VolumeRoot_ReturnsFullPath()
+    [Theory]
+    [InlineData("picked", UriKind.Relative)]
+    [InlineData("content://provider/picked", UriKind.Absolute)]
+    public void LocalPath_WithoutLocalFile_ReturnsNull(string path, UriKind kind)
     {
-        var root = Path.GetPathRoot(Environment.CurrentDirectory)!;
-        var folder = CreateFolder(root);
+        var item = new Mock<IStorageFolder>();
+        item.SetupGet(folder => folder.Path).Returns(new Uri(path, kind));
+        var storage = new AvaloniaDialogStorageFolder(item.Object);
 
-        var path = new AvaloniaDialogStorageFolder(folder).TryGetLocalPath();
+        var localPath = storage.LocalPath;
 
-        Assert.Equal(new DirectoryInfo(root).FullName, path);
-    }
-
-    [Fact]
-    public void TryGetLocalPath_RelativeUri_ReturnsNull()
-    {
-        var folder = new Mock<IStorageFolder>();
-        folder.Setup(item => item.Path).Returns(new Uri("picked", UriKind.Relative));
-
-        var path = new AvaloniaDialogStorageFolder(folder.Object).TryGetLocalPath();
-
-        Assert.Null(path);
-    }
-
-    [Fact]
-    public void LocalPath_RelativeUri_Throws()
-    {
-        var folder = new Mock<IStorageFolder>();
-        folder.Setup(item => item.Path).Returns(new Uri("picked", UriKind.Relative));
-        var storage = new AvaloniaDialogStorageFolder(folder.Object);
-
-        var act = () => storage.LocalPath;
-
-        Assert.Throws<InvalidOperationException>(act);
-    }
-
-    // The folder picker item is internal. This builds the same type the dialog returns.
-    private static IStorageFolder CreateFolder(string path)
-    {
-        var assembly = typeof(AvaloniaObject).Assembly;
-        var type = assembly.GetType("Avalonia.Platform.Storage.FileIO.BclStorageFolder")!;
-        var constructor = type.GetConstructor([typeof(DirectoryInfo)])!;
-        return (IStorageFolder)constructor.Invoke([new DirectoryInfo(path)]);
+        Assert.Null(localPath);
     }
 }

@@ -3,6 +3,16 @@ namespace HanumanInstitute.MvvmDialogs.Avalonia.Tests;
 public class FileFilterTests
 {
     [Fact]
+    public void ExtensionsToString_ExtensionStartsWithApostrophe_KeepsDot()
+    {
+        var filter = new FileFilter("Draft", "'draft");
+
+        var pattern = filter.ExtensionsToString();
+
+        Assert.Equal("*.'draft", pattern);
+    }
+
+    [Fact]
     public void IndexIn_DuplicateName_ReturnsExactInstance()
     {
         var first = new FileFilter("Text", "txt");

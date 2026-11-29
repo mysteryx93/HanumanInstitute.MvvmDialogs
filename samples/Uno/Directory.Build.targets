@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' And '$(UseMonoRuntime)' == 'false'">
+    <!-- Uno enables the Mono interpreter for Debug builds. CoreCLR runs its own. -->
+    <UseInterpreter>false</UseInterpreter>
+  </PropertyGroup>
+</Project>

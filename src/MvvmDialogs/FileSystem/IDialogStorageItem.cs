@@ -3,9 +3,7 @@
 /// <summary>
 /// Manipulates storage items (files and folders) and their contents, and provides information about them
 /// </summary>
-/// <remarks>
-/// This interface inherits <see cref="IDisposable"/> . It's recommended to dispose <see cref="IDialogStorageItem"/> when it's not used anymore.
-/// </remarks>
+/// <remarks>This interface inherits <see cref="IDisposable"/> . It's recommended to dispose <see cref="IDialogStorageItem"/> when it's not used anymore.</remarks>
 public interface IDialogStorageItem : IDisposable
 {
     /// <summary>
@@ -16,23 +14,13 @@ public interface IDialogStorageItem : IDisposable
     /// <summary>
     /// Gets the full file-system path of the item, if the item has a path.
     /// </summary>
-    /// <remarks>
-    /// Android backend might return file path with "content:" scheme.
-    /// Browser and iOS backends might return relative uris.
-    /// </remarks>
+    /// <remarks>Android backend might return file path with "content:" scheme. Browser and iOS backends might return relative uris.</remarks>
     Uri Path { get; }
 
     /// <summary>
-    /// Gets a local filesystem path for the item. Prefer <see cref="TryGetLocalPath"/> when the item may have none.
+    /// Gets the full local filesystem path, or null when the storage provider has none.
     /// </summary>
-    /// <exception cref="InvalidOperationException">This storage item has no local filesystem path.</exception>
-    string LocalPath { get; }
-
-    /// <summary>
-    /// Gets a local filesystem path for the item when the platform exposes one.
-    /// </summary>
-    /// <returns>The full path, or null when no filesystem path is available.</returns>
-    string? TryGetLocalPath();
+    string? LocalPath { get; }
 
     /// <summary>
     /// Gets the basic properties of the current item.
@@ -45,7 +33,7 @@ public interface IDialogStorageItem : IDisposable
     Task<IDialogStorageFolder?> GetParentAsync();
 
     /// <summary>
-    /// Deletes the current storage item and it's contents
+    /// Deletes the item using the storage provider's deletion behavior.
     /// </summary>
     Task DeleteAsync();
 

@@ -1,0 +1,33 @@
+<UserControl x:Class="AvaloniaGallery.Views.PromptsTabView" xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:design="using:AvaloniaGallery"
+             d:DataContext="{x:Static design:DesignData.Prompts}"
+             xmlns:vm="using:AvaloniaGallery.ViewModels" x:DataType="vm:PromptsTabViewModel">
+    <ScrollViewer>
+        <StackPanel Classes="tab-content">
+            <WrapPanel Classes="control-row">
+                <ComboBox Width="200" ItemsSource="{Binding Presentations}"
+                          SelectedItem="{Binding Presentations.CurrentItem, Mode=TwoWay}"
+                          AutomationProperties.Name="Dialog presentation" />
+            </WrapPanel>
+            <WrapPanel Classes="control-row" IsVisible="{Binding !HasDialogHost}">
+                <ComboBox Width="136" ItemsSource="{Binding ButtonSets}"
+                          SelectedItem="{Binding ButtonSets.CurrentItem, Mode=TwoWay}"
+                          AutomationProperties.Name="Message box buttons" />
+                <CheckBox Content="Icon" IsChecked="{Binding ShowIcon}" IsVisible="{Binding SupportsIcon}" />
+                <CheckBox Content="Default No/Cancel" IsChecked="{Binding DefaultToDecline}" />
+            </WrapPanel>
+            <WrapPanel Classes="control-row">
+                <Button Content="Show message" Command="{Binding ShowMessage}" IsVisible="{Binding !HasDialogHost}" />
+                <Button Content="Show two in turn" Command="{Binding Queue}" IsVisible="{Binding !HasDialogHost}" />
+                <Button Content="Show two together" Command="{Binding ShowTogether}"
+                        IsVisible="{Binding !HasDialogHost}" />
+                <Button Content="Text" Command="{Binding OverlayText}" IsVisible="{Binding HasDialogHost}" />
+                <Button Content="View model" Command="{Binding OverlayModel}" IsVisible="{Binding HasDialogHost}" />
+                <Button Content="Input" Command="{Binding CollectText}" IsVisible="{Binding HasCustomContent}" />
+            </WrapPanel>
+            <TextBlock Classes="result" Text="{Binding Message}" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
