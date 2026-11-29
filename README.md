@@ -89,6 +89,7 @@ Meanwhile...
 - [Mvvm for WinUI3](docs/winui.md)
 - [Mvvm for MAUI](docs/maui.md)
 - [Mvvm for Uno](docs/uno.md)
+- [Agentic coding](docs/agents.md)
 
 ## Demos
 

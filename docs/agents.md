@@ -26,6 +26,12 @@ AI writes the kind of spaghetti code I wrote when I was 15-year-old. It works, s
 
 This is where MVVM pattern is essential: it's a firewall between the View logic and backend logic. It blocks code creep and forces designing the class boundaries properly. AI works well in defined scopes. It can focus purely on UI concerns, and then focus purely on backend concerns, without mixing them up.
 
+### Engineers vs AIs
+
+Currently, the industry wants to put 150% of responsibilities on AI and 10% on engineers. Obviously, it's backfiring.
+
+The right ratio is an engineer giving his 110%, an AI giving his 110%, and the synergy can build things that wouldn't be possible otherwise.
+
 ### Dealing with structural failures?
 
 [I offer consulting services; including free architectural coherence scan of your project.](consulting/consulting.md)

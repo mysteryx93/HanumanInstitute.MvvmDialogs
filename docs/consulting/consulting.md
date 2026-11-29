@@ -28,10 +28,12 @@ If the scan shows a clear path and the work is a genuine fit, we can discuss nex
 
 [Contact me here.](https://www.hanumaninstitute.com/contact)
 
+Just tell me quickly about your company or product, and main area you want to know about or questions you have. You could be surprised by the answers.
+
 ### Consultancy
 
 My consultancy rate is $350 USD per hour, with a minimum of 10 hours prepaid to start.
 
 Technologies: Anything .NET-related or database-related. Desktop, web or cloud is fine.
 
-I have my own highly-customized AI stack for high-coherence work.
+I have my own highly-customized AI stack for high-coherence work. It's spiced up on steroids.
