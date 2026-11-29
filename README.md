@@ -113,3 +113,7 @@ The original design came from [FantasticFiasco/mvvm-dialogs](https://github.com/
 ## Author
 
 [Etienne Charland](https://www.hanumaninstitute.com) — Coherence Programming | Reality Engineering | Soul Architect
+
+### Dealing with structural failures?
+
+[Consulting services available — including a free architectural coherence scan.](docs/consulting/consulting.md)
