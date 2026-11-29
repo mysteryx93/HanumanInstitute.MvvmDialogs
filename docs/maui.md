@@ -1,4 +1,4 @@
-# MVVM Framework for .NET MAUI
+# MVVM Framework for MAUI
 
 Add a reference to `HanumanInstitute.MvvmDialogs.Maui`.
 

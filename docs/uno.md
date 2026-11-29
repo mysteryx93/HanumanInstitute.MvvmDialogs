@@ -1,4 +1,4 @@
-# MVVM Framework for Uno Platform
+# MVVM Framework for Uno
 
 Add a reference to `HanumanInstitute.MvvmDialogs.Uno` for Uno Desktop, Android, iOS, and WebAssembly. Use `HanumanInstitute.MvvmDialogs.WinUI` for the Windows App SDK target. [Gallery project references](../samples/Uno/Gallery/Gallery.csproj)
 
