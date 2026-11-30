@@ -15,7 +15,7 @@ My main focus is Coherence Programming, and this library ([HanumanInstitute.Mvvm
 
 ### Free Architectural Coherence Scan
 
-Most technical problems are symptoms of deeper architectural incoherence. I can read the structural shape of a project or company without needing source code access.
+Most technical problems are symptoms of deeper architectural incoherence. I can read the structural shape of a project or company without needing source code access. It's even better if it's a private project with no information available online.
 
 I offer a free Architectural Coherence Scan. It surfaces the primary fracture lines, hidden liabilities, and whether the system can actually hold over time.
 
