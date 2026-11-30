@@ -41,6 +41,8 @@ https
 - Single-page navigation mode and back button for mobile
 - ViewModel as document tabs, or as dock panels, with custom implementation
 
+This documentation is for v3; [v2.4 is here.](docs/v2.4.md).
+
 ## Generic Usage
 
 The interface `IDialogService` provides a platform-agnostic way of managing dialogs:
