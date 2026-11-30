@@ -35,7 +35,7 @@ Just tell me quickly about your company or product, and main area you want to kn
 
 ### Consultancy
 
-My consultancy rate is $350 USD per hour, with a minimum of 10 hours prepaid to start.
+My consultancy rate is $400 USD per hour, with a minimum of 10 hours prepaid to start.
 
 Technologies: Anything .NET-related or database-related. Desktop, web or cloud is fine.
 
