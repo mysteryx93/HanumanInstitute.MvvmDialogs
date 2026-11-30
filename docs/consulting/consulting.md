@@ -38,5 +38,3 @@ Just tell me quickly about your company or product, and main area you want to kn
 My consultancy rate is $400 USD per hour, with a minimum of 10 hours prepaid to start.
 
 Technologies: Anything .NET-related or database-related. Desktop, web or cloud is fine.
-
-I have my own highly-customized AI stack for high-coherence work. It's spiced up on steroids.

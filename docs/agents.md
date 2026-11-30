@@ -10,6 +10,15 @@ Here's a skill you can use with your agent when working with `HanumanInstitute.M
 
 Copy it in `~/.codex/skills/mvvm-dialogs/SKILL.md` or in the path of your agent of choice.
 
+### Coherence Instructions & Skills
+
+Here's a repo detailing my instructions and skills for high-coherence work.
+
+Strip the noise and increase precision. Reduces token usage by about 50%. Models stop breaking code when making edits.
+
+[Coherent Agent Architecture](https://github.com/mysteryx93/Coherent-Agent-Architecture)
+
+
 ### Why .NET and MVVM
 
 .NET Core is the current apex of balanced coherence. It resolves the tension between Developer Velocity and Systemic Stability. Choose it when the intent is to build a Sovereign Asset that does not require a foundational overwrite as it scales.
