@@ -1,7 +1,8 @@
 namespace HanumanInstitute.MvvmDialogs.Collections;
 
 /// <summary>
-/// Owns an editable list and presents its items in sorted or filtered order.
+/// Presents a list in sorted or filtered order.
+/// The view owns an editable copy of its initial items.
 /// </summary>
 /// <typeparam name="T">The item type.</typeparam>
 public class SortedCollectionView<T> : SortedCollectionViewBase<T>
@@ -24,6 +25,11 @@ public class SortedCollectionView<T> : SortedCollectionViewBase<T>
     }
 
     /// <summary>
+    /// Gets the owned items in source order.
+    /// </summary>
+    protected new System.Collections.ObjectModel.ObservableCollection<T> SourceItems => base.SourceItems;
+
+    /// <summary>
     /// Adds an item and updates the visible list.
     /// </summary>
     /// <param name="item">The item to append to the source.</param>
@@ -33,8 +39,15 @@ public class SortedCollectionView<T> : SortedCollectionViewBase<T>
     /// Adds the supplied items with one collection update.
     /// </summary>
     /// <param name="items">The items to append to the source.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="items"/> is null.</exception>
-    public override void AddRange(IEnumerable<T> items) => SourceItems.AddRange(items);
+    public void AddRange(IEnumerable<T> items) => AddSourceRange(items);
+
+    /// <summary>
+    /// Moves an item in source order while retaining the filter and comparer.
+    /// </summary>
+    /// <param name="oldIndex">The item's current source index.</param>
+    /// <param name="newIndex">The item's final source index.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Either index is outside the source.</exception>
+    public void Move(int oldIndex, int newIndex) => MoveSource(oldIndex, newIndex);
 
     /// <summary>
     /// Removes the first matching item from the owned collection, even if it is filtered out.

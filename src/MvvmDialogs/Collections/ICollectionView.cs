@@ -18,10 +18,4 @@ public interface ICollectionView<T> : IReadOnlyList<T>, INotifyCollectionChanged
     /// </summary>
     int CurrentPosition { get; set; }
 
-    /// <summary>
-    /// Appends a snapshot of the supplied items in enumeration order.
-    /// </summary>
-    /// <param name="items">The items to append to the source.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="items"/> is null.</exception>
-    void AddRange(IEnumerable<T> items);
 }

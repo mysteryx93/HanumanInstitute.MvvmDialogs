@@ -15,6 +15,20 @@ public interface IWorkspaceCollectionView<T> : ISortedCollectionView<T> where T 
     void Add(T item);
 
     /// <summary>
+    /// Appends a snapshot of the supplied ViewModels.
+    /// </summary>
+    /// <param name="items">The ViewModels to append.</param>
+    void AddRange(IEnumerable<T> items);
+
+    /// <summary>
+    /// Moves an item in source order while retaining the filter and comparer.
+    /// </summary>
+    /// <param name="oldIndex">The item's current source index.</param>
+    /// <param name="newIndex">The item's final source index.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Either index is outside the source.</exception>
+    void Move(int oldIndex, int newIndex);
+
+    /// <summary>
     /// Requests a close decision for one open item.
     /// </summary>
     /// <param name="item">The ViewModel whose opening should close.</param>

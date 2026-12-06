@@ -1,7 +1,7 @@
 namespace HanumanInstitute.MvvmDialogs.Collections;
 
 /// <summary>
-/// An owned collection with a bindable sorted or filtered display.
+/// A collection with a bindable sorted or filtered display.
 /// </summary>
 /// <typeparam name="T">The item type.</typeparam>
 public interface ISortedCollectionView<T> : ICollectionView<T>
@@ -22,16 +22,8 @@ public interface ISortedCollectionView<T> : ICollectionView<T>
     IComparer<T>? Comparer { get; set; }
 
     /// <summary>
-    /// Moves an item within <see cref="Source"/> while keeping the filter and comparer active.
-    /// Items that compare equal follow their new source order.
-    /// </summary>
-    /// <param name="oldIndex">The item's current index in the source.</param>
-    /// <param name="newIndex">The item's final index in the source.</param>
-    /// <exception cref="ArgumentOutOfRangeException">Either index is outside the source.</exception>
-    void Move(int oldIndex, int newIndex);
-
-    /// <summary>
     /// Reevaluates the filter and comparer after an item property or external value changes.
+    /// If a filter or comparer throws during a source change, correct it and call Refresh to reconcile the view.
     /// </summary>
     void Refresh();
 }

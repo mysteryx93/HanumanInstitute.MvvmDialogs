@@ -14,13 +14,15 @@ public abstract class CollectionViewBase<T> : ICollectionView<T>, IList
     private bool _publishingItems;
     private bool _selectionNeedsSync;
 
-    // Gets the items in display order.
+    /// <summary>
+    /// Gets the items in display order.
+    /// </summary>
     protected abstract IReadOnlyList<T> Items { get; }
 
     /// <inheritdoc />
     public T this[int index] => Items[index];
 
-    /// <inheritdoc />
+    /// <inheritdoc cref="IReadOnlyCollection{T}.Count"/>
     public int Count => Items.Count;
 
     /// <inheritdoc />
@@ -36,9 +38,6 @@ public abstract class CollectionViewBase<T> : ICollectionView<T>, IList
         get => _current;
         set => Select(value is null ? -1 : FindPosition(value));
     }
-
-    /// <inheritdoc />
-    public abstract void AddRange(IEnumerable<T> items);
 
     /// <inheritdoc />
     public event NotifyCollectionChangedEventHandler? CollectionChanged;
@@ -69,8 +68,10 @@ public abstract class CollectionViewBase<T> : ICollectionView<T>, IList
     void ICollection.CopyTo(Array array, int index) =>
         (Items as ICollection ?? Items.ToArray()).CopyTo(array, index);
 
-    // Sets the initial selection before observers can subscribe to the view.
-    // The initial items in display order.
+    /// <summary>
+    /// Sets the initial selection before observers can subscribe to the view.
+    /// </summary>
+    /// <param name="items">The initial items in display order.</param>
     protected void InitializeSelection(IReadOnlyList<T> items)
     {
         _count = items.Count;
@@ -78,8 +79,10 @@ public abstract class CollectionViewBase<T> : ICollectionView<T>, IList
         _current = _position < 0 ? default : items[_position];
     }
 
-    // Publishes the visible change after reconciling item identity and position.
-    // The change to the visible collection.
+    /// <summary>
+    /// Publishes the visible change after reconciling item identity and position.
+    /// </summary>
+    /// <param name="args">The change to the visible collection.</param>
     protected void ItemsChanged(NotifyCollectionChangedEventArgs args)
     {
         var oldCount = _count;
@@ -126,8 +129,10 @@ public abstract class CollectionViewBase<T> : ICollectionView<T>, IList
         }
     }
 
-    // Raises a property change for bindings.
-    // The name of the property that changed.
+    /// <summary>
+    /// Raises a property change for bindings.
+    /// </summary>
+    /// <param name="name">The name of the property that changed.</param>
     protected virtual void OnPropertyChanged(string name) =>
         PropertyChanged?.Invoke(this, new(name));
 

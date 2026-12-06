@@ -34,7 +34,8 @@ public class CollectionView<T> : CollectionViewBase<T>, IList<T>, IList
     /// </summary>
     public ObservableCollection<T> Source => _source;
 
-        protected override IReadOnlyList<T> Items => Source;
+    /// <inheritdoc />
+    protected override IReadOnlyList<T> Items => Source;
 
     /// <summary>
     /// Gets or replaces an item at the given position.
@@ -50,11 +51,10 @@ public class CollectionView<T> : CollectionViewBase<T>, IList<T>, IList
     public void Add(T item) => Source.Add(item);
 
     /// <summary>
-    /// Adds the supplied items with one collection notification.
+    /// Appends a snapshot of the supplied items.
     /// </summary>
     /// <param name="items">The items to append.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="items"/> is null.</exception>
-    public override void AddRange(IEnumerable<T> items) => _source.AddRange(items);
+    public void AddRange(IEnumerable<T> items) => _source.AddRange(items);
 
     /// <inheritdoc />
     public void Clear() => Source.Clear();

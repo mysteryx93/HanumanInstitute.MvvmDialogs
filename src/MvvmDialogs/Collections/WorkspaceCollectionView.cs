@@ -22,7 +22,6 @@ public class WorkspaceCollectionView<T> : SortedCollectionViewBase<T>, IWorkspac
     }
 
     /// <inheritdoc />
-    /// <exception cref="ArgumentNullException"><paramref name="item"/> is null.</exception>
     public void Add(T item)
     {
         item.CheckNotNull();
@@ -58,7 +57,7 @@ public class WorkspaceCollectionView<T> : SortedCollectionViewBase<T>, IWorkspac
     /// </summary>
     /// <param name="items">The ViewModels to append to the source.</param>
     /// <exception cref="ArgumentNullException"><paramref name="items"/> or one of its elements is null.</exception>
-    public override void AddRange(IEnumerable<T> items)
+    public void AddRange(IEnumerable<T> items)
     {
         foreach (var item in items.CheckNotNull().ToArray())
         {
@@ -67,7 +66,9 @@ public class WorkspaceCollectionView<T> : SortedCollectionViewBase<T>, IWorkspac
     }
 
     /// <inheritdoc />
-    /// <exception cref="ArgumentNullException"><paramref name="item"/> is null.</exception>
+    public void Move(int oldIndex, int newIndex) => MoveSource(oldIndex, newIndex);
+
+    /// <inheritdoc />
     public Task<bool> RequestCloseAsync(T item) =>
         _openings.TryGetValue(item.CheckNotNull(), out var opening) ? opening.RequestCloseAsync() : Task.FromResult(false);
 
