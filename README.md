@@ -119,4 +119,4 @@ The original design came from [FantasticFiasco/mvvm-dialogs](https://github.com/
 
 ### Dealing with structural failures?
 
-[Consulting services available — including a free architectural coherence scan.](docs/consulting/consulting.md)
+[Consulting services available — including a free architectural coherence scan.](https://github.com/mysteryx93/Coherent-Agent-Architecture/blob/main/consulting/consulting.md)
