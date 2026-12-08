@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
-using HanumanInstitute.MvvmDialogs.Private;
 
 namespace HanumanInstitute.MvvmDialogs.Collections;
 

@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 
 namespace HanumanInstitute.MvvmDialogs.Collections;
@@ -6,8 +7,11 @@ namespace HanumanInstitute.MvvmDialogs.Collections;
 /// Maintains selection over the visible items supplied by a collection view.
 /// </summary>
 /// <typeparam name="T">The item type.</typeparam>
-public abstract class CollectionViewBase<T> : ICollectionView<T>, IList
+public abstract class CollectionViewBase<T> : ICollectionView<T>, IList, IDisposable
 {
+    private ObservableItems<T>? _ownedSource;
+    private INotifyCollectionChanged? _observedSource;
+    private ObservableCollection<T>? _writableSource;
     private int _position = -1;
     private T? _current;
     private int _count;
@@ -36,7 +40,7 @@ public abstract class CollectionViewBase<T> : ICollectionView<T>, IList
     public T? CurrentItem
     {
         get => _current;
-        set => Select(value is null ? -1 : FindPosition(value));
+        set => Select(value is null ? -1 : FindPosition(Items, value));
     }
 
     /// <inheritdoc />
@@ -48,6 +52,79 @@ public abstract class CollectionViewBase<T> : ICollectionView<T>, IList
     /// <inheritdoc />
     public IEnumerator<T> GetEnumerator() => Items.GetEnumerator();
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+    /// <summary>
+    /// Detaches the view and clears its selection.
+    /// </summary>
+    public virtual void Dispose()
+    {
+        if (_observedSource == null) { return; }
+        _observedSource.CollectionChanged -= OnSourceChanged;
+        _observedSource = null;
+        _ownedSource = null;
+        _writableSource = null;
+        SourceInOrder = Array.Empty<T>();
+        InitializeSelection(SourceInOrder);
+    }
+
+    // Gets the source in its original order.
+    private protected IReadOnlyList<T> SourceInOrder { get; private set; } = Array.Empty<T>();
+
+    // Tracks whether the view is observing its source.
+    private protected bool IsSourceAttached => _observedSource != null;
+
+    // Gets the list used for write-through edits.
+    private protected ObservableCollection<T> SourceItems => _ownedSource ?? _writableSource ??
+        (IsSourceAttached
+            ? throw new NotSupportedException("Edit a read-only source through its owner.")
+            : throw new ObjectDisposedException(GetType().Name));
+
+    // Observes a list created by the view.
+    private protected void ObserveOwnedSource(ObservableItems<T> source, IReadOnlyList<T> items)
+    {
+        _ownedSource = source;
+        ObserveSource(items, source);
+    }
+
+    // Observes source changes and selects the first item.
+    private protected void ObserveSource(IReadOnlyList<T> items, INotifyCollectionChanged notifications, ObservableCollection<T>? writableSource = null)
+    {
+        SourceInOrder = items;
+        _writableSource = writableSource;
+        InitializeSelection(items);
+        _observedSource = notifications;
+        notifications.CollectionChanged += OnSourceChanged;
+    }
+
+    // Appends a snapshot, batching the update when the view owns the list.
+    private protected void AddSourceRange(IEnumerable<T> items)
+    {
+        var source = SourceItems;
+        if (_ownedSource != null)
+        {
+            _ownedSource.AddRange(items);
+            return;
+        }
+        foreach (var item in items.CheckNotNull().ToArray())
+        {
+            source.Add(item);
+        }
+    }
+
+    // A listener can dispose the view before its turn in the same notification.
+    private void OnSourceChanged(object? sender, NotifyCollectionChangedEventArgs args)
+    {
+        if (IsSourceAttached)
+        {
+            ApplySourceChange(args);
+        }
+    }
+
+    /// <summary>
+    /// Updates the visible list and selection in response to a source change.
+    /// </summary>
+    /// <param name="args">The change reported by the source collection.</param>
+    protected virtual void ApplySourceChange(NotifyCollectionChangedEventArgs args) => ItemsChanged(args);
 
     // XAML item controls use the non-generic list to index observable items.
     bool IList.IsReadOnly => true;
@@ -62,8 +139,11 @@ public abstract class CollectionViewBase<T> : ICollectionView<T>, IList
     void IList.RemoveAt(int index) => throw new NotSupportedException();
 
     bool IList.Contains(object? value) => ((IList)this).IndexOf(value) >= 0;
-    int IList.IndexOf(object? value) => value is T item ? FindPosition(item) :
-        value is null && default(T) is null ? IndexOfItem(default) : -1;
+    int IList.IndexOf(object? value) => IndexOfListValue(Items, value);
+
+    // Looks up an untyped list value, preferring the original item instance.
+    private protected static int IndexOfListValue(IReadOnlyList<T> items, object? value) => value is T item ? FindPosition(items, item) :
+        value is null && default(T) is null ? IndexOfItem(items, default) : -1;
 
     void ICollection.CopyTo(Array array, int index) =>
         (Items as ICollection ?? Items.ToArray()).CopyTo(array, index);
@@ -92,7 +172,7 @@ public abstract class CollectionViewBase<T> : ICollectionView<T>, IList
         var position = _position;
         if (position >= 0 && (position >= Count || !SameItem(Items[position], _current)))
         {
-            var index = IndexOfItem(_current);
+            var index = IndexOfItem(Items, _current);
             position = index >= 0 ? index : Math.Min(position, Count - 1);
         }
         else if (position == -1 && oldCount == 0 && Count > 0)
@@ -143,11 +223,11 @@ public abstract class CollectionViewBase<T> : ICollectionView<T>, IList
     internal static bool SameItem(T? first, T? second) => typeof(T).IsValueType ? EqualityComparer<T>.Default.Equals(first!, second!) : ReferenceEquals(first, second);
 
     // Selection follows the same instance through inserts, moves, and refreshes.
-    private int IndexOfItem(T? item)
+    private static int IndexOfItem(IReadOnlyList<T> items, T? item)
     {
-        for (var i = 0; i < Count; i++)
+        for (var i = 0; i < items.Count; i++)
         {
-            if (SameItem(Items[i], item))
+            if (SameItem(items[i], item))
             {
                 return i;
             }
@@ -156,16 +236,16 @@ public abstract class CollectionViewBase<T> : ICollectionView<T>, IList
     }
 
     // Prefer the exact instance before accepting an equal value supplied by a caller.
-    private int FindPosition(T item)
+    private static int FindPosition(IReadOnlyList<T> items, T item)
     {
-        var position = IndexOfItem(item);
+        var position = IndexOfItem(items, item);
         if (position >= 0 || typeof(T).IsValueType)
         {
             return position;
         }
-        for (var index = 0; index < Count; index++)
+        for (var index = 0; index < items.Count; index++)
         {
-            if (EqualityComparer<T>.Default.Equals(Items[index], item))
+            if (EqualityComparer<T>.Default.Equals(items[index], item))
             {
                 return index;
             }

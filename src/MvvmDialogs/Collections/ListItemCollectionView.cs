@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 
 namespace HanumanInstitute.MvvmDialogs.Collections;
@@ -26,6 +27,21 @@ public class ListItemCollectionView<T> : CollectionView<ListItem<T>>
         ObserveSelection();
     }
 
+    // Follows the source and observes its initially selected choice.
+    private ListItemCollectionView(ObservableCollection<ListItem<T>> source)
+        : base(source)
+    {
+        ObserveSelection();
+    }
+
+    /// <summary>
+    /// Follows an editable list of labeled values and applies edits to it.
+    /// Call Dispose() when you finish using the view to unsubscribe from the source.
+    /// </summary>
+    /// <param name="source">The collection to follow on the view's thread.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="source"/> is null.</exception>
+    public new static ListItemCollectionView<T> From(ObservableCollection<ListItem<T>> source) => new(source.CheckNotNull());
+
     /// <summary>
     /// Adds a value with its invariant string representation.
     /// </summary>
@@ -52,7 +68,14 @@ public class ListItemCollectionView<T> : CollectionView<ListItem<T>>
     public T? SelectedValue
     {
         get => CurrentItem is { } item ? item.Value : default;
-        set => CurrentItem = Source.FirstOrDefault(item => EqualityComparer<T>.Default.Equals(item.Value, value!));
+        set => CurrentItem = Source.FirstOrDefault(x => EqualityComparer<T>.Default.Equals(x.Value, value!));
+    }
+
+    /// <inheritdoc />
+    public override void Dispose()
+    {
+        base.Dispose();
+        ObserveSelection();
     }
 
     /// <inheritdoc />
@@ -69,24 +92,37 @@ public class ListItemCollectionView<T> : CollectionView<ListItem<T>>
     // Observe the selected value without allowing the item to retain the view.
     private void ObserveSelection()
     {
-        if (ReferenceEquals(_observed, CurrentItem)) { return; }
-        if (_observed != null) { _observed.PropertyChanged -= _itemChanged; }
-        _observed = CurrentItem;
-        if (_observed == null) { _itemChanged = null; return; }
-        var weak = new WeakReference<ListItemCollectionView<T>>(this);
-        PropertyChangedEventHandler? handler = null;
-        handler = (sender, args) =>
+        var item = CurrentItem;
+        if (ReferenceEquals(_observed, item))
         {
-            if (!weak.TryGetTarget(out var view))
+            return;
+        }
+        if (_observed != null)
+        {
+            _observed.PropertyChanged -= _itemChanged;
+        }
+        _observed = item;
+        if (item == null)
+        {
+            _itemChanged = null;
+            return;
+        }
+        var weakView = new WeakReference<ListItemCollectionView<T>>(this);
+        _itemChanged = OnItemChanged;
+        item.PropertyChanged += _itemChanged;
+
+        // Uses the original item to detach after the view is collected.
+        void OnItemChanged(object? sender, PropertyChangedEventArgs args)
+        {
+            if (!weakView.TryGetTarget(out var view))
             {
-                ((ListItem<T>)sender!).PropertyChanged -= handler;
+                item.PropertyChanged -= OnItemChanged;
+                return;
             }
-            else if (string.IsNullOrEmpty(args.PropertyName) || args.PropertyName == nameof(ListItem<T>.Value))
+            if (string.IsNullOrEmpty(args.PropertyName) || args.PropertyName == nameof(ListItem<T>.Value))
             {
                 view.OnPropertyChanged(nameof(SelectedValue));
             }
-        };
-        _itemChanged = handler;
-        _observed.PropertyChanged += handler;
+        }
     }
 }

@@ -5,7 +5,8 @@ namespace HanumanInstitute.MvvmDialogs.Collections;
 /// </summary>
 /// <typeparam name="T">The ViewModel type.</typeparam>
 /// <remarks>Perform workspace operations on the host's UI thread.</remarks>
-public interface IWorkspaceCollectionView<T> : ISortedCollectionView<T> where T : class, INotifyPropertyChanged
+public interface IWorkspaceCollectionView<T> : ISortedCollectionView<T>
+    where T : class, INotifyPropertyChanged
 {
     /// <summary>
     /// Adds the ViewModel and calls <see cref="IViewLoaded.OnLoaded"/> even if the item is filtered out.

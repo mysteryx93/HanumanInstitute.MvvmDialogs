@@ -1,19 +1,16 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
-using HanumanInstitute.MvvmDialogs.Private;
 
 namespace HanumanInstitute.MvvmDialogs.Collections;
 
 /// <summary>
 /// Maintains a sorted or filtered display of a list and reconciles selection.
-/// The list is owned unless a read-only collection is supplied to follow.
+/// Owns its source or follows an observable list.
 /// </summary>
 /// <typeparam name="T">The item type.</typeparam>
 public abstract class SortedCollectionViewBase<T> : CollectionViewBase<T>, ISortedCollectionView<T>
 {
-    private readonly ObservableItems<T>? _owned;
-    private ReadOnlyObservableCollection<T>? _wrapped;
-    private IReadOnlyList<T> _items;
+    private T[]? _projection;
     private Predicate<T>? _filter;
     private IComparer<T>? _comparer;
 
@@ -23,34 +20,23 @@ public abstract class SortedCollectionViewBase<T> : CollectionViewBase<T>, ISort
     /// <param name="items">The initial items in source order.</param>
     protected SortedCollectionViewBase(IEnumerable<T> items)
     {
-        _owned = new(items);
-        Source = new ReadOnlyObservableCollection<T>(_owned);
-        _items = Source;
-        InitializeSelection(_items);
-        _owned.CollectionChanged += SourceChanged;
+        var source = new ObservableItems<T>(items);
+        ObserveOwnedSource(source, new ReadOnlyObservableCollection<T>(source));
     }
 
-    // Follows a collection owned elsewhere.
-    private protected SortedCollectionViewBase(ReadOnlyObservableCollection<T> source)
-    {
-        _wrapped = source.CheckNotNull();
-        Source = source;
-        _items = Source;
-        InitializeSelection(_items);
-        ((INotifyCollectionChanged)source).CollectionChanged += SourceChanged;
-    }
-
-    // Gets the owned items in source order.
-    private protected ObservableCollection<T> SourceItems => _owned ??
-        throw new InvalidOperationException("This view follows a read-only collection; edit the collection's owner instead.");
+    /// <summary>
+    /// Follows source notifications and uses the supplied list for edits.
+    /// </summary>
+    private protected SortedCollectionViewBase(IReadOnlyList<T> source, INotifyCollectionChanged notifications, ObservableCollection<T>? writableSource = null)
+        => ObserveSource(source, notifications, writableSource);
 
     /// <inheritdoc />
-    public IReadOnlyList<T> Source { get; private set; }
+    public IReadOnlyList<T> Source => SourceInOrder;
 
     /// <summary>
     /// Gets the filtered and sorted items the view exposes.
     /// </summary>
-    protected override IReadOnlyList<T> Items => _items;
+    protected override IReadOnlyList<T> Items => _projection ?? Source;
 
     /// <inheritdoc />
     public Predicate<T>? Filter
@@ -85,8 +71,17 @@ public abstract class SortedCollectionViewBase<T> : CollectionViewBase<T>, ISort
     /// <inheritdoc />
     public void Refresh() => SetProjection(_filter, _comparer);
 
+    /// <inheritdoc />
+    public override void Dispose()
+    {
+        _projection = null;
+        _filter = null;
+        _comparer = null;
+        base.Dispose();
+    }
+
     /// <summary>
-    /// Moves an owned item in source order.
+    /// Moves an item in source order.
     /// </summary>
     /// <param name="oldIndex">The original source index.</param>
     /// <param name="newIndex">The destination source index.</param>
@@ -107,48 +102,33 @@ public abstract class SortedCollectionViewBase<T> : CollectionViewBase<T>, ISort
         }
     }
 
-    // Detaches from the source and retains a snapshot.
-    private protected void StopFollowing()
-    {
-        if (_wrapped != null)
-        {
-            ((INotifyCollectionChanged)_wrapped).CollectionChanged -= SourceChanged;
-            _wrapped = null;
-            Source = Array.AsReadOnly(Source.ToArray());
-            if (_filter == null && _comparer == null) { _items = Source; }
-            OnPropertyChanged(nameof(Source));
-        }
-    }
-
     /// <summary>
-    /// Adds a batch to the owned source.
+    /// Updates the projection after the source changes, including changes to filtered-out items.
     /// </summary>
-    /// <param name="items">The items to append.</param>
-    private protected void AddSourceRange(IEnumerable<T> items)
-    {
-        _ = SourceItems;
-        _owned!.AddRange(items);
-    }
-
-    // Reproject after every change to the source.
-    private void SourceChanged(object? sender, NotifyCollectionChangedEventArgs args) => SetProjection(_filter, _comparer, args);
+    /// <param name="args">The change reported by the source collection.</param>
+    /// <remarks>Call the base implementation to update selection and publish the visible change.</remarks>
+    protected override void ApplySourceChange(NotifyCollectionChangedEventArgs args) =>
+        SetProjection(_filter, _comparer, args);
 
     // Build the projection before publishing it so a failing predicate leaves the previous view intact.
     private void SetProjection(Predicate<T>? filter, IComparer<T>? comparer, NotifyCollectionChangedEventArgs? change = null)
     {
-        var unshaped = filter == null && comparer == null;
-        var items = unshaped ? Source : ProjectItems(filter, comparer);
+        var projection = filter == null && comparer == null ? null : ProjectItems(filter, comparer);
         _filter = filter;
         _comparer = comparer;
-        var forwardChange = unshaped && change != null;
-        var unchanged = !forwardChange && (ReferenceEquals(_items, items) ||
-                                           (_items is T[] previous && Matches(previous, items)));
-        _items = items;
-        if (unchanged)
+        if (projection == null && change != null)
         {
+            _projection = null;
+            ItemsChanged(change);
             return;
         }
-        ItemsChanged(forwardChange ? change! : new(NotifyCollectionChangedAction.Reset));
+
+        var unchanged = _projection == null ? projection == null : Matches(_projection, projection ?? Source);
+        _projection = projection;
+        if (!unchanged)
+        {
+            ItemsChanged(new(NotifyCollectionChangedAction.Reset));
+        }
     }
 
     // Take a snapshot of the visible rows in display order.
@@ -161,7 +141,7 @@ public abstract class SortedCollectionViewBase<T> : CollectionViewBase<T>, ISort
         }
         if (comparer != null)
         {
-            query = query.OrderBy(item => item, comparer);
+            query = query.OrderBy(x => x, comparer);
         }
         return query.ToArray();
     }
@@ -170,6 +150,13 @@ public abstract class SortedCollectionViewBase<T> : CollectionViewBase<T>, ISort
     private static bool Matches(T[] previous, IReadOnlyList<T> items)
     {
         if (previous.Length != items.Count) { return false; }
-        return !previous.Where((t, index) => !SameItem(t, items[index])).Any();
+        for (var index = 0; index < previous.Length; index++)
+        {
+            if (!SameItem(previous[index], items[index]))
+            {
+                return false;
+            }
+        }
+        return true;
     }
 }

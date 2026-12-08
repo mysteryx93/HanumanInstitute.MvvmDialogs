@@ -1,5 +1,8 @@
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.Runtime.CompilerServices;
-using HanumanInstitute.MvvmDialogs.Private;
+using System.Runtime.ExceptionServices;
+// ReSharper disable SuspiciousTypeConversion.Global
 
 namespace HanumanInstitute.MvvmDialogs.Collections;
 
@@ -11,7 +14,9 @@ namespace HanumanInstitute.MvvmDialogs.Collections;
 public class WorkspaceCollectionView<T> : SortedCollectionViewBase<T>, IWorkspaceCollectionView<T>
     where T : class, INotifyPropertyChanged
 {
-    private readonly ConditionalWeakTable<T, Opening> _openings = new();
+    private readonly Dictionary<T, Opening> _openings = new(ItemIdentity.Instance);
+    private readonly Queue<Action> _lifecycleCallbacks = new();
+    private SourceActivity _sourceActivity;
 
     /// <summary>
     /// Creates an empty workspace in manual order.
@@ -21,31 +26,55 @@ public class WorkspaceCollectionView<T> : SortedCollectionViewBase<T>, IWorkspac
     {
     }
 
+    // Follows a writable collection.
+    private WorkspaceCollectionView(ObservableCollection<T> source)
+        : base(new ReadOnlyCollection<T>(source.CheckNotNull()), source, writableSource: source) { }
+
+    /// <summary>
+    /// Tracks the ViewModels in a writable source and applies workspace edits to it.
+    /// Call Dispose() when you finish using the workspace to release the source and open ViewModels.
+    /// </summary>
+    /// <param name="source">The collection to follow and edit on the workspace UI thread.</param>
+    /// <remarks>Use <see cref="RequestCloseAsync(T)"/> for vetoable removal. Direct source removal ends the opening.</remarks>
+    /// <exception cref="ArgumentNullException"><paramref name="source"/> is null.</exception>
+    public static WorkspaceCollectionView<T> From(ObservableCollection<T> source)
+    {
+        var workspace = new WorkspaceCollectionView<T>(source);
+        try
+        {
+            workspace.ReconcileSource();
+            workspace.RunLifecycleCallbacks();
+            return workspace;
+        }
+        catch (Exception error)
+        {
+            ViewRegistration.Rollback(workspace, error);
+            throw;
+        }
+    }
+
     /// <inheritdoc />
     public void Add(T item)
     {
         item.CheckNotNull();
-        if (_openings.TryGetValue(item, out _))
+        EnsureCanEditSource();
+        if (_openings.ContainsKey(item))
         {
             return;
         }
 
         var opening = new Opening(this, item);
-        _openings.Add(item, opening);
         try
         {
-            opening.Subscribe();
-            SourceItems.Add(item);
-            if (opening.IsOpen && item is IViewLoaded loaded)
-            {
-                loaded.OnLoaded();
-            }
+            opening.Attach();
+            EditSource(() => SourceItems.Add(item));
+            opening.Load();
         }
         catch
         {
             if (opening.IsOpen)
             {
-                opening.Remove(notifyClosed: false);
+                opening.Discard();
             }
             throw;
         }
@@ -59,6 +88,7 @@ public class WorkspaceCollectionView<T> : SortedCollectionViewBase<T>, IWorkspac
     /// <exception cref="ArgumentNullException"><paramref name="items"/> or one of its elements is null.</exception>
     public void AddRange(IEnumerable<T> items)
     {
+        EnsureCanEditSource();
         foreach (var item in items.CheckNotNull().ToArray())
         {
             Add(item);
@@ -66,7 +96,11 @@ public class WorkspaceCollectionView<T> : SortedCollectionViewBase<T>, IWorkspac
     }
 
     /// <inheritdoc />
-    public void Move(int oldIndex, int newIndex) => MoveSource(oldIndex, newIndex);
+    public void Move(int oldIndex, int newIndex)
+    {
+        EnsureCanEditSource();
+        EditSource(() => MoveSource(oldIndex, newIndex));
+    }
 
     /// <inheritdoc />
     public Task<bool> RequestCloseAsync(T item) =>
@@ -75,28 +109,206 @@ public class WorkspaceCollectionView<T> : SortedCollectionViewBase<T>, IWorkspac
     /// <inheritdoc />
     public async Task<bool> RequestCloseAllAsync()
     {
-        var openings = SourceItems.Select(item => _openings.TryGetValue(item, out var opening) ? opening : null).ToArray();
+        var openings = Source.Select(x => x != null && _openings.TryGetValue(x, out var opening) ? opening : null)
+            .ToArray();
         foreach (var opening in openings)
         {
-            if (opening is { IsOpen: true } && !await opening.RequestCloseAsync())
+            if (opening is { IsOpen: true } && !await opening.RequestCloseAsync() && opening.IsOpen)
             {
                 return false;
             }
         }
-        return SourceItems.Count == 0;
+        return Source.Count == 0;
+    }
+
+    /// <summary>
+    /// Releases the workspace's openings and subscriptions while preserving the source collection.
+    /// </summary>
+    public override void Dispose()
+    {
+        if (!IsSourceAttached)
+        {
+            return;
+        }
+        try
+        {
+            base.Dispose();
+        }
+        finally
+        {
+            try
+            {
+                foreach (var opening in _openings.Values.ToArray())
+                {
+                    opening.Detach();
+                }
+            }
+            finally
+            {
+                RunLifecycleCallbacks();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Reconciles workspace membership before publishing a source change.
+    /// </summary>
+    protected override void ApplySourceChange(NotifyCollectionChangedEventArgs args)
+    {
+        var previous = _sourceActivity;
+        _sourceActivity = SourceActivity.Notifying;
+        try
+        {
+            if (args.Action != NotifyCollectionChangedAction.Move)
+            {
+                ReconcileSource();
+            }
+            base.ApplySourceChange(args);
+        }
+        finally
+        {
+            try
+            {
+                if (previous == SourceActivity.Idle)
+                {
+                    RunLifecycleCallbacks();
+                }
+            }
+            finally
+            {
+                _sourceActivity = previous;
+            }
+        }
+    }
+
+    // Registers each instance once and retires it when its last occurrence leaves the source.
+    private void ReconcileSource()
+    {
+        if (!IsSourceAttached)
+        {
+            return;
+        }
+        var items = Source.Where(x => x != null).ToArray();
+        var present = new HashSet<T>(items, ItemIdentity.Instance);
+        foreach (var entry in _openings.ToArray())
+        {
+            if (present.Contains(entry.Key))
+            {
+                entry.Value.MarkPresent();
+            }
+            else
+            {
+                entry.Value.Detach();
+            }
+        }
+        foreach (var item in items)
+        {
+            if (!_openings.ContainsKey(item))
+            {
+                var opening = new Opening(this, item, wasPresent: true);
+                opening.Attach();
+                _lifecycleCallbacks.Enqueue(opening.Load);
+            }
+        }
+    }
+
+    // Finishes lifecycle callbacks after workspace edits leave the source's notification.
+    private void EditSource(Action edit)
+    {
+        var previous = _sourceActivity;
+        _sourceActivity = SourceActivity.Editing;
+        try
+        {
+            edit();
+        }
+        catch
+        {
+            // An observer can throw after the source has committed the edit.
+            ReconcileSource();
+            throw;
+        }
+        finally
+        {
+            _sourceActivity = previous;
+            if (previous == SourceActivity.Idle)
+            {
+                RunLifecycleCallbacks();
+            }
+        }
+    }
+
+    // Drains lifecycle callbacks even when one model reports a failure.
+    private void RunLifecycleCallbacks()
+    {
+        ExceptionDispatchInfo? firstFailure = null;
+        while (_lifecycleCallbacks.Count > 0)
+        {
+            try
+            {
+                _lifecycleCallbacks.Dequeue()();
+            }
+            catch (Exception error)
+            {
+                firstFailure ??= ExceptionDispatchInfo.Capture(error);
+            }
+        }
+        firstFailure?.Throw();
+    }
+
+    // Lets the source notification return before a close can edit the list.
+    private async Task<bool> WaitForSourceNotificationAsync()
+    {
+        if (_sourceActivity != SourceActivity.Notifying)
+        {
+            return true;
+        }
+        var context = SynchronizationContext.Current;
+        if (context == null || context.GetType() == typeof(SynchronizationContext))
+        {
+            return false;
+        }
+        await Task.Yield();
+        return _sourceActivity != SourceActivity.Notifying;
+    }
+
+    // Source notifications are synchronous and the source can reject reentrant edits.
+    private void EnsureCanEditSource()
+    {
+        if (!IsSourceAttached)
+        {
+            throw new ObjectDisposedException(GetType().Name);
+        }
+        if (_sourceActivity == SourceActivity.Notifying)
+        {
+            throw new InvalidOperationException("Edit the workspace after the current source notification.");
+        }
+    }
+
+    // Tracks whether model callbacks can safely change the source.
+    private enum SourceActivity
+    {
+        Idle,
+        Editing,
+        Notifying
     }
 
     // The opening survives selection changes and identifies late completions after a reopen.
-    private sealed class Opening(WorkspaceCollectionView<T> workspace, T item)
+    private sealed class Opening(WorkspaceCollectionView<T> workspace, T item, bool wasPresent = false)
     {
-        private Task<bool>? _pending;
+        private TaskCompletionSource<bool>? _pending;
+        private bool _wasPresent = wasPresent;
+        private bool _notifyClosed = true;
 
         // Gets whether this opening is still registered.
         internal bool IsOpen => workspace._openings.TryGetValue(item, out var current) && ReferenceEquals(current, this);
 
-        // Attaches the ViewModel's requests for this opening.
-        internal void Subscribe()
+        // Records that the source admitted this opening.
+        internal void MarkPresent() => _wasPresent = true;
+
+        // Registers the opening and attaches the ViewModel's requests.
+        internal void Attach()
         {
+            workspace._openings.Add(item, this);
             if (item is ICloseable closeable)
             {
                 closeable.RequestClose += OnCloseRequested;
@@ -107,19 +319,25 @@ public class WorkspaceCollectionView<T> : SortedCollectionViewBase<T>, IWorkspac
             }
         }
 
+        // Loads this opening if it still belongs to the workspace.
+        internal void Load()
+        {
+            if (IsOpen && item is IViewLoaded loaded)
+            {
+                loaded.OnLoaded();
+            }
+        }
+
         // Route close requests through the same pending decision as the collection API.
         private async void OnCloseRequested(object? sender, EventArgs args) => await RequestCloseAsync();
 
         // Select the requesting instance when it appears in the visible list.
         private void OnActivateRequested(object? sender, EventArgs args)
         {
-            for (var i = 0; i < workspace.Count; i++)
+            var position = FindItem(workspace);
+            if (position >= 0)
             {
-                if (ReferenceEquals(workspace[i], item))
-                {
-                    workspace.CurrentPosition = i;
-                    return;
-                }
+                workspace.CurrentPosition = position;
             }
         }
 
@@ -129,81 +347,119 @@ public class WorkspaceCollectionView<T> : SortedCollectionViewBase<T>, IWorkspac
         {
             if (_pending != null)
             {
-                return _pending;
+                return _pending.Task;
+            }
+            if (!IsOpen)
+            {
+                return Task.FromResult(false);
             }
             // Publish the request before running a callback that can request closure again.
-            var completion = new TaskCompletionSource<Task<bool>>();
-            var pending = _pending = completion.Task.Unwrap();
-            completion.SetResult(CloseAsync());
-            return pending;
+            var pending = _pending = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            _ = CloseAsync(pending);
+            return pending.Task;
         }
 
         // Commit removal only while the approved opening is still active.
-        private async Task<bool> CloseAsync()
+        private async Task CloseAsync(TaskCompletionSource<bool> pending)
         {
+            var closed = false;
             try
             {
-                if (!IsOpen || (item is IViewClosing closing && !await CloseCoordinator.ConfirmModelClosingAsync(closing)))
+                var canConfirm = await workspace.WaitForSourceNotificationAsync() && IsOpen;
+                var approved = canConfirm && (item is not IViewClosing closing || await CloseCoordinator.ConfirmModelClosingAsync(closing));
+                if (approved && await workspace.WaitForSourceNotificationAsync() && IsOpen)
                 {
-                    return false;
+                    Remove();
+                    closed = !IsOpen;
                 }
-                if (!IsOpen)
-                {
-                    return false;
-                }
-                Remove(notifyClosed: true);
-                return true;
             }
-            finally
+            catch (OperationCanceledException)
             {
                 _pending = null;
+                pending.TrySetCanceled();
+                return;
+            }
+            catch (Exception error)
+            {
+                _pending = null;
+                pending.TrySetException(error);
+                return;
+            }
+            // Release the request before callers can retry after a veto.
+            _pending = null;
+            pending.TrySetResult(closed);
+        }
+
+        // Rolls back an unsuccessful workspace add.
+        internal void Discard()
+        {
+            _notifyClosed = false;
+            if (_wasPresent)
+            {
+                Remove();
+            }
+            else
+            {
+                Detach();
             }
         }
 
-        // Removes the item and releases its registration when it leaves the source.
-        // Whether removal completes a successful opening.
-        internal void Remove(bool notifyClosed)
+        // Removes every occurrence in this opening and leaves equal but distinct instances alone.
+        private void Remove() => workspace.EditSource(() =>
         {
-            var position = OpenPosition();
-            try
+            var source = workspace.SourceItems;
+            while (IsOpen)
             {
-                if (position >= 0)
+                var index = FindItem(workspace.Source);
+                if (index < 0)
                 {
-                    workspace.SourceItems.RemoveAt(position);
+                    break;
                 }
+                source.RemoveAt(index);
             }
-            finally
-            {
-                if (OpenPosition() < 0)
-                {
-                    workspace._openings.Remove(item);
-                    if (item is ICloseable closeable)
-                    {
-                        closeable.RequestClose -= OnCloseRequested;
-                    }
-                    if (item is IActivable activable)
-                    {
-                        activable.RequestActivate -= OnActivateRequested;
-                    }
-                    if (notifyClosed && position >= 0 && item is IViewClosed closed)
-                    {
-                        closed.OnClosed();
-                    }
-                }
-            }
-        }
+        });
 
-        // The source can contain distinct models that compare equal.
-        private int OpenPosition()
+        // Finds this exact ViewModel in source or display order.
+        private int FindItem(IReadOnlyList<T> items)
         {
-            for (var index = 0; index < workspace.SourceItems.Count; index++)
+            for (var index = 0; index < items.Count; index++)
             {
-                if (ReferenceEquals(workspace.SourceItems[index], item))
+                if (ReferenceEquals(items[index], item))
                 {
                     return index;
                 }
             }
             return -1;
         }
+
+        // Ends this opening and queues its close callback after the visible list updates.
+        internal void Detach()
+        {
+            workspace._openings.Remove(item);
+            if (item is ICloseable closeable)
+            {
+                closeable.RequestClose -= OnCloseRequested;
+            }
+            if (item is IActivable activable)
+            {
+                activable.RequestActivate -= OnActivateRequested;
+            }
+            if (_wasPresent && _notifyClosed && item is IViewClosed closed)
+            {
+                workspace._lifecycleCallbacks.Enqueue(closed.OnClosed);
+            }
+            if (!workspace.IsSourceAttached && _pending is { } pending)
+            {
+                workspace._lifecycleCallbacks.Enqueue(() => pending.TrySetResult(false));
+            }
+        }
+    }
+
+    // Membership distinguishes ViewModels that compare equal.
+    private class ItemIdentity : IEqualityComparer<T>
+    {
+        internal static ItemIdentity Instance { get; } = new();
+        public bool Equals(T? x, T? y) => ReferenceEquals(x, y);
+        public int GetHashCode(T obj) => RuntimeHelpers.GetHashCode(obj);
     }
 }

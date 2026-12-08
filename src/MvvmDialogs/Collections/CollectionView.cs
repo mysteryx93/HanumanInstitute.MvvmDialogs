@@ -8,13 +8,11 @@ namespace HanumanInstitute.MvvmDialogs.Collections;
 /// <typeparam name="T">The item type.</typeparam>
 public class CollectionView<T> : CollectionViewBase<T>, IList<T>, IList
 {
-    private readonly ObservableItems<T> _source;
-
     /// <summary>
     /// Creates an empty collection.
     /// </summary>
     public CollectionView()
-        : this([])
+        : this(Array.Empty<T>())
     {
     }
 
@@ -24,18 +22,29 @@ public class CollectionView<T> : CollectionViewBase<T>, IList<T>, IList
     /// <param name="items">The initial items to copy into the collection.</param>
     public CollectionView(IEnumerable<T> items)
     {
-        _source = new(items);
-        _source.CollectionChanged += (_, args) => ItemsChanged(args);
-        InitializeSelection(_source);
+        var source = new ObservableItems<T>(items);
+        ObserveOwnedSource(source, source);
     }
+
+    // Observes and edits the supplied list.
+    private protected CollectionView(ObservableCollection<T> source) => ObserveSource(source, source, writableSource: source);
+
+    /// <summary>
+    /// Follows a writable source and applies edits to it.
+    /// Call Dispose() when you finish using the view to unsubscribe from the source.
+    /// </summary>
+    /// <param name="source">The collection to follow on the view's thread.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="source"/> is null.</exception>
+    public static CollectionView<T> From(ObservableCollection<T> source) => new(source.CheckNotNull());
 
     /// <summary>
     /// Gets the editable source, including its collection notifications.
     /// </summary>
-    public ObservableCollection<T> Source => _source;
+    /// <exception cref="ObjectDisposedException">The view has been disposed.</exception>
+    public ObservableCollection<T> Source => SourceItems;
 
     /// <inheritdoc />
-    protected override IReadOnlyList<T> Items => Source;
+    protected override IReadOnlyList<T> Items => SourceInOrder;
 
     /// <summary>
     /// Gets or replaces an item at the given position.
@@ -54,7 +63,7 @@ public class CollectionView<T> : CollectionViewBase<T>, IList<T>, IList
     /// Appends a snapshot of the supplied items.
     /// </summary>
     /// <param name="items">The items to append.</param>
-    public void AddRange(IEnumerable<T> items) => _source.AddRange(items);
+    public void AddRange(IEnumerable<T> items) => AddSourceRange(items);
 
     /// <inheritdoc />
     public void Clear() => Source.Clear();
@@ -76,10 +85,21 @@ public class CollectionView<T> : CollectionViewBase<T>, IList<T>, IList
     bool IList.IsReadOnly => false;
     bool IList.IsFixedSize => false;
     object? IList.this[int index] { get => Source[index]; set => ((IList)Source)[index] = value; }
+    int IList.IndexOf(object? value) => IndexOfListValue(SourceInOrder, value);
     int IList.Add(object? value) => ((IList)Source).Add(value);
     void IList.Clear() => Clear();
     void IList.Insert(int index, object? value) => ((IList)Source).Insert(index, value);
-    void IList.Remove(object? value) => ((IList)Source).Remove(value);
+
+    void IList.Remove(object? value)
+    {
+        var source = Source;
+        var index = IndexOfListValue(source, value);
+        if (index >= 0)
+        {
+            source.RemoveAt(index);
+        }
+    }
+
     void IList.RemoveAt(int index) => RemoveAt(index);
 
     /// <summary>
@@ -90,7 +110,7 @@ public class CollectionView<T> : CollectionViewBase<T>, IList<T>, IList
     /// <exception cref="ArgumentOutOfRangeException">Either index is outside the list.</exception>
     public void Move(int oldIndex, int newIndex)
     {
-        if ((uint)newIndex >= (uint)Count)
+        if ((uint)newIndex >= (uint)Source.Count)
         {
             throw new ArgumentOutOfRangeException(nameof(newIndex));
         }
