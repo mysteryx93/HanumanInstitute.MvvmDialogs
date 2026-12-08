@@ -1,5 +1,19 @@
 # Change Log
 
+## 3.0-beta2
+
+What's new
+- Added IDialogManager.ShowAsync that returns when the presentation animation is done.
+- Added ShowOptions, with History (Replace, Push, Reset) and CacheView (NoCache, WeakCache, StrongCache).
+- Collection views can now follow existing observable collections.
+- Added Avalonia navigation animations.
+- Simplified customization of Avalonia navigation windows and layouts.
+
+Demos
+- Gallery shows page animations.
+- Gallery uses custom layout with a custom back button.
+- Other demos use standard navigation root.
+
 ## 3.0-beta1 - 2026-11-29
 
 This is a major release and complete rewrite that solves many edge cases

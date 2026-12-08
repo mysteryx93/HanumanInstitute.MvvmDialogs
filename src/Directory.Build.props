@@ -2,7 +2,7 @@
   <Import Project="../Directory.Build.props" />
 
   <PropertyGroup>
-    <VersionPrefix>3.0-beta1</VersionPrefix>
+    <VersionPrefix>3.0-beta2</VersionPrefix>
     <Authors>Etienne Charland</Authors>
     <Product>HanumanInstitute.MvvmDialogs</Product>
     <Copyright>Copyright © 2009-2026 MVVM Dialogs contributors</Copyright>

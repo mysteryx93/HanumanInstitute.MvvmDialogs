@@ -1,7 +1,6 @@
 <Project>
   <PropertyGroup>
-    <CurrentDotNetTargetFramework>net11.0</CurrentDotNetTargetFramework>
-    <LtsDotNetTargetFramework>net10.0</LtsDotNetTargetFramework>
+    <DefaultTargetFramework>net11.0</DefaultTargetFramework>
     <LangVersion>latest</LangVersion>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>enable</Nullable>
