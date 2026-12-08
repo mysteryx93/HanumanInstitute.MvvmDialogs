@@ -9,9 +9,6 @@ using Windows.Storage.Provider;
 
 namespace UnoGallery.ViewModels;
 
-/// <summary>
-/// Demonstrates Uno file and folder pickers.
-/// </summary>
 public partial class FileDialogsTabViewModel(IDialogService dialogs) : ReactiveObject
 {
     private const string BrowserSampleLine = "MvvmDialogs Uno Gallery sample.";
@@ -39,17 +36,11 @@ public partial class FileDialogsTabViewModel(IDialogService dialogs) : ReactiveO
     [Reactive]
     public partial bool StartInDocuments { get; set; }
 
-    /// <summary>
-    /// Gets whether this target has a desktop Documents folder.
-    /// </summary>
     public bool CanStartInDocuments => OperatingSystem.IsWindows() || OperatingSystem.IsLinux() || OperatingSystem.IsMacOS();
 
     [Reactive]
     public partial bool PassOwner { get; set; } = true;
 
-    /// <summary>
-    /// Labels the browser example with the action it performs.
-    /// </summary>
     public string SaveButtonText => OperatingSystem.IsBrowser() ? "Save sample text" : "Choose save location";
 
     private INotifyPropertyChanged? PickerOwner => PassOwner ? Owner : null;
@@ -76,7 +67,7 @@ public partial class FileDialogsTabViewModel(IDialogService dialogs) : ReactiveO
         var files = await dialogs.ShowOpenFilesDialogAsync(PickerOwner, settings);
         try
         {
-            Message = files.Count == 0 ? "Open cancelled." : $"Selected: {string.Join(", ", files.Select(file => file.Path))}";
+            Message = files.Count == 0 ? "Open cancelled." : $"Selected: {string.Join(", ", files.Select(x => x.Path))}";
         }
         finally
         {

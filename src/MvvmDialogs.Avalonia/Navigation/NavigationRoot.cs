@@ -3,10 +3,10 @@
 /// <summary>
 /// The default application main view for single-view applications. 
 /// </summary>
-public partial class NavigationRoot : UserControl
+public class NavigationRoot : UserControl
 {
     /// <summary>
     /// Initializes a new instance of the NavigationRoot control.
     /// </summary>
-    public NavigationRoot() => AvaloniaXamlLoader.Load(this);
+    public NavigationRoot() => Content = new NavigationPresenter();
 }

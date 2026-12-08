@@ -4,7 +4,7 @@
     <RootNamespace>AvaloniaGallery.Browser</RootNamespace>
   </PropertyGroup>
   <PropertyGroup>
-    <TargetFramework>$(CurrentDotNetTargetFramework)-browser</TargetFramework>
+    <TargetFramework>$(DefaultTargetFramework)-browser</TargetFramework>
     <OutputType>Exe</OutputType>
     <UseMonoRuntime>true</UseMonoRuntime>
     <WasmBuildNative>true</WasmBuildNative>

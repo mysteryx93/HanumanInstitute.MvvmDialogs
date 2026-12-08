@@ -7,9 +7,6 @@ using MvvmDialogs.Samples.Workspace.ViewModels;
 
 namespace MvvmDialogs.Samples.Workspace.Views;
 
-/// <summary>
-/// Presents the workspace panels as movable, edge-dockable views.
-/// </summary>
 public partial class PanelHost
 {
     private readonly Dictionary<PanelViewModel, PanelPlacement> _placements = new(ReferenceEqualityComparer.Instance);
@@ -67,7 +64,7 @@ public partial class PanelHost
             return;
         }
         var openPanels = model.Panels.Source.ToHashSet(ReferenceEqualityComparer.Instance);
-        foreach (var panel in _placements.Keys.Where(panel => !openPanels.Contains(panel)).ToArray())
+        foreach (var panel in _placements.Keys.Where(x => !openPanels.Contains(x)).ToArray())
         {
             if (ReferenceEquals(_dragging, _placements[panel]))
             {
@@ -131,7 +128,7 @@ public partial class PanelHost
 
     // Use only the cards in the workspace's visible panel list.
     private IEnumerable<PanelPlacement> VisiblePlacements =>
-        _model?.Panels.Where(_placements.ContainsKey).Select(panel => _placements[panel]) ?? [];
+        _model?.Panels.Where(_placements.ContainsKey).Select(x => _placements[x]) ?? [];
 
     // Lay out the panels and document area from the same workspace bounds.
     private void ArrangeCards() => ApplyLayout(_layout.Arrange(VisiblePlacements), _layout.SurfaceSize);

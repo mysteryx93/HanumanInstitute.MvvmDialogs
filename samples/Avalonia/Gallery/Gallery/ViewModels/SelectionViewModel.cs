@@ -17,9 +17,6 @@ public class SelectionViewModel : INotifyPropertyChanged
     private readonly SortedCollectionView<CountryViewModel> _countries = new(CountryData.All);
     private string _search = string.Empty;
 
-    /// <summary>
-    /// Creates an independent list, sort order, and selection for one gallery window.
-    /// </summary>
     public SelectionViewModel()
     {
         ApplySort();
@@ -43,27 +40,16 @@ public class SelectionViewModel : INotifyPropertyChanged
             }
         };
     }
-
-    /// <inheritdoc />
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    /// <summary>
-    /// Gets the visible countries and their current selection.
-    /// </summary>
     public ISortedCollectionView<CountryViewModel> Countries => _countries;
 
-    /// <summary>
-    /// Gets the available sort orders and the active sort selection.
-    /// </summary>
     public ICollectionView<string> SortOrders { get; } = new CollectionView<string>(
         new[]
         {
             NameAscending, NameDescending, IsoCode
         });
 
-    /// <summary>
-    /// Gets or sets the country name search or exact alpha-2 code.
-    /// </summary>
     public string Search
     {
         get => _search;
@@ -80,15 +66,9 @@ public class SelectionViewModel : INotifyPropertyChanged
         }
     }
 
-    /// <summary>
-    /// Gets the selected country and its position in the results.
-    /// </summary>
     public string SelectionStatus => Countries.CurrentItem is { } country ? $"{country.Label} ({Countries.CurrentPosition + 1} of {Countries.Count})" :
         Countries.Count == 0 ? "No matching countries" : "No country selected";
 
-    /// <summary>
-    /// Removes the current country from this gallery's source list.
-    /// </summary>
     public ICommand RemoveSelectedCommand { get; }
 
     /// <summary>
@@ -106,11 +86,11 @@ public class SelectionViewModel : INotifyPropertyChanged
     // Selection stays with the same country as its visible position changes.
     private void ApplySort() => Countries.Comparer = SortOrders.CurrentItem switch
     {
-        NameDescending => Comparer<CountryViewModel>.Create(static (left, right) =>
-            StringComparer.OrdinalIgnoreCase.Compare(right.Name, left.Name)),
-        IsoCode => Comparer<CountryViewModel>.Create(static (left, right) => StringComparer.Ordinal.Compare(left.Code, right.Code)),
-        _ => Comparer<CountryViewModel>.Create(static (left, right) =>
-            StringComparer.OrdinalIgnoreCase.Compare(left.Name, right.Name))
+        NameDescending => Comparer<CountryViewModel>.Create(static (x, y) =>
+            StringComparer.OrdinalIgnoreCase.Compare(y.Name, x.Name)),
+        IsoCode => Comparer<CountryViewModel>.Create(static (x, y) => StringComparer.Ordinal.Compare(x.Code, y.Code)),
+        _ => Comparer<CountryViewModel>.Create(static (x, y) =>
+            StringComparer.OrdinalIgnoreCase.Compare(x.Name, y.Name))
     };
 
     // Removing the selected country also reconciles selection.
@@ -126,7 +106,7 @@ public class SelectionViewModel : INotifyPropertyChanged
     private void RestoreCountries()
     {
         var present = new HashSet<CountryViewModel>(_countries.Source);
-        _countries.AddRange(CountryData.All.Where(country => !present.Contains(country)));
+        _countries.AddRange(CountryData.All.Where(x => !present.Contains(x)));
     }
 
     private sealed class Command(Action execute, Func<bool>? canExecute = null) : ICommand

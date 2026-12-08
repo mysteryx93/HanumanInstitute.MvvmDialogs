@@ -5,9 +5,6 @@ using UnoGallery.ViewModels;
 
 namespace UnoGallery;
 
-/// <summary>
-/// Composes the dialog service and opens the first gallery window.
-/// </summary>
 public partial class App : Application
 {
     private readonly IDialogService _dialogs;

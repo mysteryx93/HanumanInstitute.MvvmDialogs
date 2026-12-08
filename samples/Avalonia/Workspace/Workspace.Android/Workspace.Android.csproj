@@ -4,7 +4,7 @@
     <RootNamespace>AvaloniaWorkspace.Android</RootNamespace>
   </PropertyGroup>
   <PropertyGroup>
-    <TargetFramework>$(CurrentDotNetTargetFramework)-android</TargetFramework>
+    <TargetFramework>$(DefaultTargetFramework)-android</TargetFramework>
     <OutputType>Exe</OutputType>
     <SupportedOSPlatformVersion>23.0</SupportedOSPlatformVersion>
     <ApplicationId>com.hanumaninstitute.mvvmdialogs.dockpanel</ApplicationId>

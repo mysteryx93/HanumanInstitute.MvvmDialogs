@@ -6,9 +6,6 @@ using HanumanInstitute.MvvmDialogs.FileSystem;
 
 namespace MauiGallery.ViewModels;
 
-/// <summary>
-/// Demonstrates file and folder pickers on their supported hosts.
-/// </summary>
 public partial class FileDialogsTabViewModel(IDialogService dialogs) : ReactiveObject
 {
     private static readonly FileFilter s_text = new("Text files", "txt");
@@ -36,9 +33,6 @@ public partial class FileDialogsTabViewModel(IDialogService dialogs) : ReactiveO
     [Reactive]
     public partial bool StartInDocuments { get; set; }
 
-    /// <summary>
-    /// Gets whether the Windows picker can open in Documents.
-    /// </summary>
     public bool CanStartInDocuments => OperatingSystem.IsWindows();
 
     [Reactive]
@@ -71,7 +65,7 @@ public partial class FileDialogsTabViewModel(IDialogService dialogs) : ReactiveO
         var files = await dialogs.ShowOpenFilesDialogAsync(PickerOwner, settings);
         try
         {
-            Message = files.Count == 0 ? "Open cancelled." : $"Selected: {string.Join(", ", files.Select(file => file.Path))}";
+            Message = files.Count == 0 ? "Open cancelled." : $"Selected: {string.Join(", ", files.Select(x => x.Path))}";
         }
         finally
         {

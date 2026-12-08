@@ -13,7 +13,6 @@ namespace MvvmDialogs.Samples.PhotoCraft;
 internal class PhotoCraftControlClient(int port, string token)
 {
     // Authenticates and sends one request on a fresh connection.
-    // The control method to invoke.
     // The parameters accepted by the method.
     // Cancels the request when the editor exits.
     public async Task<JsonElement> CallAsync(string method, object? parameters, CancellationToken cancellationToken)

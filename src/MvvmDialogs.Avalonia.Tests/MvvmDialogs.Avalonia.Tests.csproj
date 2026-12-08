@@ -1,17 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFrameworks>$(CurrentDotNetTargetFramework);$(LtsDotNetTargetFramework)</TargetFrameworks>
+    <TargetFrameworks>net10.0;$(DefaultTargetFramework)</TargetFrameworks>
     <OutputType>Exe</OutputType>
     <Nullable>disable</Nullable>
     <IsPackable>false</IsPackable>
     <RootNamespace>HanumanInstitute.MvvmDialogs.Avalonia.Tests</RootNamespace>
     <LangVersion>default</LangVersion>
   </PropertyGroup>
-
-  <PropertyGroup Condition="'$(TargetFramework)' == '$(CurrentDotNetTargetFramework)'">
-		<Features>$(Features);runtime-async=on</Features>
-	</PropertyGroup>
-
   <ItemGroup>
     <PackageReference Include="Avalonia.Headless" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
@@ -27,7 +22,6 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
   </ItemGroup>
-
   <ItemGroup>
     <ProjectReference Include="..\MvvmDialogs.Generators\MvvmDialogs.Generators.csproj"
                       OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
@@ -36,12 +30,10 @@
     <ProjectReference Include="..\MvvmDialogs.Avalonia.Fluent\MvvmDialogs.Avalonia.Fluent.csproj" />
     <ProjectReference Include="..\MvvmDialogs.Avalonia.MessageBox\MvvmDialogs.Avalonia.MessageBox.csproj" />
   </ItemGroup>
-
   <ItemGroup>
     <EmbeddedResource Include="ViewLocator.json" LogicalName="ViewLocator.json" />
     <AdditionalFiles Include="ViewLocator.json" />
   </ItemGroup>
-
   <ItemGroup>
     <Compile Update="Views\SecondView.axaml.cs">
       <DependentUpon>SecondView.axaml</DependentUpon>

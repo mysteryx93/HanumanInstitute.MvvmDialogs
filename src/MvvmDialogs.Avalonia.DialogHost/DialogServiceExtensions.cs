@@ -1,4 +1,4 @@
-﻿using HanumanInstitute.MvvmDialogs.Avalonia.DialogHost;
+using HanumanInstitute.MvvmDialogs.Avalonia.DialogHost;
 
 // ReSharper disable once CheckNamespace
 
@@ -17,10 +17,7 @@ public static class DialogServiceExtensions
     /// <param name="settings">The settings for the content dialog, including its content.</param>
     /// <returns>The dialog button that was pressed.</returns>
     /// <exception cref="ViewNotRegisteredException">No view is registered with specified owner view model as data context.</exception>
-    public static async Task<object?> ShowDialogHostAsync(
-        this IDialogService service,
-        INotifyPropertyChanged ownerViewModel,
-        DialogHostSettings settings)
+    public static async Task<object?> ShowDialogHostAsync(this IDialogService service, INotifyPropertyChanged ownerViewModel, DialogHostSettings settings)
     {
         ownerViewModel.CheckNotNull();
         settings.CheckNotNull();

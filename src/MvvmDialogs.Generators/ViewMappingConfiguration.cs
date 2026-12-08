@@ -27,7 +27,7 @@ internal static class ViewMappingConfiguration
         SourceProductionContext context,
         IEnumerable<AdditionalText> files)
     {
-        foreach (var file in files.OrderBy(file => file.Path, StringComparer.Ordinal))
+        foreach (var file in files.OrderBy(x => x.Path, StringComparer.Ordinal))
         {
             var location = Location.Create(file.Path, default, default);
             var text = file.GetText(context.CancellationToken);

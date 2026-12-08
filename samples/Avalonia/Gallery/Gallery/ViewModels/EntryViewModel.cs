@@ -1,8 +1,5 @@
 namespace AvaloniaGallery.ViewModels;
 
-/// <summary>
-/// Collects text and reports the result of the modal interaction.
-/// </summary>
 public partial class EntryViewModel : ReactiveObject, IModalDialogViewModel, ICloseable, IViewClosing
 {
     private readonly IDialogService _dialogs;

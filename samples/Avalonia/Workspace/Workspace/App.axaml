@@ -15,5 +15,10 @@
     </Application.DataTemplates>
     <Application.Styles>
         <FluentTheme />
+        <Style Selector="Window.navigation-root">
+            <Setter Property="Title" Value="Workspace demo" />
+            <Setter Property="Width" Value="1100" />
+            <Setter Property="Height" Value="700" />
+        </Style>
     </Application.Styles>
 </Application>

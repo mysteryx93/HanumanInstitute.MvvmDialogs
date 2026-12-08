@@ -1,10 +1,11 @@
 using System.Runtime.CompilerServices;
+using Avalonia.Animation;
 using Avalonia.Interactivity;
 
 namespace HanumanInstitute.MvvmDialogs.Avalonia.Navigation;
 
 /// <inheritdoc cref="INavigationManager"/>
-public class NavigationManager : INotifyPropertyChanged, INavigationManager, INavigationSurface<UserControl>, IWeakEventSubscriber<EventArgs>
+public class NavigationManager : INotifyPropertyChanged, INavigationManager, IWeakEventSubscriber<EventArgs>
 {
     // Keep observing closure after detachment without letting the host retain an abandoned navigation root.
     private static readonly WeakEvent<TopLevel, EventArgs> s_hostClosed = WeakEvent.Register<TopLevel>(
@@ -12,7 +13,20 @@ public class NavigationManager : INotifyPropertyChanged, INavigationManager, INa
         static (top, handler) => top.Closed -= handler);
 
     private readonly NavigationStack<ViewNavigationWrapper, UserControl> _stack;
+    // Wrappers and the dialog manager act on the stack directly.
+    internal NavigationStack<ViewNavigationWrapper, UserControl> Stack => _stack;
     private readonly ViewClosingHandler? _closingHandler;
+    private readonly IPageTransition? _navigationTransition;
+
+    /// <summary>
+    /// Gets the window hosting the navigation stack when the root is a window.
+    /// </summary>
+    internal Window? RootWindow => _root as Window;
+
+    /// <summary>
+    /// Gets the registry used to dismiss overlays during back navigation.
+    /// </summary>
+    public CancellableActions CancellableActions { get; }
     private Control? _root;
     private TopLevel? _top;
     private Window? _confirmingRoot;
@@ -22,11 +36,20 @@ public class NavigationManager : INotifyPropertyChanged, INavigationManager, INa
     /// Creates a navigation manager with an optional close handler.
     /// </summary>
     /// <param name="closingHandler">The handler that confirms page close requests.</param>
-    public NavigationManager(ViewClosingHandler? closingHandler)
+    /// <param name="cancellableActions">The overlay registry, or null to use the shared registry.</param>
+    public NavigationManager(ViewClosingHandler? closingHandler, CancellableActions? cancellableActions = null)
+        : this(closingHandler, cancellableActions, null) { }
+
+    /// <summary>
+    /// Creates a navigation manager with the animation for its built-in presenter.
+    /// </summary>
+    internal NavigationManager(ViewClosingHandler? closingHandler, CancellableActions? cancellableActions, IPageTransition? navigationTransition)
     {
+        CancellableActions = cancellableActions ?? CancellableActions.Default;
         _closingHandler = closingHandler;
+        _navigationTransition = navigationTransition;
         _stack = new(this);
-        CancellableActions.RegistrationsChanged.Subscribe(CancellableActions.RegistrationSource, this);
+        Navigation.CancellableActions.RegistrationsChanged.Subscribe(CancellableActions, this);
     }
 
     /// <inheritdoc />
@@ -36,9 +59,16 @@ public class NavigationManager : INotifyPropertyChanged, INavigationManager, INa
     public void Launch(Control? customNavigationRoot = null)
     {
         var lifetime = Application.Current?.ApplicationLifetime;
+        if (customNavigationRoot != null && (ReferenceEquals(customNavigationRoot, _root) ||
+            (_root is Window currentWindow && ReferenceEquals(currentWindow.Content, customNavigationRoot))))
+        {
+            return;
+        }
         var root = lifetime switch
         {
-            IClassicDesktopStyleApplicationLifetime => customNavigationRoot as Window ?? new NavigationRootWindow(),
+            IClassicDesktopStyleApplicationLifetime when customNavigationRoot is Window suppliedWindow => suppliedWindow,
+            IClassicDesktopStyleApplicationLifetime when customNavigationRoot != null => new NavigationRootWindow { Content = customNavigationRoot },
+            IClassicDesktopStyleApplicationLifetime => new NavigationRootWindow(),
             ISingleViewApplicationLifetime => customNavigationRoot ?? new NavigationRoot(),
             _ => customNavigationRoot
         };
@@ -47,6 +77,7 @@ public class NavigationManager : INotifyPropertyChanged, INavigationManager, INa
             return;
         }
         DetachHost();
+        _stack.Transition = GetTransition(root);
         if (root == null)
         {
             return;
@@ -69,6 +100,33 @@ public class NavigationManager : INotifyPropertyChanged, INavigationManager, INa
         {
             desktop.MainWindow = (Window)root;
         }
+    }
+
+    // Resolves a supplied transition or configures the built-in page presenter.
+    private INavigationTransition? GetTransition(Control? root)
+    {
+        var content = root is Window window ? window.Content : (root as NavigationRoot)?.Content;
+        if (content is INavigationTransition contentTransition && content is not NavigationPresenter)
+        {
+            return contentTransition;
+        }
+        if (root is INavigationTransition rootTransition && root is not NavigationPresenter)
+        {
+            return rootTransition;
+        }
+        return SetPresenterTransition((content as INavigationHost)?.NavigationPresenter ?? content as NavigationPresenter ??
+                                      (root as INavigationHost)?.NavigationPresenter ?? root as NavigationPresenter);
+    }
+
+    // Supplies the manager's default when the presenter has no animation of its own.
+    private INavigationTransition? SetPresenterTransition(NavigationPresenter? presenter)
+    {
+        if (presenter == null)
+        {
+            return null;
+        }
+        presenter.PageTransition ??= _navigationTransition;
+        return presenter.PageTransition != null ? presenter : null;
     }
 
     // Keep the navigation host open until its pages have approved closure.
@@ -158,6 +216,7 @@ public class NavigationManager : INotifyPropertyChanged, INavigationManager, INa
             _root.DataContext = null;
         }
         _root = null;
+        _stack.Transition = null;
         _stack.Clear();
     }
 
@@ -205,55 +264,63 @@ public class NavigationManager : INotifyPropertyChanged, INavigationManager, INa
     /// <inheritdoc />
     public UserControl? CurrentView
     {
-        get => _currentView;
+        get;
         set
         {
             if (value?.DataContext is INotifyPropertyChanged model)
             {
-                var page = FindOpenView(model);
+                var page = _stack.FindOpenView(model);
                 if (page != null && page.Ref != value)
                 {
                     page.Ref = value;
                 }
             }
-            if (SetField(ref _currentView, value))
+            if (!EqualityComparer<UserControl?>.Default.Equals(field, value))
             {
+                field = value;
+                OnPropertyChanged(nameof(CurrentView));
                 OnPropertyChanged(nameof(CurrentViewModel));
             }
             OnPropertyChanged(nameof(CanGoBack));
         }
     }
-    private UserControl? _currentView;
 
     /// <inheritdoc />
     public INotifyPropertyChanged? CurrentViewModel => CurrentView?.DataContext as INotifyPropertyChanged;
 
-    internal ViewNavigationWrapper? FindOpenView(INotifyPropertyChanged model) => _stack.FindOpenView(model);
-    internal bool IsOpen(ViewNavigationWrapper page) => _stack.IsOpen(page);
-
     /// <inheritdoc />
     public UserControl? GetViewForViewModel(INotifyPropertyChanged viewModel) =>
-        ReferenceEquals(CurrentViewModel, viewModel) ? CurrentView : FindOpenView(viewModel)?.Realize();
+        ReferenceEquals(CurrentViewModel, viewModel) ? CurrentView : _stack.FindOpenView(viewModel)?.Realize();
+
+    // Creates an uninitialized page that confirms closure through this manager's handler.
+    internal ViewNavigationWrapper CreateWrapper() => new(this, _closingHandler);
 
     private ViewNavigationWrapper CreatePage(INotifyPropertyChanged model, ViewDefinition definition)
     {
-        var page = new ViewNavigationWrapper(this, _closingHandler);
+        var page = CreateWrapper();
         page.Initialize(model, definition);
         return page;
     }
 
     /// <inheritdoc />
     public void Show(INotifyPropertyChanged viewModel, ViewDefinition viewDef) =>
-        Present(CreatePage(viewModel, viewDef), null);
+        _stack.Show(CreatePage(viewModel, viewDef));
+
+    /// <inheritdoc />
+    public void Show(ViewNavigationWrapper page, ViewDefinition definition, ShowOptions options) => _stack.Show(page, options);
+
+    /// <inheritdoc />
+    public Task ShowAsync(
+        ViewNavigationWrapper page, ViewDefinition definition, IView? source,
+        ShowOptions options, System.Threading.CancellationToken cancellationToken) =>
+        _stack.ShowAsync(page, source, options, cancellationToken);
 
     /// <inheritdoc />
     public Task ShowDialogAsync(INotifyPropertyChanged viewModel, ViewDefinition viewDef, INotifyPropertyChanged ownerViewModel) =>
-        Present(
+        _stack.ShowDialogAsync(
             CreatePage(viewModel, viewDef),
-            FindOpenView(ownerViewModel) ??
+            _stack.FindOpenView(ownerViewModel) ??
             throw new InvalidOperationException("The dialog owner is not open."));
-
-    internal Task Present(ViewNavigationWrapper page, IView? owner) => _stack.Present(page, owner);
 
     /// <inheritdoc />
     public bool Activate(INotifyPropertyChanged viewModel) => _stack.Activate(viewModel);
@@ -261,33 +328,16 @@ public class NavigationManager : INotifyPropertyChanged, INavigationManager, INa
     /// <inheritdoc />
     public void Close(INotifyPropertyChanged viewModel)
     {
-        FindOpenView(viewModel)?.Close();
+        _stack.FindOpenView(viewModel)?.Close();
     }
-
-    internal Task<bool> RequestCloseAsync(ViewNavigationWrapper page) => _stack.RequestCloseAsync(page);
 
     /// <inheritdoc />
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    // Notifies observers of a property change.
-    // The name of the changed property.
+    /// <summary>
+    /// Notifies observers of a property change.
+    /// </summary>
+    /// <param name="propertyName">The name of the changed property.</param>
     protected virtual void OnPropertyChanged([CallerMemberName] string? propertyName = null) =>
         PropertyChanged?.Invoke(this, new(propertyName));
-
-    // Updates a bound property when its value changes.
-    // The field holding the current value.
-    // The new value.
-    // The name of the changed property.
-    // The type of the property.
-    // True if the value changed.
-    protected bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
 }

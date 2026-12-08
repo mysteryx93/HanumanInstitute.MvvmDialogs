@@ -1,4 +1,4 @@
-﻿using HanumanInstitute.MvvmDialogs.FrameworkDialogs;
+using HanumanInstitute.MvvmDialogs.FrameworkDialogs;
 
 // ReSharper disable once CheckNamespace
 namespace HanumanInstitute.MvvmDialogs;
@@ -24,13 +24,8 @@ public static class DialogServiceExtensions
     /// <returns>A value that specifies which message box button is clicked by the user. True=OK/Yes, False=No, Null=Cancel</returns>
     /// <exception cref="ViewNotRegisteredException">No view is registered with specified owner view model as data context.</exception>
     public static Task<bool?> ShowMessageBoxAsync(
-        this IDialogService service,
-        INotifyPropertyChanged? ownerViewModel,
-        string text,
-        string title = "",
-        MessageBoxButton button = MessageBoxButton.Ok,
-        MessageBoxImage icon = MessageBoxImage.None,
-        bool? defaultResult = true)
+        this IDialogService service, INotifyPropertyChanged? ownerViewModel, string text, string title = "",
+        MessageBoxButton button = MessageBoxButton.Ok, MessageBoxImage icon = MessageBoxImage.None, bool? defaultResult = true)
     {
         var settings = new MessageBoxSettings
         {
@@ -54,8 +49,7 @@ public static class DialogServiceExtensions
     /// <returns>A value that specifies which message box button is clicked by the user. True=OK/Yes, False=No, Null=Cancel</returns>
     /// <exception cref="ViewNotRegisteredException">No view is registered with specified owner view model as data context.</exception>
     public static async Task<bool?> ShowMessageBoxAsync(
-        this IDialogService service,
-        INotifyPropertyChanged? ownerViewModel,
+        this IDialogService service, INotifyPropertyChanged? ownerViewModel,
         MessageBoxSettings? settings = null)
     {
         return (bool?)await service.DialogManager.ShowFrameworkDialogAsync(
@@ -72,14 +66,13 @@ public static class DialogServiceExtensions
     /// <returns>The file selected by the user, or null if the user cancelled.</returns>
     /// <exception cref="ViewNotRegisteredException">No view is registered with specified owner view model as data context.</exception>
     public static async Task<IDialogStorageFile?> ShowOpenFileDialogAsync(
-        this IDialogService service,
-        INotifyPropertyChanged? ownerViewModel,
+        this IDialogService service, INotifyPropertyChanged? ownerViewModel,
         OpenFileDialogSettings? settings = null)
     {
         settings ??= new();
         settings.AllowMultiple ??= false;
         var result = await service.ShowOpenFilesDialogAsync(ownerViewModel, settings).ConfigureAwait(true);
-        return PickerResults.TakeFirstAndDisposeRest(result);
+        return result.TakeFirstAndDisposeRest();
     }
 
     /// <summary>
@@ -91,8 +84,7 @@ public static class DialogServiceExtensions
     /// <returns>The list of files selected by the user, or an empty list if no files were selected.</returns>
     /// <exception cref="ViewNotRegisteredException">No view is registered with specified owner view model as data context.</exception>
     public static async Task<IReadOnlyList<IDialogStorageFile>> ShowOpenFilesDialogAsync(
-        this IDialogService service,
-        INotifyPropertyChanged? ownerViewModel,
+        this IDialogService service, INotifyPropertyChanged? ownerViewModel,
         OpenFileDialogSettings? settings = null)
     {
         settings ??= new();
@@ -112,8 +104,7 @@ public static class DialogServiceExtensions
     /// <returns>The path to the file selected by the user, or null if the user cancelled.</returns>
     /// <exception cref="ViewNotRegisteredException">No view is registered with specified owner view model as data context.</exception>
     public static async Task<IDialogStorageFile?> ShowSaveFileDialogAsync(
-        this IDialogService service,
-        INotifyPropertyChanged? ownerViewModel,
+        this IDialogService service, INotifyPropertyChanged? ownerViewModel,
         SaveFileDialogSettings? settings = null)
     {
         settings ??= new();
@@ -132,8 +123,7 @@ public static class DialogServiceExtensions
     /// <returns>The list of folders selected by the user, or an empty list if no folders were selected.</returns>
     /// <exception cref="ViewNotRegisteredException">No view is registered with specified owner view model as data context.</exception>
     public static async Task<IReadOnlyList<IDialogStorageFolder>> ShowOpenFoldersDialogAsync(
-        this IDialogService service,
-        INotifyPropertyChanged? ownerViewModel,
+        this IDialogService service, INotifyPropertyChanged? ownerViewModel,
         OpenFolderDialogSettings? settings = null)
     {
         return (IReadOnlyList<IDialogStorageFolder>?)await service.DialogManager.ShowFrameworkDialogAsync(
@@ -150,13 +140,12 @@ public static class DialogServiceExtensions
     /// <returns>The path of the folder selected by the user, or null if the user cancelled.</returns>
     /// <exception cref="ViewNotRegisteredException">No view is registered with specified owner view model as data context.</exception>
     public static async Task<IDialogStorageFolder?> ShowOpenFolderDialogAsync(
-        this IDialogService service,
-        INotifyPropertyChanged? ownerViewModel,
+        this IDialogService service, INotifyPropertyChanged? ownerViewModel,
         OpenFolderDialogSettings? settings = null)
     {
         settings ??= new();
         settings.AllowMultiple ??= false;
         var result = await service.ShowOpenFoldersDialogAsync(ownerViewModel, settings).ConfigureAwait(true);
-        return PickerResults.TakeFirstAndDisposeRest(result);
+        return result.TakeFirstAndDisposeRest();
     }
 }

@@ -2,9 +2,6 @@ using MvvmDialogs.Samples.PhotoCraft;
 
 namespace WpfPhotoCraft;
 
-/// <summary>
-/// Registers the launcher window and the external PhotoCraft view.
-/// </summary>
 public partial class App : Application
 {
         protected override void OnStartup(StartupEventArgs e)

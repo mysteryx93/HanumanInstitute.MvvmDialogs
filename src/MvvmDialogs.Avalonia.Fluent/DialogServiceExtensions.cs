@@ -1,4 +1,4 @@
-﻿using HanumanInstitute.MvvmDialogs.Avalonia.Fluent;
+using HanumanInstitute.MvvmDialogs.Avalonia.Fluent;
 
 // ReSharper disable once CheckNamespace
 
@@ -18,8 +18,7 @@ public static class DialogServiceExtensions
     /// <returns>The dialog button that was pressed.</returns>
     /// <exception cref="ViewNotRegisteredException">No view is registered with specified owner view model as data context.</exception>
     public static async Task<FAContentDialogResult> ShowContentDialogAsync(
-        this IDialogService service,
-        INotifyPropertyChanged ownerViewModel,
+        this IDialogService service, INotifyPropertyChanged ownerViewModel,
         ContentDialogSettings? settings = null)
     {
         ownerViewModel.CheckNotNull();
@@ -38,8 +37,7 @@ public static class DialogServiceExtensions
     /// <returns>The standard dialog result, or <see cref="FATaskDialogStandardResult.None"/> if no standard result was returned.</returns>
     /// <exception cref="ViewNotRegisteredException">No view is registered with specified owner view model as data context.</exception>
     public static async Task<FATaskDialogStandardResult> ShowTaskDialogAsync(
-        this IDialogService service,
-        INotifyPropertyChanged ownerViewModel,
+        this IDialogService service, INotifyPropertyChanged ownerViewModel,
         TaskDialogSettings? settings = null)
     {
         ownerViewModel.CheckNotNull();

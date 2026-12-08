@@ -6,9 +6,7 @@
 public interface IModalDialogViewModel : INotifyPropertyChanged
 {
     /// <summary>
-    /// Gets the dialog result value, which is the value that is returned from the
-    /// <see cref="DialogServiceBase.ShowDialogAsync"/> and <see cref="DialogServiceBase.ShowDialogAsync{T}"/>
-    /// methods.
+    /// Gets the dialog result value, which is the value returned by IDialogService.ShowDialogAsync.
     /// </summary>
     bool? DialogResult { get; }
 }

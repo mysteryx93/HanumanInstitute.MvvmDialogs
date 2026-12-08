@@ -2,9 +2,6 @@ using Microsoft.Maui.Controls.Hosting;
 
 namespace MauiPhotoCraft;
 
-/// <summary>
-/// Builds the MAUI launcher host.
-/// </summary>
 public static class MauiProgram
 {
     /// <summary>

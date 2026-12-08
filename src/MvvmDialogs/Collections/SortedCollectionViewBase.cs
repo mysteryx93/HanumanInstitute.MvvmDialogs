@@ -27,7 +27,10 @@ public abstract class SortedCollectionViewBase<T> : CollectionViewBase<T>, ISort
     /// <summary>
     /// Follows source notifications and uses the supplied list for edits.
     /// </summary>
-    private protected SortedCollectionViewBase(IReadOnlyList<T> source, INotifyCollectionChanged notifications, ObservableCollection<T>? writableSource = null)
+    /// <param name="source">The source items in their original order.</param>
+    /// <param name="notifications">The source's collection change notifications.</param>
+    /// <param name="writableSource">The same source for edits, or null for a read-only source.</param>
+    protected SortedCollectionViewBase(IReadOnlyList<T> source, INotifyCollectionChanged notifications, ObservableCollection<T>? writableSource = null)
         => ObserveSource(source, notifications, writableSource);
 
     /// <inheritdoc />
@@ -85,7 +88,10 @@ public abstract class SortedCollectionViewBase<T> : CollectionViewBase<T>, ISort
     /// </summary>
     /// <param name="oldIndex">The original source index.</param>
     /// <param name="newIndex">The destination source index.</param>
-    private protected void MoveSource(int oldIndex, int newIndex)
+    /// <exception cref="ArgumentOutOfRangeException">Either index is outside the source.</exception>
+    /// <exception cref="NotSupportedException">The source is read-only.</exception>
+    /// <exception cref="ObjectDisposedException">The view has been disposed.</exception>
+    protected void MoveSource(int oldIndex, int newIndex)
     {
         var items = SourceItems;
         if ((uint)oldIndex >= (uint)items.Count)

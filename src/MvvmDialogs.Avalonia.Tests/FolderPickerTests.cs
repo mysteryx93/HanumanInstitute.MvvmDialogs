@@ -7,9 +7,6 @@ namespace HanumanInstitute.MvvmDialogs.Avalonia.Tests;
 /// </summary>
 public class FolderPickerTests
 {
-    /// <summary>
-    /// Checks the picker mode forwarded by each folder API.
-    /// </summary>
     [Theory]
     [InlineData(false, null, false)]
     [InlineData(true, null, null)]
@@ -54,7 +51,7 @@ public class FolderPickerTests
         using var selected = await dialogs.ShowOpenFolderDialogAsync(null);
 
         Assert.Same(first.Object, selected);
-        first.Verify(folder => folder.Dispose(), Times.Never);
-        extra.Verify(folder => folder.Dispose(), Times.Once);
+        first.Verify(x => x.Dispose(), Times.Never);
+        extra.Verify(x => x.Dispose(), Times.Once);
     }
 }

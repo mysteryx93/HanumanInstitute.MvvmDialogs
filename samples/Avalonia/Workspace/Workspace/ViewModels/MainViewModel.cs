@@ -12,32 +12,16 @@ public class MainViewModel(IDialogService dialogs) : ReactiveObject, IViewClosin
     private int _nextPanel;
     private int _nextDocument;
 
-    // Gets the services used to present dialogs owned by this workspace.
     protected IDialogService Dialogs { get; } = dialogs;
 
-    /// <summary>
-    /// Gets the open documents and the selected tab.
-    /// </summary>
     public IWorkspaceCollectionView<DocumentViewModel> Documents { get; } = new WorkspaceCollectionView<DocumentViewModel>();
 
-    /// <summary>
-    /// Gets the panels hosted by a collection-backed view.
-    /// </summary>
     public IWorkspaceCollectionView<PanelViewModel> Panels { get; } = new WorkspaceCollectionView<PanelViewModel>();
 
-    /// <summary>
-    /// Opens a document in the workspace.
-    /// </summary>
     public ReactiveCommand<RxVoid, RxVoid> OpenDocumentCommand => field ??= ReactiveCommand.Create(OpenDocument);
 
-    /// <summary>
-    /// Opens the clock panel.
-    /// </summary>
     public ReactiveCommand<RxVoid, RxVoid> OpenPanelACommand => field ??= ReactiveCommand.Create(OpenPanelA);
 
-    /// <summary>
-    /// Opens the confirmation panel.
-    /// </summary>
     public ReactiveCommand<RxVoid, RxVoid> OpenPanelBCommand => field ??= ReactiveCommand.Create(OpenPanelB);
 
     private void OpenPanelA()
@@ -70,11 +54,7 @@ public class MainViewModel(IDialogService dialogs) : ReactiveObject, IViewClosin
         Documents.Add(document);
         Documents.CurrentItem = document;
     }
-
-    /// <inheritdoc />
     public void OnClosing(CancelEventArgs e) => e.Cancel = Documents.Source.Count > 0 || Panels.Source.Count > 0;
-
-    /// <inheritdoc />
     public async Task OnClosingAsync(CancelEventArgs e) =>
         e.Cancel = !await Panels.RequestCloseAllAsync() || !await Documents.RequestCloseAllAsync();
 }

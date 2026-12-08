@@ -3,14 +3,8 @@ using AvaloniaQuickstart.Views;
 
 namespace AvaloniaQuickstart;
 
-/// <summary>
-/// Registers the dialog service and view models.
-/// </summary>
 public static class Composition
 {
-    /// <summary>
-    /// Builds the service provider for the Quickstart.
-    /// </summary>
     public static ServiceProvider Configure()
     {
         return new ServiceCollection()

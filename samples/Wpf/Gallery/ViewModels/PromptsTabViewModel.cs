@@ -3,9 +3,6 @@ using HanumanInstitute.MvvmDialogs.Collections;
 
 namespace WpfGallery.ViewModels;
 
-/// <summary>
-/// Shows native message boxes and the framework dialog queue.
-/// </summary>
 public partial class PromptsTabViewModel(IDialogService dialogs) : ReactiveObject
 {
     internal INotifyPropertyChanged Owner { get; set; } = null!;

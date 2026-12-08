@@ -5,7 +5,9 @@ namespace HanumanInstitute.MvvmDialogs;
 /// </summary>
 public abstract class StrongViewLocatorBase : IViewLocator
 {
-    // The list of registered ViewModel-View combinations.
+    /// <summary>
+    /// The list of registered ViewModel-View combinations.
+    /// </summary>
     protected readonly Dictionary<Type, ViewDefinition> Registrations = new();
 
     /// <summary>
@@ -24,15 +26,16 @@ public abstract class StrongViewLocatorBase : IViewLocator
     /// <typeparam name="TViewModel">The view model type to register.</typeparam>
     /// <typeparam name="TView">The view type to create.</typeparam>
     /// <param name="factory">Creates a new custom view for each use.</param>
-    /// <exception cref="ArgumentNullException">The factory is null.</exception>
     public void RegisterCustom<TViewModel, TView>(Func<TView> factory)
         where TViewModel : INotifyPropertyChanged
         where TView : class, IView =>
         Register<TViewModel>(new(typeof(TView), factory ?? throw new ArgumentNullException(nameof(factory))));
 
-    // Registers the default view for a view model type.
-    // The view definition including its type and how to create one.
-    // The type of view model to register.
+    /// <summary>
+    /// Registers the default view for a view model type.
+    /// </summary>
+    /// <param name="viewDef">The view definition, including its type and how to create one.</param>
+    /// <typeparam name="TViewModel">The type of view model to register.</typeparam>
     protected void Register<TViewModel>(ViewDefinition viewDef)
         where TViewModel : INotifyPropertyChanged
     {
@@ -51,10 +54,12 @@ public abstract class StrongViewLocatorBase : IViewLocator
         throw new TypeLoadException(message + Environment.NewLine + ErrorInfo);
     }
 
-    // Finds the registered view for the exact view model type.
-    // The exact view model type to look up.
-    // The matching definition if one is registered.
-    // True if the locator found a registration.
+    /// <summary>
+    /// Finds the registered view for the exact view model type.
+    /// </summary>
+    /// <param name="viewModelType">The exact view model type to look up.</param>
+    /// <param name="view">The matching definition if one is registered.</param>
+    /// <returns>True if the locator found a registration.</returns>
     protected virtual bool TryLocate(Type viewModelType, out ViewDefinition view) =>
         Registrations.TryGetValue(viewModelType, out view);
 

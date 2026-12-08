@@ -93,11 +93,7 @@ internal static class ConsumerCompilation
     }
 
     // Runs the generator and compiles the consumer with the registered factories.
-    internal static AppCompilationResult BuildApp(
-        string source,
-        string? mappings = null,
-        bool warningsAsErrors = true,
-        params MetadataReference[] libraries)
+    internal static AppCompilationResult BuildApp(string source, string? mappings = null, bool warningsAsErrors = true, params MetadataReference[] libraries)
     {
         var app = Create("Consumer", source, libraries.Prepend(Platforms))
             .WithOptions(
@@ -108,7 +104,7 @@ internal static class ConsumerCompilation
         var driver = CSharpGeneratorDriver.Create([new ViewLocatorGenerator().AsSourceGenerator()], files);
         driver = (CSharpGeneratorDriver)driver.RunGeneratorsAndUpdateCompilation(app, out var generated, out _);
         var compilation = generated.Emit(Stream.Null);
-        var errors = compilation.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ToArray();
+        var errors = compilation.Diagnostics.Where(x => x.Severity == DiagnosticSeverity.Error).ToArray();
         return new(driver.GetRunResult(), errors);
     }
 

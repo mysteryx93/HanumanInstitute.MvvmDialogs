@@ -5,11 +5,11 @@ namespace HanumanInstitute.MvvmDialogs.Avalonia.Navigation;
 /// <summary>
 /// Class wrapping an instance of Avalonia <see cref="UserControl"/> within <see cref="IView"/>.
 /// </summary>
-/// <seealso cref="IView" />
-public class ViewNavigationWrapper : NavigationPage<UserControl>
+public class ViewNavigationWrapper : NavigationPage<UserControl>, INavigationPresentation
 {
     private readonly INavigationManager _navigation;
     internal ViewClosingHandler? ClosingHandler { get; }
+    internal CancellableActions CancellableActions => (_navigation as NavigationManager)?.CancellableActions ?? CancellableActions.Default;
 
     /// <summary>
     /// Initializes a new instance of the ViewNavigationWrapper class. 
@@ -22,15 +22,16 @@ public class ViewNavigationWrapper : NavigationPage<UserControl>
         ClosingHandler = closingHandler;
     }
 
-        protected override void Bind(UserControl view, INotifyPropertyChanged model) => view.DataContext = model;
+    /// <inheritdoc />
+    protected override void Bind(UserControl view, INotifyPropertyChanged model) => view.DataContext = model;
 
     internal Control? GetOverlayOwner() => IsConfirming ? _navigation.CurrentView : Ref;
 
     /// <inheritdoc />
     public override object RefObj => Ref ??
-                                     (_navigation is NavigationManager manager && manager.IsOpen(this) ? Realize() : null)!;
+                                     (_navigation is NavigationManager manager && manager.Stack.IsOpen(this) ? Realize() : null)!;
 
-    internal override bool HasSeparateCloseHandler(NavigationPage<UserControl> page) =>
+    public override bool HasSeparateCloseHandler(NavigationPage<UserControl> page) =>
         ClosingHandler != null && !Equals(ClosingHandler, ((ViewNavigationWrapper)page).ClosingHandler);
 
     /// <inheritdoc />
@@ -38,13 +39,39 @@ public class ViewNavigationWrapper : NavigationPage<UserControl>
     {
         if (_navigation is NavigationManager manager)
         {
-            await manager.Present(this, owner).ConfigureAwait(true);
+            await manager.Stack.ShowDialogAsync(this, owner).ConfigureAwait(true);
             return;
         }
         var task = _navigation.ShowDialogAsync(ViewModel, ViewDef, owner.ViewModel!);
-        Ref = _navigation.CurrentView!;
-        NotifyLoaded();
+        CompleteCustomPresentation();
         await task.ConfigureAwait(true);
+    }
+
+    /// <inheritdoc />
+    void INavigationPresentation.Show(ShowOptions options)
+    {
+        _navigation.Show(this, ViewDef, options);
+        if (_navigation is not NavigationManager)
+        {
+            CompleteCustomPresentation();
+        }
+    }
+
+    /// <inheritdoc />
+    async Task INavigationPresentation.ShowAsync(IView? source, ShowOptions options, System.Threading.CancellationToken token)
+    {
+        await _navigation.ShowAsync(this, ViewDef, source, options, token).ConfigureAwait(true);
+        if (_navigation is not NavigationManager)
+        {
+            CompleteCustomPresentation();
+        }
+    }
+
+    // Associates a legacy custom manager's current view with this opening.
+    private void CompleteCustomPresentation()
+    {
+        Ref = _navigation.CurrentView;
+        NotifyLoaded();
     }
 
     /// <inheritdoc />
@@ -52,12 +79,11 @@ public class ViewNavigationWrapper : NavigationPage<UserControl>
     {
         if (_navigation is NavigationManager manager)
         {
-            manager.Present(this, null);
+            manager.Stack.Show(this);
             return;
         }
         _navigation.Show(ViewModel, ViewDef);
-        Ref = _navigation.CurrentView!;
-        NotifyLoaded();
+        CompleteCustomPresentation();
     }
 
     /// <inheritdoc />
@@ -67,17 +93,17 @@ public class ViewNavigationWrapper : NavigationPage<UserControl>
         {
             if (_navigation.Activate(ViewModel) && _navigation is not NavigationManager)
             {
-                Ref = _navigation.CurrentView!;
-                NotifyLoaded();
+                CompleteCustomPresentation();
             }
         }
     }
 
-        protected override async Task CloseAsync()
+    /// <inheritdoc />
+    protected override async Task CloseAsync()
     {
         if (_navigation is NavigationManager manager)
         {
-            await manager.RequestCloseAsync(this).ConfigureAwait(true);
+            await manager.Stack.RequestCloseAsync(this).ConfigureAwait(true);
         }
         else if (await ConfirmAsync().ConfigureAwait(true))
         {
@@ -86,7 +112,8 @@ public class ViewNavigationWrapper : NavigationPage<UserControl>
         }
     }
 
-        protected override Task<bool> ConfirmCloseAsync() =>
+    /// <inheritdoc />
+    protected override Task<bool> ConfirmCloseAsync() =>
         ClosingConfirmed || ClosingHandler == null ? Task.FromResult(true) : ClosingHandler(this);
 
     /// <inheritdoc />

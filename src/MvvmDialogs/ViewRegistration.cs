@@ -11,12 +11,8 @@ internal class ViewRegistration : IDisposable
     // Attaches model requests and the selected view lifecycle handlers.
     // Releases any subscriptions already attached if registration fails.
     internal static ViewRegistration Attach(
-        INotifyPropertyChanged? viewModel,
-        IView dialog,
-        Action<Action> dispatch,
-        bool forwardLoadedAndClosed,
-        EventHandler<CancelEventArgs>? closingHandler,
-        Action? unregister)
+        INotifyPropertyChanged? viewModel, IView dialog, Action<Action> dispatch,
+        bool forwardLoadedAndClosed, EventHandler<CancelEventArgs>? closingHandler, Action? unregister)
     {
         var registration = new ViewRegistration
         {
@@ -56,18 +52,17 @@ internal class ViewRegistration : IDisposable
                 registration.Add(() => dialog.Loaded -= LoadedHandler);
                 dialog.Loaded += LoadedHandler;
             }
+            // A closed view releases its model subscriptions, including a page that closed itself while opening.
             var closed = forwardLoadedAndClosed ? viewModel as IViewClosed : null;
-            if (registration._detach != null || closed != null)
-            {
-                void ClosedHandler(object? sender, EventArgs e)
-                {
-                    registration.Dispose();
-                    closed?.OnClosed();
-                }
 
-                registration.Add(() => dialog.Closed -= ClosedHandler);
-                dialog.Closed += ClosedHandler;
+            void ClosedHandler(object? sender, EventArgs e)
+            {
+                registration.Dispose();
+                closed?.OnClosed();
             }
+
+            registration.Add(() => dialog.Closed -= ClosedHandler);
+            dialog.Closed += ClosedHandler;
             return registration;
         }
         catch (Exception error)

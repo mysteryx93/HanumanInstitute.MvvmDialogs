@@ -7,7 +7,6 @@ namespace MvvmDialogs.Samples.PhotoCraft;
 
 // Routes operations to the canvas carrying this tab's session marker.
 // The editor shared by the workspace's PhotoCraft tabs.
-// The initial title shown in PhotoCraft.
 internal class PhotoCraftDocument(PhotoCraftSession session, string title)
 {
     private readonly string _marker = $"MvvmDialogs canvas {Guid.NewGuid():N}";
@@ -90,10 +89,9 @@ internal class PhotoCraftDocument(PhotoCraftSession session, string title)
     });
 
     // Asks PhotoCraft to bring the canvas forward.
-    public Task FocusAsync() => EditAsync(editor => editor.CallAsync("ui.focus"));
+    public Task FocusAsync() => EditAsync(x => x.CallAsync("ui.focus"));
 
     // Exports a copy of this canvas to the file authorized by the save picker.
-    // The destination chosen by the user.
     public Task ExportPngAsync(IDialogStorageFile destination) => EditAsync(async editor =>
     {
         var name = $"{Guid.NewGuid():N}.png";
@@ -133,7 +131,7 @@ internal class PhotoCraftDocument(PhotoCraftSession session, string title)
         while (Session.IsRunning)
         {
             var state = await Session.CallAsync("ui.inspect");
-            if (state.GetProperty("dialogs").EnumerateArray().Any(dialog => dialog.GetProperty("id").GetString() == "discard"))
+            if (state.GetProperty("dialogs").EnumerateArray().Any(x => x.GetProperty("id").GetString() == "discard"))
             {
                 await Task.Delay(250);
                 continue;
@@ -216,7 +214,6 @@ internal class PhotoCraftDocument(PhotoCraftSession session, string title)
     }
 
     // Rejects a prepared operation if another canvas became active.
-    // The active canvas does not carry this tab's marker.
     internal async Task VerifyActiveAsync()
     {
         var active = await Session.ExecuteAsync("document.inspect");

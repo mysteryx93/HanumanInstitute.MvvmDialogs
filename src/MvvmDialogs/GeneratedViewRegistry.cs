@@ -2,15 +2,21 @@ using System.Runtime.CompilerServices;
 
 namespace HanumanInstitute.MvvmDialogs;
 
-// Stores generated view definitions by exact view model type.
-internal class GeneratedViewRegistry
+/// <summary>
+/// Stores view definitions by exact ViewModel type for generated or custom locators.
+/// </summary>
+public class GeneratedViewRegistry
 {
     private readonly ConditionalWeakTable<Type, Registration> _views = new();
 
-    // Adds a generated view registration.
-    // The exact model type that keys the registration.
-    // The generated view type and its factory.
-    internal void Register(Type viewModel, ViewDefinition definition)
+    /// <summary>
+    /// Registers a view for a model type. The first factory for a given view type is retained.
+    /// Registering a different view type for the same model records a conflict for lookup.
+    /// </summary>
+    /// <param name="viewModel">The exact model type to register.</param>
+    /// <param name="definition">The view type and its factory.</param>
+    /// <exception cref="ArgumentNullException">The model type is null.</exception>
+    public void Register(Type viewModel, ViewDefinition definition)
     {
         var registration = _views.GetValue(viewModel, _ => new(definition));
         if (registration.Definition.ViewType != definition.ViewType)
@@ -19,11 +25,14 @@ internal class GeneratedViewRegistry
         }
     }
 
-    // Looks up a generated view definition without creating the view.
-    // The exact model type to look up.
-    // The generated definition, or null if the model has no registration.
-    // Multiple assemblies registered different views for the model.
-    internal ViewDefinition? Locate(Type viewModel)
+    /// <summary>
+    /// Looks up the view definition for an exact model type.
+    /// </summary>
+    /// <param name="viewModel">The exact model type to look up.</param>
+    /// <returns>The view definition, or null if the model has no registration.</returns>
+    /// <exception cref="ArgumentNullException">The model type is null.</exception>
+    /// <exception cref="InvalidOperationException">Different view types were registered for the model.</exception>
+    public ViewDefinition? Locate(Type viewModel)
     {
         if (!_views.TryGetValue(viewModel, out var registration))
         {
@@ -37,12 +46,14 @@ internal class GeneratedViewRegistry
         return registration.Definition;
     }
 
-    // Creates the error for an unregistered model.
-    // The model type that could not be resolved.
-    // The conventional view name for the model.
-    // An optional display-mode phrase to append to the expected view name.
-    // The missing-mapping exception.
-    internal static TypeLoadException MissingMapping(Type viewModel, string expectedView, string mode = "") =>
+    /// <summary>
+    /// Creates the error for a model without a generated view mapping.
+    /// </summary>
+    /// <param name="viewModel">The model type without a mapping.</param>
+    /// <param name="expectedView">The conventional view name.</param>
+    /// <param name="mode">An optional display-mode phrase.</param>
+    /// <returns>The missing-mapping exception.</returns>
+    public static TypeLoadException MissingMapping(Type viewModel, string expectedView, string mode = "") =>
         new(
             $"No generated mapping for view model {viewModel.FullName} to expected dialog view {expectedView}{mode}. " +
             $"Build convention pairs with HanumanInstitute.MvvmDialogs.Generators, configure {ViewLocatorConfiguration.FileName} for namespace and assembly mappings, " +

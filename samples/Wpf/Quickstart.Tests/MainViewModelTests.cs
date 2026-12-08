@@ -7,9 +7,6 @@ namespace WpfQuickstart.Tests;
 /// </summary>
 public class MainViewModelTests
 {
-    /// <summary>
-    /// Shows how to test the caller without opening a window.
-    /// </summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

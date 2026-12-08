@@ -3,6 +3,22 @@ namespace HanumanInstitute.MvvmDialogs.Avalonia.Tests;
 public class DialogManagerLifetimeTests
 {
     [Fact]
+    public async Task ShowAsync_WithOwner_ShowsViewWithResolvedOwner()
+    {
+        var manager = CreateManager();
+        var owner = new FakeView();
+        var window = new FakeView();
+        manager.OwnerView = owner;
+        manager.CreatedDialog = window;
+        var destination = new FirstViewModel();
+
+        await manager.ShowAsync(new FirstViewModel(), destination, new ShowOptions(), TestContext.Current.CancellationToken);
+
+        Assert.Same(destination, window.ViewModel);
+        Assert.Same(owner, manager.RegisteredOwner);
+    }
+
+    [Fact]
     public void Show_WithOwner_RegistersViewWithResolvedOwner()
     {
         var manager = CreateManager();
@@ -244,8 +260,8 @@ public class DialogManagerLifetimeTests
         var showError = new InvalidOperationException("Show failed.");
         var detachError = new InvalidOperationException("Detach failed.");
         var dialog = new Mock<IView>();
-        dialog.Setup(view => view.Show(null)).Throws(showError);
-        dialog.SetupRemove(view => view.Closed -= It.IsAny<EventHandler>()).Throws(detachError);
+        dialog.Setup(x => x.Show(null)).Throws(showError);
+        dialog.SetupRemove(x => x.Closed -= It.IsAny<EventHandler>()).Throws(detachError);
         var manager = CreateManager();
         manager.CreatedDialog = dialog.Object;
 

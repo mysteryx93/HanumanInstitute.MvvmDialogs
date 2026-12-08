@@ -16,8 +16,10 @@ public abstract class DialogFactoryBase : IDialogFactory
     /// <inheritdoc />
     public IDialogFactory ChainTop { get; private set; }
 
-    // Initializes a new instance of a FrameworkDialog.
-    // If the dialog is not handled by this class, calls this other handler next.
+    /// <summary>
+    /// Initializes a new instance of a FrameworkDialog.
+    /// </summary>
+    /// <param name="chain">If the dialog is not handled by this class, calls this other handler next.</param>
     protected DialogFactoryBase(IDialogFactory? chain)
     {
         Chain = chain;
@@ -40,7 +42,11 @@ public abstract class DialogFactoryBase : IDialogFactory
             : throw new NotSupportedException($"There is no registered dialog in IDialogFactory for settings of type {typeof(TSettings).Name}.");
     }
 
-    // Shows a dialog and registers its view model for the lifetime of the show operation.
+    /// <summary>
+    /// Shows a dialog and registers its view model for the lifetime of the show operation.
+    /// </summary>
+    /// <param name="owner">The owner of the dialog.</param>
+    /// <param name="view">The dialog view to show.</param>
     protected async Task ShowRegisteredDialogAsync(IView? owner, IView view)
     {
         owner.CheckNotNull();

@@ -1,8 +1,5 @@
 namespace AvaloniaGallery.ViewModels;
 
-/// <summary>
-/// Supplies the bound text and close-veto option for the DialogHost overlay.
-/// </summary>
 public partial class OverlayViewModel : ReactiveObject, IViewClosing
 {
     [Reactive]

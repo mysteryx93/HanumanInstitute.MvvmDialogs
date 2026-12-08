@@ -1,8 +1,5 @@
 namespace AvaloniaGallery.ViewModels;
 
-/// <summary>
-/// Supplies text input and lets the user veto closing a Fluent dialog.
-/// </summary>
 public partial class PromptViewModel : ReactiveObject, IViewClosing
 {
     [Reactive]

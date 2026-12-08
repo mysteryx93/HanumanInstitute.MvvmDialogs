@@ -74,11 +74,8 @@ internal class ViewMappingResolver(SourceProductionContext context, Compilation 
     // The CLR name of another supported framework view type, if any.
     // The resolved view symbol for each mapped model.
     internal Dictionary<INamedTypeSymbol, INamedTypeSymbol> Resolve(
-        IEnumerable<ViewMappingCandidate> candidates,
-        string frameworkViewName,
-        string mode,
-        bool? navigation = null,
-        string? additionalFrameworkViewName = null)
+        IEnumerable<ViewMappingCandidate> candidates, string frameworkViewName,
+        string mode, bool? navigation = null, string? additionalFrameworkViewName = null)
     {
         var frameworkView = compilation.GetTypeByMetadataName(frameworkViewName);
         var additionalView = additionalFrameworkViewName is null ? null : compilation.GetTypeByMetadataName(additionalFrameworkViewName);
@@ -101,7 +98,7 @@ internal class ViewMappingResolver(SourceProductionContext context, Compilation 
                 continue;
             }
 
-            var constructor = view.InstanceConstructors.FirstOrDefault(ctor => ctor.Parameters.Length == 0);
+            var constructor = view.InstanceConstructors.FirstOrDefault(x => x.Parameters.Length == 0);
             if (constructor is not null && HasRestriction(constructor))
             {
                 continue;
@@ -146,11 +143,7 @@ internal class ViewMappingResolver(SourceProductionContext context, Compilation 
     }
 
     // Finds a view type supported by this platform and display mode.
-    private INamedTypeSymbol? FindView(
-        ViewMappingCandidate candidate,
-        string name,
-        INamedTypeSymbol? frameworkView,
-        INamedTypeSymbol? additionalView) =>
+    private INamedTypeSymbol? FindView(ViewMappingCandidate candidate, string name, INamedTypeSymbol? frameworkView, INamedTypeSymbol? additionalView) =>
         candidate.ViewAssembly.GetTypeByMetadataName(name) is { } view &&
         !SymbolEqualityComparer.Default.Equals(candidate.Model, view) &&
         IsView(view, frameworkView, additionalView) && !IsRestrictedType(view)
@@ -166,10 +159,10 @@ internal class ViewMappingResolver(SourceProductionContext context, Compilation 
         }
 
         var matches = compilation.References
-            .Where(reference => reference.Properties.Aliases.IsDefaultOrEmpty || reference.Properties.Aliases.Contains("global"))
+            .Where(x => x.Properties.Aliases.IsDefaultOrEmpty || x.Properties.Aliases.Contains("global"))
             .Select(compilation.GetAssemblyOrModuleSymbol)
             .OfType<IAssemblySymbol>()
-            .Where(assembly => string.Equals(assembly.Name, name, StringComparison.OrdinalIgnoreCase))
+            .Where(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase))
             .Distinct<IAssemblySymbol>(SymbolEqualityComparer.Default)
             .Take(2).ToArray();
         if (matches.Length == 1)
@@ -190,7 +183,7 @@ internal class ViewMappingResolver(SourceProductionContext context, Compilation 
         INamespaceSymbol? current = assembly.GlobalNamespace;
         foreach (var part in name.Split('.'))
         {
-            current = current?.GetNamespaceMembers().FirstOrDefault(ns => ns.Name == part);
+            current = current?.GetNamespaceMembers().FirstOrDefault(x => x.Name == part);
         }
         if (current is null)
         {
@@ -253,15 +246,15 @@ internal class ViewMappingResolver(SourceProductionContext context, Compilation 
         {
             return "the view must have a public parameterless constructor";
         }
-        if (constructor.GetAttributes().Any(attribute =>
-                attribute.AttributeClass?.ToDisplayString() == "System.Diagnostics.CodeAnalysis.SetsRequiredMembersAttribute"))
+        if (constructor.GetAttributes().Any(x =>
+                x.AttributeClass?.ToDisplayString() == "System.Diagnostics.CodeAnalysis.SetsRequiredMembersAttribute"))
         {
             return null;
         }
 
         for (var type = view; type is not null; type = type.BaseType)
         {
-            if (type.GetMembers().Any(member => member is IPropertySymbol { IsRequired: true } or IFieldSymbol { IsRequired: true }))
+            if (type.GetMembers().Any(x => x is IPropertySymbol { IsRequired: true } or IFieldSymbol { IsRequired: true }))
             {
                 return "the parameterless constructor must set required members";
             }

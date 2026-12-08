@@ -3,15 +3,10 @@ using AvaloniaQuickstart.ViewModels;
 
 namespace AvaloniaQuickstart;
 
-/// <summary>
-/// Composes the quickstart's main window and dialog service.
-/// </summary>
 public class App : Application
 {
-    /// <inheritdoc />
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
-    /// <inheritdoc />
     public override void OnFrameworkInitializationCompleted()
     {
         if (!Design.IsDesignMode && ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)

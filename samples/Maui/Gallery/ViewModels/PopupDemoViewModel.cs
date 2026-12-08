@@ -1,8 +1,5 @@
 namespace MauiGallery.ViewModels;
 
-/// <summary>
-/// Returns the result of the gallery popup.
-/// </summary>
 public partial class PopupDemoViewModel : ReactiveObject, IModalDialogViewModel, ICloseable
 {
     public bool? DialogResult { get; private set; }

@@ -1,0 +1,5 @@
+<Project>
+  <PropertyGroup Condition="'$(TargetFramework)' == '$(DefaultTargetFramework)' Or '$(TargetFramework)' == '$(DefaultTargetFramework)-windows'">
+    <Features>$(Features);runtime-async=on</Features>
+  </PropertyGroup>
+</Project>

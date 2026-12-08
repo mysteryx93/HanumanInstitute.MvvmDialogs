@@ -4,7 +4,7 @@ using System.Globalization;
 namespace HanumanInstitute.MvvmDialogs.Collections;
 
 /// <summary>
-/// An editable list of labeled values with typed selection.
+/// An observable list of labeled values with typed selection.
 /// </summary>
 /// <typeparam name="T">The type of value each choice represents.</typeparam>
 public class ListItemCollectionView<T> : CollectionView<ListItem<T>>
@@ -29,7 +29,14 @@ public class ListItemCollectionView<T> : CollectionView<ListItem<T>>
 
     // Follows the source and observes its initially selected choice.
     private ListItemCollectionView(ObservableCollection<ListItem<T>> source)
-        : base(source)
+        : base(source, follow: true)
+    {
+        ObserveSelection();
+    }
+
+    // Follows a read-only list and observes its initially selected choice.
+    private ListItemCollectionView(ReadOnlyObservableCollection<ListItem<T>> source)
+        : base(source, source)
     {
         ObserveSelection();
     }
@@ -41,6 +48,14 @@ public class ListItemCollectionView<T> : CollectionView<ListItem<T>>
     /// <param name="source">The collection to follow on the view's thread.</param>
     /// <exception cref="ArgumentNullException"><paramref name="source"/> is null.</exception>
     public new static ListItemCollectionView<T> From(ObservableCollection<ListItem<T>> source) => new(source.CheckNotNull());
+
+    /// <summary>
+    /// Follows a read-only list of labeled values. Edit the source through its owner.
+    /// Call Dispose() when you finish using the view to unsubscribe from the source.
+    /// </summary>
+    /// <param name="source">The collection to follow on the view's thread.</param>
+    /// <exception cref="ArgumentNullException">The source is null.</exception>
+    public new static ListItemCollectionView<T> From(ReadOnlyObservableCollection<ListItem<T>> source) => new(source.CheckNotNull());
 
     /// <summary>
     /// Adds a value with its invariant string representation.
@@ -58,7 +73,7 @@ public class ListItemCollectionView<T> : CollectionView<ListItem<T>>
     public ListItem<T> Add(T value, string text)
     {
         var item = new ListItem<T>(value, text);
-        Source.Add(item);
+        base.Add(item);
         return item;
     }
 

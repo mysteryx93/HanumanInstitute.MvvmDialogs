@@ -8,10 +8,8 @@ namespace MvvmDialogs.Samples.PhotoCraft;
 internal class PhotoCraftTabViewModel(PhotoCraftEditorViewModel editor, string title) :
     ReactiveObject, ICloseable, IActivable, IViewLoaded, IViewClosing, IViewClosed
 {
-    // Gets the editor commands and canvas state displayed by the tab.
     public PhotoCraftEditorViewModel Editor { get; } = editor;
 
-    // Gets the canvas title shown in the tab list.
     public string Title { get; } = title;
 
         public event EventHandler? RequestClose;

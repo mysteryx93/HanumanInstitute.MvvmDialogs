@@ -1,20 +1,17 @@
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Animation;
+using Avalonia.Animation.Easings;
 using AvaloniaGallery.Services;
 using AvaloniaGallery.ViewModels;
+using AvaloniaGallery.Views;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Splat;
 
 namespace AvaloniaGallery;
 
-/// <summary>
-/// Registers services and view models for the current application host.
-/// </summary>
 public static class Composition
 {
-    /// <summary>
-    /// Registers and returns the Gallery services.
-    /// </summary>
     public static IDependencyResolver Configure()
     {
         var services = AppLocator.GetLocator();
@@ -22,7 +19,7 @@ public static class Composition
         var locator = new GeneratedViewLocator
         {
             ForceSinglePageNavigation = lifetime is IClassicDesktopStyleApplicationLifetime { Args: { } args } &&
-                                        Array.Exists(args, arg => string.Equals(arg.TrimStart('-'), "navigation", StringComparison.OrdinalIgnoreCase))
+                                        Array.Exists(args, x => string.Equals(x.TrimStart('-'), "navigation", StringComparison.OrdinalIgnoreCase))
         };
 
         services.RegisterLazySingleton(() =>
@@ -32,7 +29,7 @@ public static class Composition
                 return NullLoggerFactory.Instance;
             }
 
-            var factory = LoggerFactory.Create(builder => builder.AddDebug());
+            var factory = LoggerFactory.Create(x => x.AddDebug());
             if (lifetime is IClassicDesktopStyleApplicationLifetime desktop)
             {
                 desktop.Exit += (_, _) => factory.Dispose();
@@ -51,7 +48,13 @@ public static class Composition
             new DialogManager(
                 locator,
                 new GalleryPromptFactory(dialogFactory, locator.UseSinglePageNavigation),
-                services.GetService<ILogger<DialogManager>>()),
+                services.GetService<ILogger<DialogManager>>(),
+                customNavigationRoot: locator.UseSinglePageNavigation ? new GalleryNavigationHost() : null,
+                navigationTransition: new PageSlide(TimeSpan.FromMilliseconds(180))
+                {
+                    SlideOutEasing = new CubicEaseIn(),
+                    SlideInEasing = new CubicEaseOut()
+                }),
             services.GetService));
         SplatRegistrations.Register<EntryViewModel>();
         SplatRegistrations.Register<ChildViewModel>();
@@ -69,4 +72,5 @@ public static class Composition
         }
         return services;
     }
+
 }

@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using HanumanInstitute.MvvmDialogs.Collections;
 
@@ -9,9 +10,6 @@ namespace HanumanInstitute.MvvmDialogs.Avalonia.Tests;
 /// </summary>
 public class WorkspaceCollectionViewTests
 {
-    /// <summary>
-    /// Requires callers to use the close path to remove a ViewModel.
-    /// </summary>
     [Fact]
     public void Clear_Source_PreservesMembership()
     {
@@ -27,9 +25,6 @@ public class WorkspaceCollectionViewTests
         Assert.Equal(0, document.Closes);
     }
 
-    /// <summary>
-    /// Reorders a selected document within the same opening.
-    /// </summary>
     [Fact]
     public void Move_SelectedDocument_PublishesOneMoveAndKeepsItActive()
     {
@@ -52,16 +47,13 @@ public class WorkspaceCollectionViewTests
         Assert.Equal(0, first.Closes);
     }
 
-    /// <summary>
-    /// Keeps a filtered-out panel open until an explicit close request.
-    /// </summary>
     [Fact]
     public void Refresh_HiddenPanel_RemainsOpenAndCanBeRevealed()
     {
         var workspace = new WorkspaceCollectionView<Document>();
         var panel = new Document();
         workspace.Add(panel);
-        workspace.Filter = item => item.Visible;
+        workspace.Filter = x => x.Visible;
         panel.Visible = false;
 
         workspace.Refresh();
@@ -74,9 +66,6 @@ public class WorkspaceCollectionViewTests
         Assert.Equal(1, panel.Loads);
     }
 
-    /// <summary>
-    /// Preserves all open items when the move is outside the list.
-    /// </summary>
     [Fact]
     public void Move_InvalidDestination_PreservesMembership()
     {
@@ -90,9 +79,6 @@ public class WorkspaceCollectionViewTests
         Assert.Same(panel, Assert.Single(workspace.Source));
     }
 
-    /// <summary>
-    /// Keeps the current selection when another visible item is added.
-    /// </summary>
     [Fact]
     public void Add_SecondVisibleItem_PreservesSelection()
     {
@@ -106,9 +92,6 @@ public class WorkspaceCollectionViewTests
         Assert.Same(first, workspace.CurrentItem);
     }
 
-    /// <summary>
-    /// Keeps membership, selection, and load state when an instance is added again.
-    /// </summary>
     [Fact]
     public void Add_ExistingItem_HasNoEffect()
     {
@@ -125,15 +108,12 @@ public class WorkspaceCollectionViewTests
         Assert.Equal(1, second.Loads);
     }
 
-    /// <summary>
-    /// Loads an item immediately when it joins a workspace whose filter hides it.
-    /// </summary>
     [Fact]
     public void Add_FilteredItem_LoadsImmediately()
     {
         var workspace = new WorkspaceCollectionView<Document>
         {
-            Filter = item => item.Visible
+            Filter = x => x.Visible
         };
         var panel = new Document
         {
@@ -147,15 +127,12 @@ public class WorkspaceCollectionViewTests
         Assert.Equal(1, panel.Loads);
     }
 
-    /// <summary>
-    /// Loads each new instance once, including filtered-out items.
-    /// </summary>
     [Fact]
     public void AddRange_DuplicateAndHiddenItems_LoadsEachInstanceOnce()
     {
         IWorkspaceCollectionView<Document> workspace = new WorkspaceCollectionView<Document>
         {
-            Filter = item => item.Visible
+            Filter = x => x.Visible
         };
         var first = new Document();
         var hidden = new Document
@@ -169,13 +146,10 @@ public class WorkspaceCollectionViewTests
 
         Assert.Equal([first, hidden, last], workspace.Source);
         Assert.Equal([first, last], workspace);
-        Assert.All(workspace.Source, item => Assert.Equal(1, item.Loads));
+        Assert.All(workspace.Source, x => Assert.Equal(1, x.Loads));
         Assert.Same(first, workspace.CurrentItem);
     }
 
-    /// <summary>
-    /// Retains successful additions and rolls back the item whose load failed.
-    /// </summary>
     [Fact]
     public void AddRange_FailedLoad_KeepsSuccessfulAdditions()
     {
@@ -196,9 +170,6 @@ public class WorkspaceCollectionViewTests
         Assert.Equal(0, last.Loads);
     }
 
-    /// <summary>
-    /// Shares one confirmation between overlapping close requests and permits a later retry.
-    /// </summary>
     [Fact]
     public async Task RequestCloseAsync_PendingVeto_SharesRequestAndAllowsRetry()
     {
@@ -224,9 +195,6 @@ public class WorkspaceCollectionViewTests
         Assert.Equal(1, panel.Closes);
     }
 
-    /// <summary>
-    /// Leaves the item available for another request when its confirmation throws.
-    /// </summary>
     [Fact]
     public async Task RequestCloseAsync_FailingConfirmation_ReleasesPendingRequest()
     {
@@ -247,9 +215,6 @@ public class WorkspaceCollectionViewTests
         Assert.True(await workspace.RequestCloseAsync(panel));
     }
 
-    /// <summary>
-    /// Honors a hidden document’s veto at its position in the open list.
-    /// </summary>
     [Fact]
     public async Task RequestCloseAllAsync_FilteredDocumentVetoes_StopsInManualOrder()
     {
@@ -264,7 +229,7 @@ public class WorkspaceCollectionViewTests
         workspace.Add(first);
         workspace.Add(hidden);
         workspace.Add(last);
-        workspace.Filter = item => item.Visible;
+        workspace.Filter = x => x.Visible;
         hidden.Decision.SetResult(false);
 
         var closed = await workspace.RequestCloseAllAsync();
@@ -276,9 +241,6 @@ public class WorkspaceCollectionViewTests
         Assert.Equal(0, last.Confirmations);
     }
 
-    /// <summary>
-    /// Leaves a new opening outside the active close request.
-    /// </summary>
     [Fact]
     public async Task RequestCloseAllAsync_ItemOpensDuringConfirmation_LeavesItOpen()
     {
@@ -300,9 +262,6 @@ public class WorkspaceCollectionViewTests
         Assert.Equal(1, first.Closes);
     }
 
-    /// <summary>
-    /// Keeps the close request active when the open items are reordered.
-    /// </summary>
     [Fact]
     public async Task RequestCloseAllAsync_ReorderingDuringConfirmation_KeepsOriginalRequest()
     {
@@ -326,9 +285,6 @@ public class WorkspaceCollectionViewTests
         Assert.Equal(1, second.Closes);
     }
 
-    /// <summary>
-    /// Releases the failed opening and permits another attempt.
-    /// </summary>
     [Fact]
     public async Task Add_FailedLoad_RollsBackAndAllowsRetry()
     {
@@ -349,9 +305,6 @@ public class WorkspaceCollectionViewTests
         Assert.Equal(1, panel.Closes);
     }
 
-    /// <summary>
-    /// Attaches activation and close handlers to each opening once.
-    /// </summary>
     [Fact]
     public void RequestClose_ModelEvents_ApplyOnlyToCurrentOpening()
     {
@@ -374,6 +327,333 @@ public class WorkspaceCollectionViewTests
         Assert.Equal(2, document.Closes);
     }
 
+    [Fact]
+    public void From_PrepopulatedSource_LoadsEachInstance()
+    {
+        var document = new Document();
+        var source = new ObservableCollection<Document>([document, document]);
+
+        using var workspace = WorkspaceCollectionView<Document>.From(source);
+
+        Assert.Equal(1, document.Loads);
+        Assert.Same(document, workspace.CurrentItem);
+    }
+
+    [Fact]
+    public void Add_ExternalHiddenItem_LoadsAlongsideTheSource()
+    {
+        var source = new ObservableCollection<Document>();
+        using var workspace = WorkspaceCollectionView<Document>.From(source);
+        var document = new Document();
+        workspace.Filter = _ => false;
+
+        source.Add(document);
+
+        Assert.Empty(workspace);
+        Assert.Same(document, Assert.Single(workspace.Source));
+        Assert.Equal(1, document.Loads);
+    }
+
+    [Fact]
+    public void Replace_ExternalItem_TransfersTheOpening()
+    {
+        var first = new Document();
+        var next = new Document();
+        var source = new ObservableCollection<Document>([first]);
+        using var workspace = WorkspaceCollectionView<Document>.From(source);
+
+        source[0] = next;
+
+        Assert.Equal(1, first.Closes);
+        Assert.Equal(0, first.Confirmations);
+        Assert.Equal(1, next.Loads);
+        Assert.Same(next, workspace.CurrentItem);
+    }
+
+    [Fact]
+    public void Clear_ExternalReset_ClosesEachOpeningOnce()
+    {
+        var first = new Document();
+        var second = new Document();
+        var source = new ObservableCollection<Document>([first, second, first]);
+        using var workspace = WorkspaceCollectionView<Document>.From(source);
+
+        source.Clear();
+
+        Assert.Empty(workspace);
+        Assert.Equal(1, first.Closes);
+        Assert.Equal(1, second.Closes);
+    }
+
+    [Fact]
+    public void Move_BoundItem_UpdatesTheSourceAndPreservesTheOpening()
+    {
+        var first = new Document();
+        var second = new Document();
+        var source = new ObservableCollection<Document>([first, second]);
+        using var workspace = WorkspaceCollectionView<Document>.From(source);
+
+        workspace.Move(0, 1);
+
+        Assert.Equal([second, first], source);
+        Assert.Same(first, workspace.CurrentItem);
+        Assert.Equal(1, first.Loads);
+        Assert.Equal(0, first.Closes);
+    }
+
+    [Fact]
+    public async Task RequestCloseAsync_BoundItemVeto_PreservesTheSource()
+    {
+        var document = new Document { Decision = new TaskCompletionSource<bool>() };
+        var source = new ObservableCollection<Document>([document]);
+        using var workspace = WorkspaceCollectionView<Document>.From(source);
+        document.Decision.SetResult(false);
+
+        var closed = await workspace.RequestCloseAsync(document);
+
+        Assert.False(closed);
+        Assert.Same(document, Assert.Single(source));
+        Assert.Equal(0, document.Closes);
+    }
+
+    [Fact]
+    public async Task RequestCloseAsync_BoundItemApproved_RemovesAllOccurrences()
+    {
+        var document = new Document();
+        var source = new ObservableCollection<Document>([document, document]);
+        using var workspace = WorkspaceCollectionView<Document>.From(source);
+
+        var closed = await workspace.RequestCloseAsync(document);
+
+        Assert.True(closed);
+        Assert.Empty(source);
+        Assert.Equal(1, document.Confirmations);
+        Assert.Equal(1, document.Closes);
+    }
+
+    [Fact]
+    public async Task RequestCloseAsync_ReaddedByOwner_EndsTheOldRequest()
+    {
+        var decision = new TaskCompletionSource<bool>();
+        var document = new Document { Decision = decision };
+        var source = new ObservableCollection<Document>([document]);
+        using var workspace = WorkspaceCollectionView<Document>.From(source);
+        var pending = workspace.RequestCloseAsync(document);
+        source.Remove(document);
+        source.Add(document);
+
+        decision.SetResult(true);
+
+        Assert.False(await pending);
+        Assert.Same(document, Assert.Single(source));
+        Assert.Equal(2, document.Loads);
+        Assert.Equal(1, document.Closes);
+    }
+
+    [Fact]
+    public async Task RequestCloseAllAsync_ItemRemovedByOwner_ClosesRemainingItems()
+    {
+        var decision = new TaskCompletionSource<bool>();
+        var first = new Document { Decision = decision };
+        var second = new Document();
+        var source = new ObservableCollection<Document>([first, second]);
+        using var workspace = WorkspaceCollectionView<Document>.From(source);
+        var pending = workspace.RequestCloseAllAsync();
+        source.Remove(first);
+
+        decision.SetResult(false);
+
+        Assert.True(await pending.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+        Assert.Empty(source);
+        Assert.Equal(1, second.Closes);
+    }
+
+    [Fact]
+    public void Add_BoundItemRequestsCloseOnLoad_RemovesItThroughTheSource()
+    {
+        var source = new ObservableCollection<Document>();
+        source.CollectionChanged += (_, _) => { };
+        using var workspace = WorkspaceCollectionView<Document>.From(source);
+        var document = new Document { CloseOnLoad = true };
+
+        workspace.Add(document);
+
+        Assert.Empty(source);
+        Assert.Equal(1, document.Loads);
+        Assert.Equal(1, document.Closes);
+    }
+
+    [Fact]
+    public async Task From_ExternallyAddedItemRequestsClose_RemovesItAfterTheNotification()
+    {
+        await using var ui = new HeadlessSession();
+        await ui.Run(() =>
+        {
+            var source = new ObservableCollection<Document>();
+            using var workspace = WorkspaceCollectionView<Document>.From(source);
+            var changes = new List<NotifyCollectionChangedAction>();
+            source.CollectionChanged += (_, args) => changes.Add(args.Action);
+            var document = new Document { CloseOnLoad = true };
+
+            source.Add(document);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal([NotifyCollectionChangedAction.Add, NotifyCollectionChangedAction.Remove], changes);
+            Assert.Empty(source);
+            Assert.Equal(1, document.Closes);
+        });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RequestCloseAsync_BackingSourceHandler_RemovesItemAfterNotification(bool subscribeFirst)
+    {
+        await using var ui = new HeadlessSession();
+        await ui.Run(async () =>
+        {
+            var document = new Document();
+            var next = new Document();
+            var source = new ObservableCollection<Document>([document]);
+            WorkspaceCollectionView<Document> workspace = null;
+            Task<bool> close = null;
+            if (subscribeFirst)
+            {
+                source.CollectionChanged += CloseOnAdd;
+            }
+            using var view = WorkspaceCollectionView<Document>.From(source);
+            workspace = view;
+            if (!subscribeFirst)
+            {
+                source.CollectionChanged += CloseOnAdd;
+            }
+
+            source.Add(next);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.True(await close.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+            Assert.Same(next, Assert.Single(source));
+
+            void CloseOnAdd(object sender, NotifyCollectionChangedEventArgs args)
+            {
+                if (args.Action == NotifyCollectionChangedAction.Add)
+                {
+                    close = workspace.RequestCloseAsync(document);
+                }
+            }
+        });
+    }
+
+    [Fact]
+    public async Task RequestCloseAsync_OwnedSourceHandler_RemovesItemAfterNotification()
+    {
+        await using var ui = new HeadlessSession();
+        await ui.Run(async () =>
+        {
+            var document = new Document();
+            var next = new Document();
+            using var workspace = new WorkspaceCollectionView<Document>();
+            workspace.Add(document);
+            var source = Assert.IsAssignableFrom<INotifyCollectionChanged>(workspace.Source);
+            Task<bool> close = null;
+            source.CollectionChanged += (_, args) =>
+            {
+                if (args.Action == NotifyCollectionChangedAction.Add)
+                {
+                    close = workspace.RequestCloseAsync(document);
+                }
+            };
+
+            workspace.Add(next);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.True(await close.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+            Assert.Same(next, Assert.Single(workspace));
+        });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RequestCloseAsync_ApprovalDuringNotification_RemovesTheApprovedItem(bool backingSource)
+    {
+        await using var ui = new HeadlessSession();
+        await ui.Run(async () =>
+        {
+            var decision = new TaskCompletionSource<bool>();
+            var document = new Document { Decision = decision };
+            var next = new Document();
+            var source = new ObservableCollection<Document>([document]);
+            using var workspace = WorkspaceCollectionView<Document>.From(source);
+            var pending = workspace.RequestCloseAsync(document);
+            Dispatcher.UIThread.RunJobs();
+            if (backingSource)
+            {
+                source.CollectionChanged += ApproveOnAdd;
+            }
+            else
+            {
+                workspace.CollectionChanged += ApproveOnAdd;
+                source.CollectionChanged += (_, _) => { };
+            }
+
+            source.Add(next);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.True(await pending.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+            Assert.Same(next, Assert.Single(source));
+
+            void ApproveOnAdd(object sender, NotifyCollectionChangedEventArgs args)
+            {
+                if (args.Action == NotifyCollectionChangedAction.Add)
+                {
+                    decision.SetResult(true);
+                }
+            }
+        });
+    }
+
+    [Fact]
+    public void From_CloseCallbacksFailOnReset_RunsAllCallbacksAndReportsFirstFailure()
+    {
+        var first = new InvalidOperationException("First close callback failed.");
+        var second = new InvalidOperationException("Second close callback failed.");
+        var documents = new[] { new Document { CloseFailure = first }, new Document { CloseFailure = second } };
+        var source = new ObservableCollection<Document>(documents);
+        using var workspace = WorkspaceCollectionView<Document>.From(source);
+
+        var clear = () => source.Clear();
+
+        Assert.Same(first, Assert.Throws<InvalidOperationException>(clear));
+        Assert.All(documents, x => Assert.Equal(1, x.Closes));
+        Assert.Empty(workspace);
+    }
+
+    [Fact]
+    public async Task Dispose_BoundWorkspace_ReleasesOpeningsAndPreservesTheSource()
+    {
+        var decision = new TaskCompletionSource<bool>();
+        var document = new Document { Decision = decision };
+        var next = new Document();
+        var source = new ObservableCollection<Document>([document]);
+        var workspace = WorkspaceCollectionView<Document>.From(source);
+        var pending = workspace.RequestCloseAsync(document);
+        var changes = new List<NotifyCollectionChangedAction>();
+        workspace.CollectionChanged += (_, args) => changes.Add(args.Action);
+
+        workspace.Dispose();
+
+        Assert.False(await pending.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+        Assert.Empty(workspace);
+        Assert.Empty(changes);
+        Assert.Same(document, Assert.Single(source));
+        Assert.Equal(1, document.Closes);
+        source.Add(next);
+        decision.SetResult(true);
+        Assert.Equal(0, next.Loads);
+        Assert.Equal([document, next], source);
+    }
+
     private sealed class Document : ReactiveObject, IViewLoaded, IViewClosing, IViewClosed, IActivable, ICloseable
     {
         // Gets the number of successful load callbacks.
@@ -391,6 +671,10 @@ public class WorkspaceCollectionViewTests
         // Gets or sets whether the load callback throws.
         internal bool FailLoad { get; set; }
 
+        internal bool CloseOnLoad { get; set; }
+
+        internal Exception CloseFailure { get; set; }
+
         // Gets or sets the pending answer to a close request.
         internal TaskCompletionSource<bool> Decision { get; set; }
 
@@ -404,7 +688,14 @@ public class WorkspaceCollectionViewTests
         // Raises the document's activation request.
         internal void Activate() => RequestActivate?.Invoke(this, EventArgs.Empty);
 
-                public void OnClosed() => Closes++;
+        public void OnClosed()
+        {
+            Closes++;
+            if (CloseFailure != null)
+            {
+                throw CloseFailure;
+            }
+        }
 
         // The test configures loading to fail.
         public void OnLoaded()
@@ -414,6 +705,10 @@ public class WorkspaceCollectionViewTests
                 throw new InvalidOperationException("Loading failed.");
             }
             Loads++;
+            if (CloseOnLoad)
+            {
+                Close();
+            }
         }
 
                 public void OnClosing(CancelEventArgs e)

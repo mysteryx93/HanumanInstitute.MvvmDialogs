@@ -3,9 +3,6 @@ using HanumanInstitute.MvvmDialogs.FileSystem;
 
 namespace WpfGallery.ViewModels;
 
-/// <summary>
-/// Demonstrates standard WPF file and folder pickers.
-/// </summary>
 public partial class FileDialogsTabViewModel(IDialogService dialogs) : ReactiveObject
 {
     internal INotifyPropertyChanged Owner { get; set; } = null!;
@@ -52,7 +49,7 @@ public partial class FileDialogsTabViewModel(IDialogService dialogs) : ReactiveO
         {
             Message = files.Count == 0
                 ? "Open cancelled."
-                : $"Selected: {string.Join(", ", files.Select(file => file.Path))} · Filter: {settings.SelectedFileType?.Name ?? "unavailable"}";
+                : $"Selected: {string.Join(", ", files.Select(x => x.Path))} · Filter: {settings.SelectedFileType?.Name ?? "unavailable"}";
         }
         finally
         {
@@ -98,7 +95,7 @@ public partial class FileDialogsTabViewModel(IDialogService dialogs) : ReactiveO
         var folders = Synchronous ? dialogs.ShowOpenFoldersDialog(PickerOwner, settings) : await dialogs.ShowOpenFoldersDialogAsync(PickerOwner, settings);
         try
         {
-            Message = folders.Count == 0 ? "Folder selection cancelled." : $"Selected: {string.Join(", ", folders.Select(folder => folder.Path))}";
+            Message = folders.Count == 0 ? "Folder selection cancelled." : $"Selected: {string.Join(", ", folders.Select(x => x.Path))}";
         }
         finally
         {

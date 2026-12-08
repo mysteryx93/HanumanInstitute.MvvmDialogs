@@ -1,8 +1,5 @@
 namespace WpfQuickstart.ViewModels;
 
-/// <summary>
-/// Collects a name and reports whether the user accepted it.
-/// </summary>
 public partial class AddNameViewModel : ObservableObject, IModalDialogViewModel, ICloseable
 {
     [ObservableProperty]

@@ -5,49 +5,31 @@ using System.Linq;
 
 namespace MvvmDialogs.Samples.Maui;
 
-/// <summary>
-/// Presents selectable tabs and retains their content for the lifetime of each open item.
-/// </summary>
 public class TabHost : ContentView
 {
-    /// <summary>
-    /// Identifies the collection that supplies the tabs.
-    /// </summary>
     public static readonly BindableProperty ItemsSourceProperty = BindableProperty.Create(
         nameof(ItemsSource),
         typeof(IEnumerable),
         typeof(TabHost),
         propertyChanged: (host, _, _) => ((TabHost)host).ResetContent());
 
-    /// <summary>
-    /// Identifies the template used for each tab header.
-    /// </summary>
     public static readonly BindableProperty HeaderTemplateProperty = BindableProperty.Create(
         nameof(HeaderTemplate),
         typeof(DataTemplate),
         typeof(TabHost));
 
-    /// <summary>
-    /// Identifies the template used to display the selected item.
-    /// </summary>
     public static readonly BindableProperty ContentTemplateProperty = BindableProperty.Create(
         nameof(ContentTemplate),
         typeof(DataTemplate),
         typeof(TabHost),
         propertyChanged: (host, _, _) => ((TabHost)host).ResetContent());
 
-    /// <summary>
-    /// Identifies optional content beside the tab headers.
-    /// </summary>
     public static readonly BindableProperty HeaderEndContentProperty = BindableProperty.Create(
         nameof(HeaderEndContent),
         typeof(View),
         typeof(TabHost),
         propertyChanged: (host, _, value) => ((TabHost)host)._headerEnd.Content = (View?)value);
 
-    /// <summary>
-    /// Identifies the current tab, with null representing an empty selection.
-    /// </summary>
     public static readonly BindableProperty SelectedItemProperty = BindableProperty.Create(
         nameof(SelectedItem),
         typeof(object),
@@ -61,9 +43,6 @@ public class TabHost : ContentView
     private INotifyCollectionChanged? _observedItems;
     private ContentView? _visiblePage;
 
-    /// <summary>
-    /// Creates the header selector and the content area.
-    /// </summary>
     public TabHost()
     {
         var headers = new CollectionView
@@ -113,45 +92,30 @@ public class TabHost : ContentView
         Unloaded += (_, _) => StopObservingItems();
     }
 
-    /// <summary>
-    /// Gets or sets the tabs in display order.
-    /// </summary>
     public IEnumerable? ItemsSource
     {
         get => (IEnumerable?)GetValue(ItemsSourceProperty);
         set => SetValue(ItemsSourceProperty, value);
     }
 
-    /// <summary>
-    /// Gets or sets the visual for a tab header.
-    /// </summary>
     public DataTemplate? HeaderTemplate
     {
         get => (DataTemplate?)GetValue(HeaderTemplateProperty);
         set => SetValue(HeaderTemplateProperty, value);
     }
 
-    /// <summary>
-    /// Gets or sets content displayed at the end of the tab header row.
-    /// </summary>
     public View? HeaderEndContent
     {
         get => (View?)GetValue(HeaderEndContentProperty);
         set => SetValue(HeaderEndContentProperty, value);
     }
 
-    /// <summary>
-    /// Gets or sets the visual for a selected tab.
-    /// </summary>
     public DataTemplate? ContentTemplate
     {
         get => (DataTemplate?)GetValue(ContentTemplateProperty);
         set => SetValue(ContentTemplateProperty, value);
     }
 
-    /// <summary>
-    /// Gets or sets the tab whose content is visible.
-    /// </summary>
     public object? SelectedItem
     {
         get => GetValue(SelectedItemProperty);
@@ -208,7 +172,7 @@ public class TabHost : ContentView
         }
 
         var openItems = ItemsSource.Cast<object>().ToHashSet(ReferenceEqualityComparer.Instance);
-        foreach (var item in _pages.Keys.Where(item => !openItems.Contains(item)).ToArray())
+        foreach (var item in _pages.Keys.Where(x => !openItems.Contains(x)).ToArray())
         {
             var page = _pages[item];
             if (ReferenceEquals(_visiblePage, page))
@@ -225,7 +189,7 @@ public class TabHost : ContentView
     {
         ContentView? page = null;
         if (SelectedItem is { } item && ContentTemplate is { } template &&
-            ItemsSource?.Cast<object>().Any(open => ReferenceEquals(open, item)) == true &&
+            ItemsSource?.Cast<object>().Any(x => ReferenceEquals(x, item)) == true &&
             !_pages.TryGetValue(item, out page))
         {
             if (template is DataTemplateSelector selector)

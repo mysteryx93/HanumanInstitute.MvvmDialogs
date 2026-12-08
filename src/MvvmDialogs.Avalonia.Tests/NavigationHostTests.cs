@@ -1,9 +1,11 @@
 // ReSharper disable MemberCanBePrivate.Global
 
+using Avalonia.Animation;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Styling;
 using Avalonia.VisualTree;
 using DialogHostAvalonia;
 using FluentAvalonia.Styling;
@@ -31,6 +33,376 @@ public class NavigationHostTests : IAsyncDisposable
         });
 
     public INavigationManager NavigationManager => DialogManager.NavigationManager!;
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task ShowAsync_CustomLayout_UsesPresenterAnimation(bool overrideTransition) =>
+        _ui.Run(async () =>
+        {
+            Application.Current.Styles.Add(new FluentAvaloniaTheme());
+            var supplied = new Mock<IPageTransition>();
+            var own = new Mock<IPageTransition>();
+            supplied.Setup(x => x.Start(It.IsAny<Visual>(), It.IsAny<Visual>(), It.IsAny<bool>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+            own.Setup(x => x.Start(It.IsAny<Visual>(), It.IsAny<Visual>(), It.IsAny<bool>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+            var root = new CustomLayout();
+            if (overrideTransition)
+            {
+                root.NavigationPresenter.PageTransition = own.Object;
+            }
+            var window = new Window { Content = root, Width = 600, Height = 450 };
+            var manager = new DialogManager(new ViewLocatorBase { ForceSinglePageNavigation = true },
+                customNavigationRoot: root, navigationTransition: supplied.Object);
+            var first = new FirstViewModel();
+            var second = new SecondViewModel();
+            manager.Show(null, first);
+            _ui.ShowWindow(window);
+            Dispatcher.UIThread.RunJobs();
+
+            await manager.ShowAsync(first, second);
+            await manager.NavigationManager!.GoBackAsync();
+
+            var used = overrideTransition ? own : supplied;
+            var unused = overrideTransition ? supplied : own;
+            used.Verify(x => x.Start(It.IsAny<Visual>(), It.IsAny<Visual>(), true, It.IsAny<CancellationToken>()), Times.Exactly(2));
+            used.Verify(x => x.Start(It.IsAny<Visual>(), It.IsAny<Visual>(), false, It.IsAny<CancellationToken>()), Times.Exactly(2));
+            unused.Verify(x => x.Start(It.IsAny<Visual>(), It.IsAny<Visual>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
+            Assert.Same(first, manager.NavigationManager.CurrentViewModel);
+        });
+
+    private class CustomLayout : UserControl, INavigationHost
+    {
+        public CustomLayout()
+        {
+            NavigationPresenter = new NavigationPresenter();
+            Content = new Grid { Children = { NavigationPresenter } };
+        }
+
+        public NavigationPresenter NavigationPresenter { get; }
+    }
+
+    [Fact]
+    public Task ShowAsync_CustomTransition_UsesRootTransition() =>
+        _ui.Run(async () =>
+        {
+            var supplied = new Mock<IPageTransition>();
+            var root = new CustomTransitionLayout();
+            var manager = new DialogManager(new ViewLocatorBase { ForceSinglePageNavigation = true },
+                customNavigationRoot: root, navigationTransition: supplied.Object);
+            var first = new FirstViewModel();
+            var second = new SecondViewModel();
+            manager.Show(null, first);
+
+            await manager.ShowAsync(first, second);
+            await manager.NavigationManager!.GoBackAsync();
+
+            Assert.Equal([true, false], root.Directions);
+            supplied.Verify(x => x.Start(It.IsAny<Visual>(), It.IsAny<Visual>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
+        });
+
+    private class CustomTransitionLayout : UserControl, INavigationTransition
+    {
+        public List<bool> Directions { get; } = [];
+
+        public Task TransitionAsync(Func<bool> commit, bool forward, CancellationToken cancellationToken)
+        {
+            Directions.Add(forward);
+            commit();
+            return Task.CompletedTask;
+        }
+    }
+
+    [Fact]
+    public Task NavigationWindow_ApplicationStyle_OverridesWindowDefaults() =>
+        _ui.Run(() =>
+        {
+            Application.Current.Styles.Add(new Style(x => x.OfType<Window>().Class("navigation-root"))
+            {
+                Setters =
+                {
+                    new Setter(Window.TitleProperty, "Workspace"),
+                    new Setter(Window.WidthProperty, 1100d),
+                    new Setter(Window.HeightProperty, 700d)
+                }
+            });
+            var window = new NavigationRootWindow();
+
+            _ui.ShowWindow(window);
+
+            Assert.Equal("Workspace", window.Title);
+            Assert.Equal(1100, window.Width);
+            Assert.Equal(700, window.Height);
+        });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task ShowAsync_BuiltInNavigationRoot_UsesTheConfiguredTransition(bool desktop) =>
+        _ui.Run(async () =>
+        {
+            Application.Current.Styles.Add(new FluentAvaloniaTheme());
+            var transition = new Mock<IPageTransition>();
+            var steps = new List<(bool Forward, bool Outgoing)>();
+            transition.Setup(x => x.Start(It.IsAny<Visual>(), It.IsAny<Visual>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+                .Returns((Visual from, Visual to, bool forward, CancellationToken token) =>
+                {
+                    steps.Add((forward, from != null));
+                    return Task.CompletedTask;
+                });
+            Control root = desktop ? new NavigationRootWindow() : new NavigationRoot();
+            var window = (root as Window) ?? new Window { Content = root, Width = 600, Height = 450 };
+            var manager = new DialogManager(
+                new ViewLocatorBase { ForceSinglePageNavigation = true },
+                customNavigationRoot: root, navigationTransition: transition.Object);
+            var first = new FirstViewModel();
+            var second = new SecondViewModel();
+            manager.Show(null, first);
+            _ui.ShowWindow(window);
+            Dispatcher.UIThread.RunJobs();
+
+            await manager.ShowAsync(first, second);
+            await manager.NavigationManager!.GoBackAsync();
+
+            Assert.Equal([(true, true), (true, false), (false, true), (false, false)], steps);
+            Assert.Same(first, manager.NavigationManager.CurrentViewModel);
+            Assert.Same(root as Window, manager.NavigationWindow);
+        });
+
+    [Theory]
+    [InlineData(NavigationCacheMode.NoCache, false)]
+    [InlineData(NavigationCacheMode.WeakCache, true)]
+    [InlineData(NavigationCacheMode.StrongCache, true)]
+    public Task ShowAsync_BackRestoresModelWithSelectedViewRetention(NavigationCacheMode cache, bool reused) =>
+        _ui.Run(async () =>
+        {
+            var first = new FirstViewModel();
+            var second = new SecondViewModel();
+            await DialogService.ShowAsync(null, first, new ShowOptions() { CacheView = cache });
+            var original = NavigationManager.CurrentView;
+            await DialogService.ShowAsync(first, second);
+            Assert.True(await NavigationManager.GoBackAsync());
+            Assert.Same(first, NavigationManager.CurrentViewModel);
+            Assert.Equal(reused, ReferenceEquals(original, NavigationManager.CurrentView));
+            Assert.Equal(1, first.LoadedCount);
+            Assert.Equal(0, first.ClosedCount);
+        });
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData(NavigationCacheMode.WeakCache, true)]
+    public Task ShowAsync_CallOverridesManagerCacheDefault(NavigationCacheMode? callCache, bool reused) =>
+        _ui.Run(async () =>
+        {
+            var first = new FirstViewModel();
+            DialogService.DialogManager.DefaultShowOptions.CacheView = NavigationCacheMode.NoCache;
+            await DialogService.ShowAsync(null, first, new ShowOptions() { CacheView = callCache });
+            var original = NavigationManager.CurrentView;
+            await DialogService.ShowAsync(first, new SecondViewModel());
+            Assert.True(await NavigationManager.GoBackAsync());
+            Assert.Same(first, NavigationManager.CurrentViewModel);
+            Assert.Equal(reused, ReferenceEquals(original, NavigationManager.CurrentView));
+        });
+
+    [Fact]
+    public Task ShowAsync_ReplaceRetiresLoginAfterPresentation() =>
+        _ui.Run(async () =>
+        {
+            var login = new FirstViewModel();
+            var account = new SecondViewModel();
+            DialogService.Show(null, login);
+            await DialogService.ShowAsync(login, account, new ShowOptions() { History = NavigationHistoryAction.Replace });
+            Assert.Same(account, Assert.Single(NavigationManager.History));
+            Assert.Equal(1, login.ClosedCount);
+            Assert.False(await NavigationManager.GoBackAsync());
+        });
+
+    [Fact]
+    public Task ShowAsync_ReplaceDoesNotAskSourceToClose() =>
+        _ui.Run(async () =>
+        {
+            var editor = new SecondViewModel { ClosingCancel = true };
+            var next = new FirstViewModel();
+            DialogService.Show(null, editor);
+
+            await DialogService.ShowAsync(editor, next, new ShowOptions() { History = NavigationHistoryAction.Replace });
+
+            Assert.Same(next, Assert.Single(NavigationManager.History));
+            Assert.Equal(0, editor.ClosingRaised);
+            Assert.Equal(1, editor.ClosedRaised);
+        });
+
+    [Fact]
+    public Task ShowAsync_OpenModel_MovesForwardWithLiveView() =>
+        _ui.Run(async () =>
+        {
+            var first = new FirstViewModel();
+            var second = new SecondViewModel();
+            await DialogService.ShowAsync(null, first);
+            var original = NavigationManager.CurrentView;
+            await DialogService.ShowAsync(first, second);
+
+            await DialogService.ShowAsync(null, first);
+
+            Assert.Equal([second, first], NavigationManager.History);
+            Assert.Same(original, NavigationManager.CurrentView);
+        });
+
+    [Fact]
+    public Task ShowAsync_AbovePendingModal_CoversModal() =>
+        _ui.Run(async () =>
+        {
+            var owner = new FirstViewModel();
+            var modal = new SecondViewModel();
+            var editor = new FirstViewModel();
+            DialogService.Show(null, owner);
+            var pending = DialogService.ShowDialogAsync(owner, modal);
+
+            await DialogService.ShowAsync(null, editor);
+
+            Assert.Equal([owner, modal, editor], NavigationManager.History);
+            Assert.False(pending.IsCompleted);
+        });
+
+    [Fact]
+    public Task ShowAsync_ReplaceAbovePendingModal_KeepsModal() =>
+        _ui.Run(async () =>
+        {
+            var owner = new FirstViewModel();
+            var modal = new SecondViewModel();
+            var editor = new FirstViewModel();
+            DialogService.Show(null, owner);
+            var pending = DialogService.ShowDialogAsync(owner, modal);
+
+            await DialogService.ShowAsync(null, editor, new ShowOptions() { History = NavigationHistoryAction.Replace });
+
+            Assert.Equal([owner, modal, editor], NavigationManager.History);
+            Assert.False(pending.IsCompleted);
+        });
+
+    [Fact]
+    public Task Show_OwnerOfPendingModal_StaysBehindModal() =>
+        _ui.Run(async () =>
+        {
+            var owner = new FirstViewModel();
+            var modal = new SecondViewModel();
+            DialogService.Show(null, owner);
+            var pending = DialogService.ShowDialogAsync(owner, modal);
+            DialogService.Show(null, owner);
+
+            var wentBack = await NavigationManager.GoBackAsync();
+
+            Assert.True(wentBack);
+            Assert.Same(owner, NavigationManager.CurrentViewModel);
+            Assert.Same(owner, Assert.Single(NavigationManager.History));
+            Assert.True(pending.IsCompleted);
+        });
+
+    [Fact]
+    public Task ShowAsync_OwnerNotCurrent_ShowsOnTop() =>
+        _ui.Run(async () =>
+        {
+            var first = new FirstViewModel();
+            var second = new SecondViewModel();
+            var third = new FirstViewModel();
+            DialogService.Show(null, first);
+            DialogService.Show(first, second);
+
+            await DialogService.ShowAsync(first, third);
+
+            Assert.Equal([first, second, third], NavigationManager.History);
+        });
+
+    [Fact]
+    public Task Show_OwnerNotCurrent_ShowsOnTop() =>
+        _ui.Run(() =>
+        {
+            var first = new FirstViewModel();
+            var second = new SecondViewModel();
+            var third = new FirstViewModel();
+            DialogService.Show(null, first);
+            DialogService.Show(first, second);
+
+            DialogService.Show(first, third);
+
+            Assert.Equal([first, second, third], NavigationManager.History);
+        });
+
+    [Fact]
+    public Task Show_PendingModalModel_OpensNewEntryAboveModal() =>
+        _ui.Run(async () =>
+        {
+            var owner = new FirstViewModel();
+            var modal = new SecondViewModel();
+            DialogService.Show(null, owner);
+            var pending = DialogService.ShowDialogAsync(owner, modal);
+            DialogService.Show(null, modal);
+
+            var wentBack = await NavigationManager.GoBackAsync();
+
+            Assert.True(wentBack);
+            Assert.Equal([owner, modal], NavigationManager.History);
+            Assert.Same(modal, NavigationManager.CurrentViewModel);
+            Assert.False(pending.IsCompleted);
+        });
+
+    [Fact]
+    public Task Show_UnregisteredOwner_Throws() =>
+        _ui.Run(() =>
+        {
+            var owner = new FirstViewModel();
+
+            var act = () => DialogService.Show(owner, new SecondViewModel());
+
+            Assert.Throws<InvalidOperationException>(act);
+            Assert.Empty(NavigationManager.History);
+        });
+
+    [Fact]
+    public Task Show_ReplaceRetiresSource() =>
+        _ui.Run(() =>
+        {
+            var login = new FirstViewModel();
+            var account = new SecondViewModel();
+            DialogService.Show(null, login);
+
+            DialogService.Show(login, account, new() { History = NavigationHistoryAction.Replace });
+
+            Assert.Same(account, Assert.Single(NavigationManager.History));
+            Assert.Equal(1, login.ClosedCount);
+        });
+
+    [Fact]
+    public Task Show_ManagerReplaceDefaultRetiresSource() =>
+        _ui.Run(() =>
+        {
+            var login = new FirstViewModel();
+            var account = new SecondViewModel();
+            DialogService.DialogManager.DefaultShowOptions.History = NavigationHistoryAction.Replace;
+            DialogService.Show(null, login);
+
+            DialogService.Show(login, account);
+
+            Assert.Same(account, Assert.Single(NavigationManager.History));
+        });
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData(NavigationCacheMode.WeakCache, true)]
+    public Task Show_CallOverridesManagerCacheDefault(NavigationCacheMode? callCache, bool reused) =>
+        _ui.Run(async () =>
+        {
+            var first = new FirstViewModel();
+            DialogService.DialogManager.DefaultShowOptions.CacheView = NavigationCacheMode.NoCache;
+            DialogService.Show(null, first, new() { CacheView = callCache });
+            var original = NavigationManager.CurrentView;
+            DialogService.Show(first, new SecondViewModel());
+
+            var back = await NavigationManager.GoBackAsync();
+
+            Assert.True(back);
+            Assert.Same(first, NavigationManager.CurrentViewModel);
+            Assert.Equal(reused, ReferenceEquals(original, NavigationManager.CurrentView));
+        });
 
     [Fact]
     public Task Close_3Times_RaiseClosingOnce() =>
@@ -86,6 +458,50 @@ public class NavigationHostTests : IAsyncDisposable
         });
 
     [Fact]
+    public Task BackRequested_CustomRegistry_DismissesItsAction() =>
+        _ui.Run(async () =>
+        {
+            var actions = new CancellableActions();
+            var manager = new NavigationManager(null, actions);
+            var window = _ui.ShowWindow(new Window());
+            manager.Launch(window);
+            var dismissed = new TaskCompletionSource<bool>();
+            var dialog = actions.RunAsync(() => dismissed.Task, () => dismissed.SetResult(true), window);
+            var args = new RoutedEventArgs(TopLevel.BackRequestedEvent);
+
+            window.RaiseEvent(args);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.True(args.Handled);
+            Assert.True(await dialog.WaitAsync(TimeSpan.FromSeconds(1)));
+            Assert.Equal(0, actions.Count);
+        });
+
+    [Fact]
+    public Task RunOverlayAsync_CustomNavigationRegistry_DismissesOnBack() =>
+        _ui.Run(async () =>
+        {
+            var actions = new CancellableActions();
+            var manager = new NavigationManager(null, actions);
+            var window = _ui.ShowWindow(new Window());
+            manager.Launch(window);
+            var page = new ViewNavigationWrapper(manager, null);
+            using var binding = window.Bind(ContentControl.ContentProperty, new Binding(nameof(manager.CurrentView)) { Source = manager });
+            page.Initialize(new FirstViewModel(), new ViewDefinition(typeof(UserControl), () => new UserControl()));
+            page.Show(null);
+            Dispatcher.UIThread.RunJobs();
+            var dismissed = new TaskCompletionSource<bool>();
+
+            var overlay = page.RunOverlayAsync(_ => dismissed.Task, () => dismissed.TrySetResult(true));
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+            Assert.Equal(1, actions.Count);
+            Assert.True(await manager.GoBackAsync());
+
+            Assert.True(await overlay.WaitAsync(TimeSpan.FromSeconds(1)));
+            Assert.Equal(0, actions.Count);
+        });
+
+    [Fact]
     public Task BackRequested_OwnedDialog_ConsumesBackBeforePoppingPage() =>
         _ui.Run(async () =>
         {
@@ -97,7 +513,7 @@ public class NavigationHostTests : IAsyncDisposable
             {
                 DialogService.Show(null, new FirstViewModel());
                 DialogService.Show(null, child);
-                var dialog = CancellableActions.RunAsync(() => dismissed.Task, () => dismissed.SetResult(true), window);
+                var dialog = CancellableActions.Default.RunAsync(() => dismissed.Task, () => dismissed.SetResult(true), window);
                 window.RaiseEvent(args);
                 Dispatcher.UIThread.RunJobs();
                 var result = await dialog.WaitAsync(TimeSpan.FromSeconds(1));
@@ -120,7 +536,7 @@ public class NavigationHostTests : IAsyncDisposable
             var args = new RoutedEventArgs(TopLevel.BackRequestedEvent);
             var dismissed = new TaskCompletionSource<bool>();
             Dispatcher.UIThread.RunJobs();
-            var dialog = CancellableActions.RunAsync(() => dismissed.Task, () => dismissed.TrySetResult(true), other);
+            var dialog = CancellableActions.Default.RunAsync(() => dismissed.Task, () => dismissed.TrySetResult(true), other);
             try
             {
                 DialogService.Show(null, new FirstViewModel());
@@ -208,7 +624,7 @@ public class NavigationHostTests : IAsyncDisposable
                 }
             };
 
-            var dialog = CancellableActions.RunAsync(() => dismissed.Task, () => dismissed.SetResult(true), owner);
+            var dialog = CancellableActions.Default.RunAsync(() => dismissed.Task, () => dismissed.SetResult(true), owner);
 
             try
             {
@@ -352,7 +768,7 @@ public class NavigationHostTests : IAsyncDisposable
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
 
-            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "Page-local template");
+            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), x => x.Text == "Page-local template");
             Assert.True(await navigation.GoBackAsync());
             await prompt.WaitAsync(s_testTimeout, TestContext.Current.CancellationToken);
         });
@@ -459,20 +875,17 @@ public class NavigationHostTests : IAsyncDisposable
                 });
             source.Content = "updated";
 
-            Assert.True(CancellableActions.CancelLast(window));
+            Assert.True(CancellableActions.Default.CancelLast(window));
             await second.WaitAsync(s_testTimeout, TestContext.Current.CancellationToken);
             Assert.False(first.IsCompleted);
             Assert.Equal("updated", window.Content);
 
             window.Close();
             await first.WaitAsync(s_testTimeout, TestContext.Current.CancellationToken);
-            Assert.False(CancellableActions.CancelLast(window));
+            Assert.False(CancellableActions.Default.CancelLast(window));
             Assert.Equal("updated", window.Content);
         });
 
-    /// <summary>
-    /// Checks the shared message-box default after Fluent handles Enter.
-    /// </summary>
     [Theory]
     [InlineData(MessageBoxButton.YesNo, false, null)]
     [InlineData(MessageBoxButton.OkCancel, null, null)]

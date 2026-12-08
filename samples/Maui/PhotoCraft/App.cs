@@ -4,9 +4,6 @@ using ReactiveUI.Primitives.Concurrency;
 
 namespace MauiPhotoCraft;
 
-/// <summary>
-/// Registers the launcher window and the external PhotoCraft view.
-/// </summary>
 public class App : Application
 {
         protected override Window CreateWindow(IActivationState? activationState)

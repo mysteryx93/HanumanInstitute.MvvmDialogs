@@ -14,4 +14,3 @@ global using Avalonia.Threading;
 global using Avalonia.Utilities;
 global using HanumanInstitute.MvvmDialogs.Avalonia.Navigation;
 global using HanumanInstitute.MvvmDialogs.FileSystem;
-global using HanumanInstitute.MvvmDialogs.Private;

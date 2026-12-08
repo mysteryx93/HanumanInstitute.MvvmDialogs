@@ -2,14 +2,8 @@ using MvvmDialogs.Samples.Workspace.ViewModels;
 
 namespace MauiWorkspace.Views;
 
-/// <summary>
-/// Displays the tool view for the panel in its binding context.
-/// </summary>
 public partial class ToolPaneView : ContentView
 {
-    /// <summary>
-    /// Loads the available panel templates.
-    /// </summary>
     public ToolPaneView() => InitializeComponent();
 
     // Signals a tap on the clock or interaction with the confirmation option.

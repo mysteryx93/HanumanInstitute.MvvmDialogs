@@ -26,7 +26,7 @@ public static class MauiProgram
         CheckBoxSizing.UseCompactCheckBoxes();
 #if WINDOWS
         builder.ConfigureLifecycleEvents(events => events.AddWindows(windows =>
-            windows.OnWindowCreated(window => window.ExtendsContentIntoTitleBar = false)));
+            windows.OnWindowCreated(x => x.ExtendsContentIntoTitleBar = false)));
 #endif
         builder.Logging.AddDebug();
         builder.Services.AddSingleton<IDialogService>(services =>

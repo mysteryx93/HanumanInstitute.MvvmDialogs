@@ -93,8 +93,13 @@ public class FileFilter
             }));
     }
 
-    // Adds a named choice to a native picker and returns its unique display label.
-    internal string AddPickerChoice(IDictionary<string, IList<string>> choices, IList<string> extensions)
+    /// <summary>
+    /// Adds a named choice to a native picker and returns its unique display label.
+    /// </summary>
+    /// <param name="choices">The picker's named choices.</param>
+    /// <param name="extensions">The extensions for the choice.</param>
+    /// <returns>The unique display label.</returns>
+    public string AddPickerChoice(IDictionary<string, IList<string>> choices, IList<string> extensions)
     {
         var label = NameToString(ExtensionsToString());
         var key = label;

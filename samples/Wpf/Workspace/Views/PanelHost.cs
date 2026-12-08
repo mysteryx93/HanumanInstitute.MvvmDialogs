@@ -10,9 +10,6 @@ namespace MvvmDialogs.Samples.Workspace.Views;
 
 public partial class PanelHost : UserControl
 {
-    /// <summary>
-    /// Loads the panel template and connects the workspace lifecycle.
-    /// </summary>
     public PanelHost()
     {
         InitializeComponent();
@@ -28,7 +25,6 @@ public partial class PanelHost : UserControl
         SizeChanged += (_, args) => ResizeSurface((float)args.NewSize.Width, (float)args.NewSize.Height);
     }
 
-    // Gets or sets the document area inset by docked panels.
     internal FrameworkElement? Documents { get; set; }
 
     // Generate and remove cards through the platform's items host.

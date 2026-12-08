@@ -2,9 +2,6 @@
 
 namespace AvaloniaWorkspace.Browser;
 
-/// <summary>
-/// Hosts the dock workspace in the browser's Avalonia surface.
-/// </summary>
 public static class Program
 {
     // Mounts the single-page app once the WebAssembly runtime is ready.

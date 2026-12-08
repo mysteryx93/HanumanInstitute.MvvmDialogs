@@ -1,8 +1,5 @@
 namespace UnoGallery.ViewModels;
 
-/// <summary>
-/// Navigates to pages and reports modal page results.
-/// </summary>
 public partial class DialogsTabViewModel(IDialogService dialogs) : ReactiveObject
 {
     internal INotifyPropertyChanged Owner { get; set; } = null!;

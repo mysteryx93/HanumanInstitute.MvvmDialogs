@@ -3,9 +3,6 @@ using Microsoft.Maui.Dispatching;
 
 namespace MauiGallery.ViewModels;
 
-/// <summary>
-/// Opens child views and handles close confirmation and elapsed time.
-/// </summary>
 public partial class ChildViewModel(IDialogService dialogs)
     : ReactiveObject, ICloseable, IViewLoaded, IViewClosing, IViewClosed
 {

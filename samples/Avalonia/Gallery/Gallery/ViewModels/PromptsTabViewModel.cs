@@ -5,9 +5,6 @@ using HanumanInstitute.MvvmDialogs.Collections;
 
 namespace AvaloniaGallery.ViewModels;
 
-/// <summary>
-/// Supplies the gallery's prompts tab.
-/// </summary>
 public partial class PromptsTabViewModel : ReactiveObject
 {
     private readonly IDialogService _dialogs;

@@ -35,7 +35,7 @@ public partial class DialogFactory : DialogFactoryBase
         var storage = GetStorage(owner);
         using var acquiredStartFolder = await ApplySharedSettingsAsync(storage, apiSettings, settings);
 
-        return (await storage.OpenFolderPickerAsync(apiSettings)).Select(folder => folder.ToDialog()).ToList();
+        return (await storage.OpenFolderPickerAsync(apiSettings)).Select(x => x.ToDialog()).ToList();
     }
 
     private async Task<IReadOnlyList<IDialogStorageFile>> ShowOpenFileDialogAsync(IView? owner, OpenFileDialogSettings settings)
@@ -53,7 +53,7 @@ public partial class DialogFactory : DialogFactoryBase
         using var acquiredStartFolder = await ApplySharedSettingsAsync(storage, apiSettings, settings);
 
         var result = await storage.OpenFilePickerWithResultAsync(apiSettings).ConfigureAwait(true);
-        var files = (result.Files ?? []).Select(file => file.ToDialog()).ToList();
+        var files = (result.Files ?? []).Select(x => x.ToDialog()).ToList();
         settings.SelectedFileType = files.Count == 0 ? null : FilterFor(filters, choices, result.SelectedFileType);
         return files;
     }
@@ -154,20 +154,20 @@ public partial class DialogFactory : DialogFactoryBase
     // Uses the provider's all-files type so browser pickers can identify the unrestricted choice.
     private FilePickerFileType ToPickerType(FileFilter filter)
     {
-        var extensions = filter.Extensions?.Select(extension => extension.TrimStart('.')).ToArray() ?? [];
+        var extensions = filter.Extensions?.Select(x => x.TrimStart('.')).ToArray() ?? [];
         if (extensions.Contains("*"))
         {
             return FilePickerFileTypes.All;
         }
 
         var types = extensions.Select(GetFileType).ToArray();
-        var appleTypes = types.Select(type => type.AppleType).OfType<string>().Distinct().ToArray();
+        var appleTypes = types.Select(x => x.AppleType).OfType<string>().Distinct().ToArray();
         // Avalonia iOS resolves patterns first. Supply identifiers directly when all extensions are mapped.
-        var useAppleTypes = OperatingSystem.IsIOS() && types.Length > 0 && types.All(type => type.AppleType != null);
+        var useAppleTypes = OperatingSystem.IsIOS() && types.Length > 0 && types.All(x => x.AppleType != null);
         return new FilePickerFileType(filter.NameToString(filter.ExtensionsToString()))
         {
-            Patterns = useAppleTypes ? null : extensions.Select(extension => "*." + extension).ToArray(),
-            MimeTypes = types.Select(type => type.MimeType).OfType<string>().Distinct().ToArray(),
+            Patterns = useAppleTypes ? null : extensions.Select(x => "*." + x).ToArray(),
+            MimeTypes = types.Select(x => x.MimeType).OfType<string>().Distinct().ToArray(),
             AppleUniformTypeIdentifiers = appleTypes
         };
     }

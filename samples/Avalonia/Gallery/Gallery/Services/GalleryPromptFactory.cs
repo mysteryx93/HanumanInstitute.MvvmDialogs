@@ -4,9 +4,6 @@ using HanumanInstitute.MvvmDialogs.Avalonia.MessageBox;
 
 namespace AvaloniaGallery.Services;
 
-/// <summary>
-/// Routes gallery message boxes to the provider selected for the request.
-/// </summary>
 public class GalleryPromptFactory : DialogFactoryBase
 {
     private readonly Dictionary<string, IDialogFactory> _messageBoxes;
@@ -23,9 +20,6 @@ public class GalleryPromptFactory : DialogFactoryBase
     // Selects the DialogHost overlay examples.
     internal const string Overlay = "DialogHost";
 
-    /// <summary>
-    /// Configures the available providers for the gallery host.
-    /// </summary>
     public GalleryPromptFactory(IDialogFactory standard, bool navigation)
         : base(standard.AddFluent(FluentMessageBoxType.ContentDialog).AddDialogHost())
     {
@@ -51,11 +45,8 @@ public class GalleryPromptFactory : DialogFactoryBase
         _standardMessageBox = _messageBoxes[navigation ? Popup : Window];
     }
 
-    // Gets the presentations supported by the current host.
     internal static IReadOnlyList<string> GetPresentations(bool navigation) =>
         navigation ? [Popup, TaskDialog, ContentDialog, Overlay] : [Window, Popup, TaskDialog, ContentDialog, Overlay];
-
-    /// <inheritdoc />
     public override Task<object?> ShowDialogAsync<TSettings>(IView? owner, TSettings settings)
     {
         if (settings is MessageBoxSettings message)

@@ -26,9 +26,11 @@ public class ViewLocatorBase : IDataTemplate, IViewLocator, IViewLocatorNavigati
     /// <inheritdoc />
     public bool ForceSinglePageNavigation { get; set; }
 
-    // Returns the conventional view name before display-mode fallback is applied.
-    // The view model to get the view type for.
-    // The view type name.
+    /// <summary>
+    /// Returns the conventional view name before display-mode fallback is applied.
+    /// </summary>
+    /// <param name="viewModel">The view model to get the view type for.</param>
+    /// <returns>The view type name.</returns>
     protected virtual string GetViewName(object viewModel) =>
         DesktopViewNamingConvention.GetViewName(viewModel.GetType().FullName!);
 
@@ -80,10 +82,12 @@ public class ViewLocatorBase : IDataTemplate, IViewLocator, IViewLocatorNavigati
         return new(viewType, () => CreateViewInstance(viewType));
     }
 
-    // The method used to create the view instance from it's Type.
-    // Uses Activator.CreateInstance(Type) by default.
-    // The type to create a view for.
-    // The created view.
+    /// <summary>
+    /// The method used to create the view instance from its Type.
+    /// Uses Activator.CreateInstance(Type) by default.
+    /// </summary>
+    /// <param name="viewType">The type to create a view for.</param>
+    /// <returns>The created view.</returns>
     protected virtual object CreateViewInstance(Type viewType) => Activator.CreateInstance(viewType)!;
 
     /// <inheritdoc />

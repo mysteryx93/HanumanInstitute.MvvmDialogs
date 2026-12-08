@@ -6,14 +6,8 @@ using WpfGallery.ViewModels;
 
 namespace WpfGallery;
 
-/// <summary>
-/// Registers services and view models for the current application host.
-/// </summary>
 public static class Composition
 {
-    /// <summary>
-    /// Registers and returns the Gallery services.
-    /// </summary>
     public static IDependencyResolver Configure()
     {
         var services = AppLocator.GetLocator();
@@ -27,7 +21,7 @@ public static class Composition
                 return NullLoggerFactory.Instance;
             }
 
-            var factory = LoggerFactory.Create(builder => builder.AddDebug());
+            var factory = LoggerFactory.Create(x => x.AddDebug());
             if (app != null)
             {
                 app.Exit += (_, _) => factory.Dispose();

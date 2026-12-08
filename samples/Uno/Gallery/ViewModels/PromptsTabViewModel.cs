@@ -3,9 +3,6 @@ using HanumanInstitute.MvvmDialogs.Collections;
 
 namespace UnoGallery.ViewModels;
 
-/// <summary>
-/// Shows content dialogs and the framework dialog queue.
-/// </summary>
 public partial class PromptsTabViewModel(IDialogService dialogs) : ReactiveObject
 {
     internal INotifyPropertyChanged Owner { get; set; } = null!;

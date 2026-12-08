@@ -8,9 +8,6 @@ using ReactiveUI.Primitives.Concurrency;
 
 namespace MauiWorkspace;
 
-/// <summary>
-/// Composes the MAUI document and tool workspace.
-/// </summary>
 public static class MauiProgram
 {
     /// <summary>

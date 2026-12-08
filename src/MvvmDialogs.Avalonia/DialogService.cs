@@ -20,15 +20,14 @@ public class DialogService : DialogServiceBase
     /// </summary>
     /// <param name="dialogManager">Class responsible for UI interactions.</param>
     /// <param name="viewModelFactory">Function used to create view model instances. This function is used only by <see cref="IDialogService.CreateViewModel"/> and is not used internally.</param>
-    public DialogService(
-        IDialogManager? dialogManager = null,
-        Func<Type, object?>? viewModelFactory = null)
+    public DialogService(IDialogManager? dialogManager = null, Func<Type, object?>? viewModelFactory = null)
         : base(
             dialogManager ?? new DialogManager(),
             viewModelFactory)
     {
     }
 
-        protected override Type? GetViewType(IView? view) =>
+    /// <inheritdoc />
+    protected override Type? GetViewType(IView? view) =>
         view is ViewNavigationWrapper page ? page.ViewType : base.GetViewType(view);
 }

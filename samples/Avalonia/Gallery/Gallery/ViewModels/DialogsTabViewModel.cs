@@ -2,9 +2,6 @@ using HanumanInstitute.MvvmDialogs.Collections;
 
 namespace AvaloniaGallery.ViewModels;
 
-/// <summary>
-/// Supplies the gallery's dialogs tab.
-/// </summary>
 public partial class DialogsTabViewModel : ReactiveObject
 {
     private readonly IDialogService _dialogs;
@@ -56,9 +53,7 @@ public partial class DialogsTabViewModel : ReactiveObject
         {
             return;
         }
-        var child = _dialogs.CreateViewModel<ChildViewModel>();
-        child.Title = $"Child {++_nextChild}";
-        TrackChild(child);
+        var child = CreateTrackedChild();
         try
         {
             _dialogs.Show(Owner, child);
@@ -69,6 +64,43 @@ public partial class DialogsTabViewModel : ReactiveObject
             Message = "The child could not open.";
             throw;
         }
+    }
+
+    // Shows a child and reports when its presentation has finished.
+    [ReactiveCommand]
+    private async Task ShowChildAsync()
+    {
+        if (!IsWindowed && HasChild)
+        {
+            return;
+        }
+        var child = CreateTrackedChild();
+        Message = "Presenting…";
+        try
+        {
+            await child.PresentAsync(Owner);
+            Message = $"{child.Title} presented.";
+        }
+        catch (OperationCanceledException)
+        {
+            ReleaseChild(child);
+            Message = "Presentation canceled.";
+        }
+        catch
+        {
+            ReleaseChild(child);
+            Message = "The child could not open.";
+            throw;
+        }
+    }
+
+    // Creates and tracks the child before its view starts loading.
+    private ChildViewModel CreateTrackedChild()
+    {
+        var child = _dialogs.CreateViewModel<ChildViewModel>();
+        child.Title = $"Child {++_nextChild}";
+        TrackChild(child);
+        return child;
     }
 
     [ReactiveCommand]

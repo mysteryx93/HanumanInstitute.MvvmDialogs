@@ -2,16 +2,10 @@ using AvaloniaQuickstart.ViewModels;
 
 namespace AvaloniaQuickstart;
 
-/// <summary>
-/// Supplies sample state to the quickstart views in the XAML designer.
-/// </summary>
 public static class DesignData
 {
     private static readonly ServiceProvider s_services = Composition.Configure();
 
-    /// <summary>
-    /// Creates the sample list for the main window.
-    /// </summary>
     public static MainViewModel Main
     {
         get
@@ -23,9 +17,6 @@ public static class DesignData
         }
     }
 
-    /// <summary>
-    /// Creates a name entry with example text.
-    /// </summary>
     public static AddNameViewModel AddName
     {
         get

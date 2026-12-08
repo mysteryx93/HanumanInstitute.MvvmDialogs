@@ -20,9 +20,6 @@ public partial class PanelHost : AbsoluteLayout
     private PointF _panPosition;
     private int? _panId;
 
-    /// <summary>
-    /// Loads the panel template and connects the workspace lifecycle.
-    /// </summary>
     public PanelHost()
     {
         InitializeComponent();
@@ -38,7 +35,6 @@ public partial class PanelHost : AbsoluteLayout
         SizeChanged += (_, _) => ResizeSurface((float)Width, (float)Height);
     }
 
-    // Gets or sets the document area inset by docked panels.
     internal View? Documents { get; set; }
 
     // Keep cards and documents in the same layout so a card only covers its own bounds.
@@ -68,7 +64,7 @@ public partial class PanelHost : AbsoluteLayout
     {
         var panels = model?.Panels.ToArray() ?? [];
         var visible = panels.ToHashSet(ReferenceEqualityComparer.Instance);
-        foreach (var panel in _cards.Keys.Where(panel => !visible.Contains(panel)).ToArray())
+        foreach (var panel in _cards.Keys.Where(x => !visible.Contains(x)).ToArray())
         {
             Children.Remove(_cards[panel]);
             _cards.Remove(panel);

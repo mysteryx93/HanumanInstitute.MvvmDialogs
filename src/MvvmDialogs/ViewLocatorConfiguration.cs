@@ -15,10 +15,7 @@ internal static class ViewLocatorConfiguration
     // The collection that receives configuration errors.
     // Cancels rule parsing.
     // The valid mapping rules.
-    internal static IReadOnlyList<Rule> Read(
-        string text,
-        ICollection<string> errors,
-        System.Threading.CancellationToken cancellationToken = default)
+    internal static IReadOnlyList<Rule> Read(string text, ICollection<string> errors, System.Threading.CancellationToken cancellationToken = default)
     {
         XElement? root;
         try
@@ -106,7 +103,7 @@ internal static class ViewLocatorConfiguration
     // The namespace root for view models.
     // The terminal suffix to match on the model type name.
     // The suffix to substitute for the standard view.
-    // The suffix to substitute for the Avalonia desktop fallback.
+    // The suffix to substitute for the desktop window fallback.
     internal class Rule(
         string? viewAssembly,
         string viewNamespace,
@@ -118,7 +115,7 @@ internal static class ViewLocatorConfiguration
     {
         // Applies the configured suffix to the model type name.
         // The model type name relative to its namespace.
-        // Whether to use the Avalonia desktop suffix.
+        // Whether to use the desktop window suffix.
         // The view type name relative to its namespace.
         internal string GetViewName(string modelName, bool window = false) =>
             DesktopViewNamingConvention.ReplaceSuffix(modelName, suffixViewModel, window ? suffixWindow : suffixView);

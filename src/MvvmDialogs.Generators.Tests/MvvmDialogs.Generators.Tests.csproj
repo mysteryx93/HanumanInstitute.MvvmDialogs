@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>$(CurrentDotNetTargetFramework)</TargetFramework>
+    <TargetFramework>$(DefaultTargetFramework)</TargetFramework>
     <OutputType>Exe</OutputType>
     <RootNamespace>HanumanInstitute.MvvmDialogs.Generators.Tests</RootNamespace>
     <IsPackable>false</IsPackable>
@@ -8,6 +8,8 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
     <PackageReference Include="xunit.v3" />
+    <ProjectReference Include="../MvvmDialogs.Godot.Generators/MvvmDialogs.Godot.Generators.csproj" />
+    <ProjectReference Include="../MvvmDialogs.Godot/MvvmDialogs.Godot.csproj" />
     <ProjectReference Include="../MvvmDialogs.Generators/MvvmDialogs.Generators.csproj" />
   </ItemGroup>
 </Project>

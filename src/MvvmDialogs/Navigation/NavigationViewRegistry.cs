@@ -4,28 +4,39 @@ namespace HanumanInstitute.MvvmDialogs;
 /// <summary>
 /// Tracks views and their event registrations by navigation root on the UI thread.
 /// </summary>
-internal class NavigationViewRegistry<TRoot> where TRoot : class
+/// <typeparam name="TRoot">The navigation root type.</typeparam>
+public class NavigationViewRegistry<TRoot> where TRoot : class
 {
     private readonly List<Entry> _entries = [];
 
     /// <summary>
-    /// Finds the most recently registered eligible view for the model.
+    /// Finds the most recently registered eligible view for the model instance.
     /// </summary>
-    internal IView? FindView(INotifyPropertyChanged model, Predicate<IView> isOpen) =>
-        _entries.FindLast(entry => ReferenceEquals(entry.View.ViewModel, model) && isOpen(entry.View))?.View;
+    /// <param name="model">The ViewModel instance to find.</param>
+    /// <param name="isOpen">Identifies views eligible for lookup.</param>
+    /// <returns>The matching view, or null.</returns>
+    public IView? FindView(INotifyPropertyChanged model, Predicate<IView> isOpen) =>
+        _entries.FindLast(x => ReferenceEquals(x.View.ViewModel, model) && isOpen(x.View))?.View;
 
     /// <summary>
     /// Finds the root associated with a registered view.
     /// </summary>
-    internal TRoot? FindRoot(IView view) => _entries.Find(entry => ReferenceEquals(entry.View, view))?.Root;
+    /// <param name="view">The registered view.</param>
+    /// <returns>The associated root, or null.</returns>
+    public TRoot? FindRoot(IView view) => _entries.Find(x => ReferenceEquals(x.View, view))?.Root;
 
     /// <summary>
-    /// Reserves a view before subscribing to its events and releases that reservation on close or failure.
+    /// Reserves a view and subscribes to its events. Invoke the supplied unregister callback when the view closes.
     /// </summary>
-    /// <exception cref="InvalidOperationException">The view is already registered or its model belongs to another root.</exception>
-    internal IDisposable Register(TRoot root, INotifyPropertyChanged model, IView view, Func<Action, IDisposable> subscribe)
+    /// <param name="root">The navigation root that owns the view.</param>
+    /// <param name="model">The ViewModel instance associated with the view.</param>
+    /// <param name="view">The view to register.</param>
+    /// <param name="subscribe">Subscribes to events and returns a disposable registration.</param>
+    /// <returns>The registration returned by the subscription callback.</returns>
+    /// <exception cref="InvalidOperationException">The view is registered or the model belongs to a different root.</exception>
+    public IDisposable Register(TRoot root, INotifyPropertyChanged model, IView view, Func<Action, IDisposable> subscribe)
     {
-        if (_entries.Any(item => !ReferenceEquals(item.Root, root) && ReferenceEquals(item.View.ViewModel, model)))
+        if (_entries.Any(x => !ReferenceEquals(x.Root, root) && ReferenceEquals(x.View.ViewModel, model)))
         {
             throw new InvalidOperationException("The view model is already registered in another window.");
         }
@@ -60,13 +71,14 @@ internal class NavigationViewRegistry<TRoot> where TRoot : class
     }
 
     /// <summary>
-    /// Removes the root's entries and attempts to dispose every associated registration.
+    /// Removes a root's entries and disposes their registrations.
     /// </summary>
-    /// <exception cref="AggregateException">Disposing one or more registrations failed.</exception>
-    internal void ReleaseRoot(TRoot root)
+    /// <param name="root">The root to release.</param>
+    /// <exception cref="AggregateException">One or more registrations failed to dispose.</exception>
+    public void ReleaseRoot(TRoot root)
     {
-        var entries = _entries.FindAll(entry => ReferenceEquals(entry.Root, root));
-        _entries.RemoveAll(entry => ReferenceEquals(entry.Root, root));
+        var entries = _entries.FindAll(x => ReferenceEquals(x.Root, root));
+        _entries.RemoveAll(x => ReferenceEquals(x.Root, root));
 
         List<Exception>? errors = null;
         foreach (var item in entries)

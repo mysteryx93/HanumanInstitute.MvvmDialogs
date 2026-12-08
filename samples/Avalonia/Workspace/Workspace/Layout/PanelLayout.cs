@@ -15,7 +15,6 @@ internal class PanelLayout
     private int _dockOrder;
     private SizeF _documentSize;
 
-    // Gets or sets the available workspace size.
     internal SizeF SurfaceSize { get; set; }
 
     // Lays out the panels in the workspace and returns the remaining document area.
@@ -36,7 +35,7 @@ internal class PanelLayout
             }
             index++;
         }
-        foreach (var panel in panels.Where(panel => panel.DockEdge.HasValue).OrderBy(panel => panel.DockOrder))
+        foreach (var panel in panels.Where(x => x.DockEdge.HasValue).OrderBy(x => x.DockOrder))
         {
             panel.Bounds = TakeStrip(ref documents, panel.DockEdge!.Value, panel.FloatingBounds.Size);
         }
@@ -83,10 +82,6 @@ internal class PanelLayout
     }
 
     // Starts moving a panel and returns its bounds after undocking.
-    // The panel being moved.
-    // The pointer in workspace coordinates, when available.
-    // The bounds displayed when the drag began.
-    // The origin for the drag.
     internal RectangleF BeginMove(PanelPlacement panel, PointF? pointer, RectangleF displayed)
     {
         if (panel.DockEdge == null)
@@ -110,9 +105,6 @@ internal class PanelLayout
     }
 
     // Moves a floating panel within the workspace.
-    // The panel being moved.
-    // The bounds at the start of the drag.
-    // The pointer displacement.
     internal void Move(PanelPlacement panel, RectangleF origin, SizeF delta)
     {
         origin.Offset(delta.Width, delta.Height);
@@ -120,11 +112,7 @@ internal class PanelLayout
     }
 
     // Finds the docking edge from the pointer and the dragged panel's bounds.
-    // The panel bounds at the start of the drag.
-    // The pointer position at the start of the drag.
-    // The pointer in workspace coordinates.
     // Whether the gesture supplied an absolute pointer location.
-    // The drop edge, if reached by the panel or the pointer.
     internal PanelDockEdge? GetDropEdge(RectangleF origin, PointF start, PointF pointer, bool usePointer = true)
     {
         var dx = pointer.X - start.X;
@@ -152,10 +140,6 @@ internal class PanelLayout
     }
 
     // Resizes a floating panel or changes its requested dock thickness.
-    // The panel being resized.
-    // The displayed bounds at the start of the drag.
-    // The pointer displacement.
-    // The panel's saved size at the start of the drag.
     internal void Resize(PanelPlacement panel, RectangleF origin, SizeF delta, SizeF preferredSize)
     {
         var floating = panel.FloatingBounds;

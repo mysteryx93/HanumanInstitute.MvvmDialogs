@@ -2,9 +2,6 @@ using WpfOokiiFolderPicker.ViewModels;
 
 namespace WpfOokiiFolderPicker;
 
-/// <summary>
-/// Configures the custom folder picker and opens the main window.
-/// </summary>
 public partial class App : Application
 {
         protected override void OnStartup(StartupEventArgs e)

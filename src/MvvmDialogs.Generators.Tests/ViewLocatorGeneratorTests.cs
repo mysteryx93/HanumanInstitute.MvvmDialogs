@@ -10,9 +10,6 @@ public class ViewLocatorGeneratorTests
                                          public class AvailableWindow : Avalonia.Controls.Window { }
                                          """;
 
-    /// <summary>
-    /// Keeps obsolete views and constructors out of a warnings-as-errors consumer.
-    /// </summary>
     [Theory]
     [InlineData("[System.Obsolete] public class RetiredWindow : Avalonia.Controls.Window { }")]
     [InlineData("public class RetiredWindow : Avalonia.Controls.Window { [System.Obsolete] public RetiredWindow() {} }")]
@@ -29,9 +26,6 @@ public class ViewLocatorGeneratorTests
         Assert.DoesNotContain("RetiredWindow", output);
     }
 
-    /// <summary>
-    /// Keeps experimental views and constructors out of a standard consumer.
-    /// </summary>
     [Theory]
     [InlineData("[System.Diagnostics.CodeAnalysis.Experimental(\"UI0001\")] public class PreviewWindow : Avalonia.Controls.Window { }")]
     [InlineData("public class PreviewWindow : Avalonia.Controls.Window { [System.Diagnostics.CodeAnalysis.Experimental(\"UI0001\")] public PreviewWindow() {} }")]
@@ -48,9 +42,6 @@ public class ViewLocatorGeneratorTests
         Assert.DoesNotContain("PreviewWindow", output);
     }
 
-    /// <summary>
-    /// Keeps views from experimental modules out of the app's generated factories.
-    /// </summary>
     [Fact]
     public void Generate_ExperimentalViewModule_SkipsItsFactory()
     {
@@ -75,9 +66,6 @@ public class ViewLocatorGeneratorTests
         Assert.DoesNotContain("PreviewWindow", output);
     }
 
-    /// <summary>
-    /// Resolves Avalonia views when ViewModels and Views are top-level namespaces.
-    /// </summary>
     [Fact]
     public void Generate_TopLevelModelNamespace_RegistersAvaloniaViews()
     {
@@ -99,9 +87,6 @@ public class ViewLocatorGeneratorTests
         Assert.Contains("new global::Views.EditView()), true", output);
     }
 
-    /// <summary>
-    /// Registers a standalone Avalonia view in the display mode its type supports.
-    /// </summary>
     [Theory]
     [InlineData("Window", "false")]
     [InlineData("UserControl", "true")]
@@ -117,13 +102,10 @@ public class ViewLocatorGeneratorTests
         Assert.Empty(result.Generator.Diagnostics);
         Assert.Empty(result.CompilerErrors);
         var output = Assert.Single(result.Generator.GeneratedTrees).ToString();
-        var registration = Assert.Single(output.Split('\n'), line => line.Contains("new global::App.Views.EditView()"));
+        var registration = Assert.Single(output.Split('\n'), x => x.Contains("new global::App.Views.EditView()"));
         Assert.EndsWith($"), {navigation});", registration.TrimEnd('\r'));
     }
 
-    /// <summary>
-    /// Registers matching content and window views with the corresponding platform locator.
-    /// </summary>
     [Theory]
     [InlineData("Microsoft.UI.Xaml.FrameworkElement", "WinUI", "Uno")]
     [InlineData("Microsoft.UI.Xaml.Window", "WinUI", "Uno")]
@@ -150,9 +132,6 @@ public class ViewLocatorGeneratorTests
         }
     }
 
-    /// <summary>
-    /// Resolves a mapping that names the framework's concrete view class directly.
-    /// </summary>
     [Fact]
     public void Generate_ExactFrameworkView_RegistersFactory()
     {
@@ -169,9 +148,6 @@ public class ViewLocatorGeneratorTests
         Assert.Contains("new global::Avalonia.Controls.UserControl()), true", output);
     }
 
-    /// <summary>
-    /// Resolves multiple namespace groups against referenced assemblies and local source.
-    /// </summary>
     [Fact]
     public void Generate_MultipleLibraryRules_CompilesFactoriesInApp()
     {
@@ -240,9 +216,6 @@ public class ViewLocatorGeneratorTests
         Assert.DoesNotContain("PreviewView", output);
     }
 
-    /// <summary>
-    /// Reports competing factories for the same model and display mode.
-    /// </summary>
     [Fact]
     public void Generate_ConflictingRules_ReportsBuildError()
     {
@@ -267,9 +240,6 @@ public class ViewLocatorGeneratorTests
         Assert.Contains("Second.EditWindow", diagnostic.GetMessage());
     }
 
-    /// <summary>
-    /// Points invalid rules back to the additional file.
-    /// </summary>
     [Theory]
     [InlineData("")]
     [InlineData(" \t\r\n")]

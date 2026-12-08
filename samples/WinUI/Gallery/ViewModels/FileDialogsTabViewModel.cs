@@ -3,9 +3,6 @@ using HanumanInstitute.MvvmDialogs.FileSystem;
 
 namespace WinUIGallery.ViewModels;
 
-/// <summary>
-/// Demonstrates WinUI file and folder pickers.
-/// </summary>
 public partial class FileDialogsTabViewModel(IDialogService dialogs) : ObservableObject
 {
     internal INotifyPropertyChanged Owner { get; set; } = null!;
@@ -51,7 +48,7 @@ public partial class FileDialogsTabViewModel(IDialogService dialogs) : Observabl
         var files = await dialogs.ShowOpenFilesDialogAsync(PickerOwner, settings);
         try
         {
-            Message = files.Count == 0 ? "Open cancelled." : $"Selected: {string.Join(", ", files.Select(file => file.Path))}";
+            Message = files.Count == 0 ? "Open cancelled." : $"Selected: {string.Join(", ", files.Select(x => x.Path))}";
         }
         finally
         {
@@ -97,7 +94,7 @@ public partial class FileDialogsTabViewModel(IDialogService dialogs) : Observabl
         var folders = await dialogs.ShowOpenFoldersDialogAsync(PickerOwner, settings);
         try
         {
-            Message = folders.Count == 0 ? "Folder selection cancelled." : $"Selected: {string.Join(", ", folders.Select(folder => folder.Path))}";
+            Message = folders.Count == 0 ? "Folder selection cancelled." : $"Selected: {string.Join(", ", folders.Select(x => x.Path))}";
         }
         finally
         {

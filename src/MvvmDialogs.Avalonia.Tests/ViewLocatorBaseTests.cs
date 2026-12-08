@@ -10,9 +10,6 @@ namespace HanumanInstitute.MvvmDialogs.Avalonia.Tests;
 /// </summary>
 public class ViewLocatorBaseTests
 {
-    /// <summary>
-    /// Opens a desktop window by convention through the default dialog service.
-    /// </summary>
     [Fact]
     public async Task Show_StandaloneDesktopView_UsesRuntimeMapping()
     {
@@ -36,9 +33,6 @@ public class ViewLocatorBaseTests
         });
     }
 
-    /// <summary>
-    /// Selects the window for desktop and the user control for single-page navigation.
-    /// </summary>
     [Theory]
     [InlineData(false, typeof(FirstWindow))]
     [InlineData(true, typeof(FirstView))]
@@ -55,9 +49,6 @@ public class ViewLocatorBaseTests
         Assert.Equal(expected, view.ViewType);
     }
 
-    /// <summary>
-    /// Resolves a window from a referenced assembly using the app's namespace rule.
-    /// </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -73,9 +64,6 @@ public class ViewLocatorBaseTests
         Assert.Equal(typeof(NavigationRootWindow), view.ViewType);
     }
 
-    /// <summary>
-    /// Resolves the mapped view in the app assembly for the active display mode.
-    /// </summary>
     [Theory]
     [InlineData(false, typeof(FirstWindow))]
     [InlineData(true, typeof(FirstView))]
@@ -92,9 +80,6 @@ public class ViewLocatorBaseTests
         Assert.Equal(expected, view.ViewType);
     }
 
-    /// <summary>
-    /// Rejects a conventional window when the app requires a navigation view.
-    /// </summary>
     [Fact]
     public void Locate_WindowOnlyInNavigation_ThrowsTypeLoadException()
     {
@@ -109,9 +94,6 @@ public class ViewLocatorBaseTests
         Assert.ThrowsAny<TypeLoadException>(act);
     }
 
-    /// <summary>
-    /// Leaves models with no embeddable view available to other templates.
-    /// </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -128,9 +110,6 @@ public class ViewLocatorBaseTests
         Assert.False(matched);
     }
 
-    /// <summary>
-    /// Embeds a custom-named control from the configured view assembly on desktop.
-    /// </summary>
     [Fact]
     public async Task Build_DesktopContentWithCustomViewName_ResolvesTemplate()
     {
@@ -149,9 +128,6 @@ public class ViewLocatorBaseTests
         });
     }
 
-    /// <summary>
-    /// Propagates a factory failure through the template entry point.
-    /// </summary>
     [Fact]
     public void Build_FactoryThrowsTypeLoadException_PropagatesFailure()
     {
@@ -167,9 +143,6 @@ public class ViewLocatorBaseTests
         Assert.Same(failure, Assert.Throws<TypeLoadException>(act));
     }
 
-    /// <summary>
-    /// Uses the custom type name in the assembly selected by the mapping.
-    /// </summary>
     [Fact]
     public void Locate_OverriddenViewName_FindsViewInConfiguredAssembly()
     {

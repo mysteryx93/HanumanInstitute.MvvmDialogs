@@ -2,16 +2,10 @@ using MvvmDialogs.Samples;
 
 namespace WinUIGallery.ViewModels;
 
-/// <summary>
-/// Holds the examples that share the gallery window as their dialog owner.
-/// </summary>
 public partial class MainViewModel : ObservableObject
 {
     private readonly IDialogService _dialogs;
 
-    /// <summary>
-    /// Gives each tab this gallery window as its dialog owner.
-    /// </summary>
     public MainViewModel(IDialogService dialogService, DialogsTabViewModel dialogs, FileDialogsTabViewModel fileDialogs, PromptsTabViewModel prompts)
     {
         _dialogs = dialogService;
@@ -27,9 +21,6 @@ public partial class MainViewModel : ObservableObject
     public FileDialogsTabViewModel FileDialogs { get; }
     public PromptsTabViewModel Prompts { get; }
 
-    /// <summary>
-    /// Gets the country selection example for this gallery window.
-    /// </summary>
     public SelectionViewModel Selection { get; } = new();
 
     // Opens an independent gallery window.

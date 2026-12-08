@@ -4,11 +4,8 @@ using ReactiveUI.Primitives.Signals;
 
 namespace AvaloniaGallery.ViewModels;
 
-/// <summary>
-/// Opens child views and handles close confirmation and dialog results.
-/// </summary>
 public partial class ChildViewModel : ReactiveObject,
-    ICloseable, IViewLoaded, IViewClosing, IViewClosed
+    ICloseable, IViewLoaded, IViewClosing, IViewClosed, IAppPage
 {
     private IDisposable? _clock;
     private long _openedAt;
@@ -26,15 +23,8 @@ public partial class ChildViewModel : ReactiveObject,
         _navigation = (dialogs.DialogManager as DialogManager)?.NavigationManager;
         IsNavigation = _navigation != null;
         Close = ReactiveCommand.Create(() => RequestClose?.Invoke(this, EventArgs.Empty));
-        Back = ReactiveCommand.CreateFromTask(async () =>
-        {
-            if (_navigation?.CanGoBack == true)
-            {
-                await _navigation.GoBackAsync();
-            }
-        });
         OpenOwnedDialog = ReactiveCommand.CreateFromTask(OpenOwnedDialogAsync);
-        OpenChild = ReactiveCommand.Create(OpenNestedChild);
+        OpenChild = ReactiveCommand.CreateFromTask(OpenNestedChildAsync);
     }
 
     public event EventHandler? RequestClose;
@@ -49,10 +39,21 @@ public partial class ChildViewModel : ReactiveObject,
     [Reactive]
     public partial string? OwnedDialogResult { get; set; }
 
+    /// <summary>
+    /// Gets the progress of the awaited presentation.
+    /// </summary>
+    [Reactive]
+    public partial string? PresentationStatus { get; private set; }
+
+    /// <summary>
+    /// Gets or sets whether a nested page keeps this page in Back history.
+    /// </summary>
+    [Reactive]
+    public partial bool KeepPageInHistory { get; set; } = true;
+
     public bool IsNavigation { get; }
 
     public RxCommandVoid Close { get; }
-    public RxCommandVoid Back { get; }
     public RxCommandVoid OpenOwnedDialog { get; }
     public RxCommandVoid OpenChild { get; }
 
@@ -97,11 +98,33 @@ public partial class ChildViewModel : ReactiveObject,
         Closed?.Invoke(this, EventArgs.Empty);
     }
 
-    private void OpenNestedChild()
+    // Presents a nested child with the chosen history behavior.
+    private async Task OpenNestedChildAsync()
     {
         var child = _dialogs.CreateViewModel<ChildViewModel>();
         child.Title = $"{Title}.{++_nextChild}";
-        _dialogs.Show(this, child);
+        var options = IsNavigation ? new ShowOptions
+        {
+            History = KeepPageInHistory ? NavigationHistoryAction.Push : NavigationHistoryAction.Replace
+        } : null;
+        try
+        {
+            await child.PresentAsync(this, options);
+        }
+        catch (OperationCanceledException)
+        {
+            PresentationStatus = "Presentation canceled.";
+        }
+    }
+
+    /// <summary>
+    /// Shows this child and updates its status when presentation completes.
+    /// </summary>
+    internal async Task PresentAsync(INotifyPropertyChanged owner, ShowOptions? options = null)
+    {
+        PresentationStatus = "Presenting…";
+        await _dialogs.ShowAsync(owner, this, options);
+        PresentationStatus = "Presentation complete.";
     }
 
     // Shows a dialog owned by this child page or window.

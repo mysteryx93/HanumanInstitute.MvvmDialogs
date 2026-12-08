@@ -2,7 +2,7 @@
   <Import Project="../../Directory.Build.props" />
 
   <PropertyGroup>
-    <TargetFramework>$(CurrentDotNetTargetFramework)-windows10.0.19041.0</TargetFramework>
+    <TargetFramework>$(DefaultTargetFramework)-windows10.0.19041.0</TargetFramework>
     <OutputType>WinExe</OutputType>
     <UseWinUI>true</UseWinUI>
     <WindowsPackageType>None</WindowsPackageType>

@@ -283,6 +283,5 @@ internal static class CountryData
         new("Zimbabwe", "ZW"),
     ];
 
-    // Gets the complete offline list in country-code order.
     internal static IReadOnlyList<CountryViewModel> All { get; } = Array.AsReadOnly(s_countries);
 }

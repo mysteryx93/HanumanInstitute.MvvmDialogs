@@ -2,9 +2,9 @@
   <Import Project="../../Directory.Build.props" />
 
   <PropertyGroup>
-    <TargetFrameworks>$(CurrentDotNetTargetFramework)-android</TargetFrameworks>
-    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('osx'))">$(TargetFrameworks);$(CurrentDotNetTargetFramework)-ios;$(CurrentDotNetTargetFramework)-maccatalyst</TargetFrameworks>
-    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);$(CurrentDotNetTargetFramework)-windows10.0.19041.0</TargetFrameworks>
+    <TargetFrameworks>$(DefaultTargetFramework)-android</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('osx'))">$(TargetFrameworks);$(DefaultTargetFramework)-ios;$(DefaultTargetFramework)-maccatalyst</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);$(DefaultTargetFramework)-windows10.0.19041.0</TargetFrameworks>
     <TargetFrameworks Condition="'$(MauiSampleFrameworks)' != ''">$(MauiSampleFrameworks)</TargetFrameworks>
     <OutputType>Exe</OutputType>
     <UseMaui>true</UseMaui>

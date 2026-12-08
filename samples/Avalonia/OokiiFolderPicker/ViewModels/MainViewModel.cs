@@ -1,8 +1,5 @@
 namespace OokiiFolderPicker.ViewModels;
 
-/// <summary>
-/// Selects a folder through the dialog service.
-/// </summary>
 public partial class MainViewModel(IDialogService dialogs) : ObservableObject
 {
     [ObservableProperty]

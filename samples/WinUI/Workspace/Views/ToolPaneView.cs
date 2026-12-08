@@ -3,14 +3,8 @@ using MvvmDialogs.Samples.Workspace.ViewModels;
 
 namespace MvvmDialogs.Samples.Workspace;
 
-/// <summary>
-/// Displays the tool view for the panel in its data context.
-/// </summary>
 public partial class ToolPaneView : UserControl
 {
-    /// <summary>
-    /// Loads the available panel templates.
-    /// </summary>
     public ToolPaneView()
     {
         InitializeComponent();

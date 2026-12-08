@@ -16,11 +16,60 @@ public interface IDialogManager
     public bool AllowConcurrentDialogs { get; set; }
 
     /// <summary>
+    /// Gets or sets the defaults for Show and ShowAsync ShowOptions.
+    /// </summary>
+    ShowOptions DefaultShowOptions { get; }
+
+    /// <summary>
     /// Shows a new window of specified type.
     /// </summary>
+    /// <remarks>Off the UI thread, some platforms post presentation; failures then occur on the UI thread. Use ShowAsync to await presentation and observe its failures.</remarks>
     /// <param name="ownerViewModel">A view model that represents the owner window of the dialog.</param>
     /// <param name="viewModel">The view model of the new dialog.</param>
+    /// <exception cref="InvalidOperationException">The owner is not registered, or another page change is awaiting its transition.</exception>
+    /// <exception cref="OperationCanceledException">The navigation host has closed.</exception>
     void Show(INotifyPropertyChanged? ownerViewModel, INotifyPropertyChanged viewModel);
+
+    /// <summary>
+    /// Shows a new window of specified type.
+    /// </summary>
+    /// <remarks>Off the UI thread, some platforms post presentation; failures then occur on the UI thread. Use ShowAsync to await presentation and observe its failures.</remarks>
+    /// <param name="ownerViewModel">A view model that represents the owner window of the dialog.</param>
+    /// <param name="viewModel">The view model of the new dialog.</param>
+    /// <param name="options">Overrides the default navigation settings, or null to use them.</param>
+    /// <exception cref="InvalidOperationException">The owner is not registered, or another page change is awaiting its transition.</exception>
+    /// <exception cref="OperationCanceledException">The navigation host has closed.</exception>
+    void Show(INotifyPropertyChanged? ownerViewModel, INotifyPropertyChanged viewModel, ShowOptions? options);
+
+    /// <summary>
+    /// Shows a modeless view with the default navigation settings and waits until it is presented.
+    /// </summary>
+    /// <param name="ownerViewModel">The view model that requests the view, or null.</param>
+    /// <param name="viewModel">The view model of the new view.</param>
+    /// <exception cref="InvalidOperationException">The owner is not registered, or another page change is awaiting its transition.</exception>
+    /// <exception cref="OperationCanceledException">The owner or the navigation host closed before the view was presented.</exception>
+    Task ShowAsync(INotifyPropertyChanged? ownerViewModel, INotifyPropertyChanged viewModel);
+
+    /// <summary>
+    /// Shows a modeless view and waits until it is presented.
+    /// </summary>
+    /// <param name="ownerViewModel">The view model that requests the view, or null.</param>
+    /// <param name="viewModel">The view model of the new view.</param>
+    /// <param name="options">Overrides the default navigation settings, or null to use them.</param>
+    /// <exception cref="InvalidOperationException">The owner is not registered, or another page change is awaiting its transition.</exception>
+    /// <exception cref="OperationCanceledException">The owner or the navigation host closed before the view was presented.</exception>
+    Task ShowAsync(INotifyPropertyChanged? ownerViewModel, INotifyPropertyChanged viewModel, ShowOptions? options);
+
+    /// <summary>
+    /// Shows a modeless view and waits until it is presented.
+    /// </summary>
+    /// <param name="ownerViewModel">The view model that requests the view, or null.</param>
+    /// <param name="viewModel">The view model of the new view.</param>
+    /// <param name="options">Overrides the default navigation settings, or null to use them.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="InvalidOperationException">The owner is not registered, or another page change is awaiting its transition.</exception>
+    /// <exception cref="OperationCanceledException">The request was cancelled, or the owner or the navigation host closed before the view was presented.</exception>
+    Task ShowAsync(INotifyPropertyChanged? ownerViewModel, INotifyPropertyChanged viewModel, ShowOptions? options, CancellationToken cancellationToken);
 
     /// <summary>
     /// Shows a new dialog of specified type.

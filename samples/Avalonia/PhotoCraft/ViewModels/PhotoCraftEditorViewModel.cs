@@ -177,9 +177,9 @@ internal partial class PhotoCraftEditorViewModel(PhotoCraftDocument document, ID
             target = "pixels"
         })));
 
-    private Task UndoAsync() => EditAsync(editor => editor.ExecuteAsync("edit.undo"));
+    private Task UndoAsync() => EditAsync(x => x.ExecuteAsync("edit.undo"));
 
-    private Task RedoAsync() => EditAsync(editor => editor.ExecuteAsync("edit.redo"));
+    private Task RedoAsync() => EditAsync(x => x.ExecuteAsync("edit.redo"));
 
     private void ShowPhotoCraft() => RequestActivate?.Invoke(this, EventArgs.Empty);
 

@@ -31,7 +31,7 @@ public class ViewLocatorGenerator : IIncrementalGenerator
         var types = context.SyntaxProvider.CreateSyntaxProvider(
                 static (node, _) => node is TypeDeclarationSyntax,
                 static (syntax, cancellation) => syntax.SemanticModel.GetDeclaredSymbol((TypeDeclarationSyntax)syntax.Node, cancellation))
-            .Where(static type => type is not null)
+            .Where(static x => x is not null)
             .Collect();
 
         var mappingFiles = context.AdditionalTextsProvider.Where(ViewMappingConfiguration.IsMappingFile).Collect();
@@ -44,11 +44,8 @@ public class ViewLocatorGenerator : IIncrementalGenerator
 
     // Emits app-local partial locators for the platform packages in the compilation.
     private static void Emit(
-        SourceProductionContext context,
-        Compilation compilation,
-        IEnumerable<INamedTypeSymbol> types,
-        IEnumerable<AdditionalText> mappingFiles,
-        string? rootNamespace)
+        SourceProductionContext context, Compilation compilation, IEnumerable<INamedTypeSymbol> types,
+        IEnumerable<AdditionalText> mappingFiles, string? rootNamespace)
     {
         var wpf = compilation.GetTypeByMetadataName(LocatorNamespace + ".Wpf.GeneratedViewLocatorBase");
         var avalonia = compilation.GetTypeByMetadataName(LocatorNamespace + ".Avalonia.GeneratedViewLocatorBase");
@@ -103,13 +100,13 @@ public class ViewLocatorGenerator : IIncrementalGenerator
         if (ns.Length > 0)
         {
             var names = ns.Split('.');
-            if (names.Any(segment => !SyntaxFacts.IsValidIdentifier(segment) && SyntaxFacts.GetKeywordKind(segment) == SyntaxKind.None))
+            if (names.Any(x => !SyntaxFacts.IsValidIdentifier(x) && SyntaxFacts.GetKeywordKind(x) == SyntaxKind.None))
             {
                 context.ReportDiagnostic(Diagnostic.Create(s_invalidNamespace, Location.None, ns));
                 return;
             }
-            var segments = names.Select(segment =>
-                SyntaxFacts.GetKeywordKind(segment) == SyntaxKind.None ? segment : "@" + segment);
+            var segments = names.Select(x =>
+                SyntaxFacts.GetKeywordKind(x) == SyntaxKind.None ? x : "@" + x);
             source.Append("namespace ").AppendLine(string.Join(".", segments)).AppendLine("{");
         }
         foreach (var platform in platforms)
@@ -132,12 +129,7 @@ public class ViewLocatorGenerator : IIncrementalGenerator
         context.AddSource("GeneratedViewLocator.g.cs", source.ToString());
 
         // Resolves a platform's mappings and registers them for the same display mode.
-        void AppendPlatformMappings(
-            INamedTypeSymbol? locator,
-            string frameworkView,
-            string mode,
-            bool? navigation = null,
-            string? additionalView = null)
+        void AppendPlatformMappings(INamedTypeSymbol? locator, string frameworkView, string mode, bool? navigation = null, string? additionalView = null)
         {
             if (locator is not null)
             {
@@ -153,14 +145,12 @@ public class ViewLocatorGenerator : IIncrementalGenerator
 
     // Writes the direct constructor calls for one platform and display mode.
     private static void AppendMappings(
-        StringBuilder source,
-        INamedTypeSymbol locator,
-        IEnumerable<KeyValuePair<INamedTypeSymbol, INamedTypeSymbol>> mappings,
-        bool? navigation = null)
+        StringBuilder source, INamedTypeSymbol locator,
+        IEnumerable<KeyValuePair<INamedTypeSymbol, INamedTypeSymbol>> mappings, bool? navigation = null)
     {
         var locatorType = locator.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         var modeArgument = navigation.HasValue ? (navigation.Value ? ", true" : ", false") : "";
-        foreach (var mapping in mappings.OrderBy(pair => pair.Key.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), StringComparer.Ordinal))
+        foreach (var mapping in mappings.OrderBy(x => x.Key.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), StringComparer.Ordinal))
         {
             var modelType = mapping.Key.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
             var viewType = mapping.Value.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);

@@ -2,7 +2,7 @@
   <Import Project="../../Directory.Build.props" />
 
   <PropertyGroup>
-    <TargetFramework>$(CurrentDotNetTargetFramework)-windows</TargetFramework>
+    <TargetFramework>$(DefaultTargetFramework)-windows</TargetFramework>
   </PropertyGroup>
   <PropertyGroup Condition="!$(MSBuildProjectName.EndsWith('.Tests'))">
     <OutputType>WinExe</OutputType>

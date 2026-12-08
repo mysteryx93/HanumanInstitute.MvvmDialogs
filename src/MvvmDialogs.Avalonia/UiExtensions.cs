@@ -36,7 +36,7 @@ public static class UiExtensions
         }
         if (navigationManager is NavigationManager manager)
         {
-            var existing = manager.FindOpenView(viewModel);
+            var existing = manager.Stack.FindOpenView(viewModel);
             if (existing != null && ReferenceEquals(existing.Ref, view) &&
                 (closingHandler == null || Equals(closingHandler, existing.ClosingHandler)))
             {

@@ -2,9 +2,6 @@ using System.Diagnostics;
 
 namespace WinUIGallery.ViewModels;
 
-/// <summary>
-/// Opens child views and handles close confirmation and elapsed time.
-/// </summary>
 public partial class ChildViewModel(IDialogService dialogs)
     : ObservableObject, ICloseable, IViewLoaded, IViewClosing, IViewClosed
 {

@@ -383,23 +383,23 @@ public class NavigationTests
     }
 
     [Fact]
-    public async Task ShowDialogAsync_AlreadyOpenModeless_RejectsDuplicate()
+    public void ShowDialogAsync_AlreadyOpenModeless_OpensModalEntry()
     {
         var owner = new FirstViewModel();
         var editor = new SecondViewModel();
         DialogService.Show(null, editor);
         DialogService.Show(null, owner);
 
-        var act = () => DialogService.ShowDialogAsync(owner, editor).WaitAsync(TimeSpan.FromSeconds(1));
+        var pending = DialogService.ShowDialogAsync(owner, editor);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(act);
+        Assert.False(pending.IsCompleted);
         Assert.Equal(
             new INotifyPropertyChanged[]
             {
-                editor, owner
+                editor, owner, editor
             },
             NavigationManager.History);
-        Assert.Same(owner, NavigationManager.CurrentViewModel);
+        Assert.Same(editor, NavigationManager.CurrentViewModel);
     }
 
     [Fact]
@@ -577,7 +577,7 @@ public class NavigationTests
         var results = await Task.WhenAll(first, second).WaitAsync(TestContext.Current.CancellationToken);
 
         Assert.True(waitingForApproval);
-        Assert.All(results, result => Assert.True(result));
+        Assert.All(results, x => Assert.True(x));
         Assert.Equal(1, confirmations);
         Assert.Same(root, Assert.Single(NavigationManager.History));
     }

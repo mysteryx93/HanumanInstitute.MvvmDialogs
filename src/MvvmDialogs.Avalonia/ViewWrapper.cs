@@ -5,7 +5,6 @@ namespace HanumanInstitute.MvvmDialogs.Avalonia;
 /// <summary>
 /// Class wrapping an instance of Avalonia <see cref="Window"/> within <see cref="IView"/>.
 /// </summary>
-/// <seealso cref="IView" />
 public class ViewWrapper : IView
 {
     /// <summary>

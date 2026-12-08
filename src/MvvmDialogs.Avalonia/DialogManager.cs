@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Avalonia.Animation;
 using Avalonia.Media;
 using Microsoft.Extensions.Logging;
 
@@ -13,13 +14,19 @@ public class DialogManager : DialogManagerBase<ContentControl>
     private readonly NavigationManager? _navigationManager;
     private readonly IDispatcher _dispatcher;
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Creates an Avalonia dialog manager and attaches the navigation root when using page navigation.
+    /// </summary>
+    /// <param name="viewLocator">Maps view models to Avalonia views.</param>
+    /// <param name="dialogFactory">Creates framework dialogs.</param>
+    /// <param name="logger">Receives dialog log messages.</param>
+    /// <param name="dispatcher">Dispatches view operations to the UI thread.</param>
+    /// <param name="customNavigationRoot">An optional navigation layout or desktop window.</param>
+    /// <param name="navigationTransition">The presenter's default animation. A custom presenter or transition takes precedence.</param>
     public DialogManager(
-        IViewLocator? viewLocator = null,
-        IDialogFactory? dialogFactory = null,
-        ILogger<DialogManager>? logger = null,
-        IDispatcher? dispatcher = null,
-        Control? customNavigationRoot = null)
+        IViewLocator? viewLocator = null, IDialogFactory? dialogFactory = null,
+        ILogger<DialogManager>? logger = null, IDispatcher? dispatcher = null,
+        Control? customNavigationRoot = null, IPageTransition? navigationTransition = null)
         :
         base(viewLocator ?? new ViewLocatorBase(), dialogFactory ?? new DialogFactory(), logger)
     {
@@ -27,7 +34,8 @@ public class DialogManager : DialogManagerBase<ContentControl>
         if (Application.Current?.ApplicationLifetime is ISingleViewApplicationLifetime ||
             ViewLocator is IViewLocatorNavigation { UseSinglePageNavigation: true })
         {
-            _navigationManager = new(ConfirmViewClosingAsync);
+            _navigationManager = new(ConfirmViewClosingAsync, null, navigationTransition);
+            _navigationManager.Stack.Defaults = DefaultShowOptions;
             _navigationManager.Launch(customNavigationRoot);
         }
     }
@@ -37,7 +45,13 @@ public class DialogManager : DialogManagerBase<ContentControl>
     /// </summary>
     public INavigationManager? NavigationManager => _navigationManager;
 
-        protected override bool IsDesignMode => Design.IsDesignMode;
+    /// <summary>
+    /// Gets the active desktop navigation window, or null when navigation has no window.
+    /// </summary>
+    public Window? NavigationWindow => _navigationManager?.RootWindow;
+
+    /// <inheritdoc />
+    protected override bool IsDesignMode => Design.IsDesignMode;
 
     /// <inheritdoc />
     public override IDisposable RegisterView(INotifyPropertyChanged viewModel, IView dialog, IView? owner = null)
@@ -89,7 +103,8 @@ public class DialogManager : DialogManagerBase<ContentControl>
     private IView? FindOrWrapWindow(Window? window) =>
         window == null ? null : FindManagedWindow(window) ?? window.AsWrapper();
 
-        protected override IEnumerable<IView>? GetOwnedViews(IView owner)
+    /// <inheritdoc />
+    protected override IEnumerable<IView>? GetOwnedViews(IView owner)
     {
         var window = (Window)owner.RefObj;
         if (FindManagedWindow(window) != owner)
@@ -103,7 +118,8 @@ public class DialogManager : DialogManagerBase<ContentControl>
         return window.OwnedWindows.Select(FindManagedWindow).OfType<IView>();
     }
 
-        protected override IView CreateViewWrapper(INotifyPropertyChanged viewModel, ViewDefinition viewDef)
+    /// <inheritdoc />
+    protected override IView CreateViewWrapper(INotifyPropertyChanged viewModel, ViewDefinition viewDef)
     {
         var expectedType = _navigationManager != null ? typeof(UserControl) : typeof(Window);
         if (!expectedType.IsAssignableFrom(viewDef.ViewType))
@@ -112,7 +128,7 @@ public class DialogManager : DialogManagerBase<ContentControl>
                 $"Dialog view {viewDef.ViewType.FullName} for {viewModel.GetType().FullName} must derive from {expectedType.FullName}.");
         }
         return _navigationManager is { } navigation
-            ? new ViewNavigationWrapper(navigation, ConfirmViewClosingAsync)
+            ? navigation.CreateWrapper()
             : new ViewWrapper();
     }
 
@@ -124,7 +140,7 @@ public class DialogManager : DialogManagerBase<ContentControl>
     {
         if (_navigationManager is { } navigation)
         {
-            return navigation.FindOpenView(viewModel);
+            return navigation.Stack.FindOpenView(viewModel);
         }
         var window = Windows.FirstOrDefault(x => ReferenceEquals(viewModel, x.DataContext));
         return FindOrWrapWindow(window);
@@ -163,7 +179,8 @@ public class DialogManager : DialogManagerBase<ContentControl>
         return parent.AsWrapper();
     }
 
-        protected override void Dispatch(Action action)
+    /// <inheritdoc />
+    protected override void Dispatch(Action action)
     {
         if (_dispatcher.CheckAccess())
         {
@@ -175,6 +192,7 @@ public class DialogManager : DialogManagerBase<ContentControl>
         }
     }
 
-        protected override Task<T> DispatchAsync<T>(Func<T> action) =>
+    /// <inheritdoc />
+    protected override Task<T> DispatchAsync<T>(Func<T> action) =>
         _dispatcher.CheckAccess() ? Task.FromResult(action()) : UiExtensions.RunUiAsync(_dispatcher, action, DispatcherPriority.Render);
 }

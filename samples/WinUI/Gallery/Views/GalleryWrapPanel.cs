@@ -3,9 +3,6 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace MvvmDialogs.Samples.Views;
 
-/// <summary>
-/// Fits prompt controls into rows according to their measured widths.
-/// </summary>
 public class GalleryWrapPanel : Panel
 {
         protected override Size MeasureOverride(Size availableSize) => LayoutRows(availableSize.Width, arrange: false);

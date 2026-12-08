@@ -3,15 +3,10 @@ using MvvmDialogs.Samples.PhotoCraft;
 
 namespace AvaloniaPhotoCraft;
 
-/// <summary>
-/// Registers the launcher window and the external PhotoCraft view.
-/// </summary>
 public class App : Application
 {
-    /// <inheritdoc />
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
-    /// <inheritdoc />
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime && !Design.IsDesignMode)

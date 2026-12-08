@@ -29,17 +29,54 @@ public abstract class NavigationPage<TView> : IView
                 supplied.TryGetTarget(out var target) ? target : Activator.CreateInstance(viewType)!);
     }
 
-    internal ViewDefinition ViewDef { get; set; }
+    /// <summary>
+    /// Gets or sets how this opening retains its inactive view.
+    /// </summary>
+    internal NavigationCacheMode CacheView
+    {
+        get => _cacheView;
+        set
+        {
+            _retainedView = value == NavigationCacheMode.StrongCache ? Ref : null;
+            _cacheView = value;
+        }
+    }
+    private NavigationCacheMode _cacheView = NavigationCacheMode.WeakCache;
+    private TView? _retainedView;
 
-    // Gets the type of the live control or the type recorded in its view definition.
-    internal Type ViewType => Ref?.GetType() ?? ViewDef.ViewType;
+    /// <summary>
+    /// Releases the inactive native view while keeping the logical opening and its model.
+    /// </summary>
+    public virtual void ReleaseView() => Ref = null;
+
+    /// <summary>
+    /// Prepares a native view before the current page is retired.
+    /// </summary>
+    /// <param name="view">The view being revealed.</param>
+    public virtual void PrepareToReveal(TView view) { }
+
+    /// <summary>
+    /// Gets the definition used to create the page view.
+    /// </summary>
+    public ViewDefinition ViewDef { get; private set; }
+
+    /// <summary>
+    /// Gets the type of the live view or its registered view type.
+    /// </summary>
+    public Type ViewType => Ref?.GetType() ?? ViewDef.ViewType;
 
     internal TaskCompletionSource<bool>? Completion { get; set; }
     internal Task<bool>? PendingClose { get; set; }
-    internal bool IsConfirming { get; private set; }
+    /// <summary>
+    /// Gets whether the page is waiting for a close decision.
+    /// </summary>
+    public bool IsConfirming { get; private set; }
 
-    // Creates or reuses the page content and binds its model.
-    protected internal TView Realize()
+    /// <summary>
+    /// Creates or reuses the page content and binds its model.
+    /// </summary>
+    /// <returns>The page content.</returns>
+    public TView Realize()
     {
         var view = Ref;
         if (view == null)
@@ -51,7 +88,11 @@ public abstract class NavigationPage<TView> : IView
         return view;
     }
 
-    // Assigns the model to the platform view.
+    /// <summary>
+    /// Assigns the model to the platform view.
+    /// </summary>
+    /// <param name="view">The page content.</param>
+    /// <param name="model">The page's view model.</param>
     protected abstract void Bind(TView view, INotifyPropertyChanged model);
 
     /// <summary>
@@ -60,12 +101,16 @@ public abstract class NavigationPage<TView> : IView
     public IView? Owner { get; set; }
 
     /// <summary>
-    /// Gets the live view while it remains reachable by the host.
+    /// Gets the live or cached view.
     /// </summary>
     public TView? Ref
     {
-        get => _ref != null && _ref.TryGetTarget(out var view) ? view : null;
-        internal set => _ref = value is null ? null : new WeakReference<TView>(value);
+        get => _retainedView ?? (_ref != null && _ref.TryGetTarget(out var view) ? view : null);
+        set
+        {
+            _ref = value is null ? null : new WeakReference<TView>(value);
+            _retainedView = CacheView == NavigationCacheMode.StrongCache ? value : null;
+        }
     }
     private WeakReference<TView>? _ref;
 
@@ -92,8 +137,10 @@ public abstract class NavigationPage<TView> : IView
     internal void ContinueOpeningFrom(NavigationPage<TView> previous) =>
         _loadNotification = previous.GetLoadNotification();
 
-    // Raises the wrapper event and delivers the ViewModel callback on its first presentation.
-    internal void NotifyLoaded()
+    /// <summary>
+    /// Raises the loaded event and delivers the model callback once per opening.
+    /// </summary>
+    public void NotifyLoaded()
     {
         var notification = GetLoadNotification();
         Loaded?.Invoke(this, EventArgs.Empty);
@@ -107,18 +154,41 @@ public abstract class NavigationPage<TView> : IView
     private LoadNotification? GetLoadNotification() =>
         ViewModel is IViewLoaded model ? _loadNotification ??= new(model) : null;
 
-    internal void NotifyClosed(bool notifyModel = true)
+    /// <summary>
+    /// Releases the view and raises the closed event for this opening.
+    /// </summary>
+    /// <param name="notifyModel">Whether to notify the model of closure.</param>
+    public void NotifyClosed(bool notifyModel = true)
     {
-        if (notifyModel)
+        var view = ReleaseStrongReference();
+        try
         {
-            _loadNotification?.Cancel();
+            if (notifyModel)
+            {
+                _loadNotification?.Cancel();
+            }
+            _loadNotification = null;
+            Closed?.Invoke(this, EventArgs.Empty);
+            if (notifyModel && ViewModel is IViewClosed vm)
+            {
+                vm.OnClosed();
+            }
         }
-        _loadNotification = null;
-        Closed?.Invoke(this, EventArgs.Empty);
-        if (notifyModel && ViewModel is IViewClosed vm)
+        finally
         {
-            vm.OnClosed();
+            // Closing callbacks can still inspect the view while it is being retired.
+            GC.KeepAlive(view);
         }
+    }
+
+    /// <summary>
+    /// Drops the strong reference when an opening ends and returns the view it retained.
+    /// </summary>
+    internal TView? ReleaseStrongReference()
+    {
+        var view = _retainedView;
+        _retainedView = null;
+        return view;
     }
 
     // Replacement wrappers share the notification, including during reentrant presentation.
@@ -141,8 +211,11 @@ public abstract class NavigationPage<TView> : IView
         public void Cancel() => _handled = true;
     }
 
-    // Keep the logical owner in place while its confirmation view is open.
-    internal async Task<bool> ConfirmAsync()
+    /// <summary>
+    /// Requests a close decision while tracking the confirmation state.
+    /// </summary>
+    /// <returns>Whether the page may close.</returns>
+    public async Task<bool> ConfirmAsync()
     {
         IsConfirming = true;
         try
@@ -156,11 +229,18 @@ public abstract class NavigationPage<TView> : IView
         }
     }
 
-    // Asks the host to evaluate the model's close decision.
+    /// <summary>
+    /// Asks the host to evaluate the model's close decision.
+    /// </summary>
+    /// <returns>True when the page may close.</returns>
     protected abstract Task<bool> ConfirmCloseAsync();
 
-    // A second wrapper can supply its own close policy for the same live view.
-    internal virtual bool HasSeparateCloseHandler(NavigationPage<TView> page) => false;
+    /// <summary>
+    /// Determines whether another wrapper has a separate close policy for the same view.
+    /// </summary>
+    /// <param name="page">The other wrapper for the view.</param>
+    /// <returns>Whether the close policy is separate.</returns>
+    public virtual bool HasSeparateCloseHandler(NavigationPage<TView> page) => false;
 
     /// <inheritdoc />
     public abstract void Show(IView? owner);
@@ -187,7 +267,9 @@ public abstract class NavigationPage<TView> : IView
         static async void AwaitClose(Task task) => await task.ConfigureAwait(true);
     }
 
-    // Requests closure through this page's host.
+    /// <summary>
+    /// Requests closure through this page's host.
+    /// </summary>
     protected abstract Task CloseAsync();
 
     /// <inheritdoc />

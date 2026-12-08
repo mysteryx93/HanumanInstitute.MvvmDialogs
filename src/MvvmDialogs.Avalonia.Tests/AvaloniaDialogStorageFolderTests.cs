@@ -13,7 +13,7 @@ public class AvaloniaDialogStorageFolderTests
         var directory = Environment.CurrentDirectory;
         var path = useRoot ? Path.GetPathRoot(directory)! : directory;
         var item = new Mock<IStorageFolder>();
-        item.SetupGet(folder => folder.Path).Returns(new Uri(path));
+        item.SetupGet(x => x.Path).Returns(new Uri(path));
         var storage = new AvaloniaDialogStorageFolder(item.Object);
         var expected = new DirectoryInfo(path).FullName;
 
@@ -28,7 +28,7 @@ public class AvaloniaDialogStorageFolderTests
     public void LocalPath_WithoutLocalFile_ReturnsNull(string path, UriKind kind)
     {
         var item = new Mock<IStorageFolder>();
-        item.SetupGet(folder => folder.Path).Returns(new Uri(path, kind));
+        item.SetupGet(x => x.Path).Returns(new Uri(path, kind));
         var storage = new AvaloniaDialogStorageFolder(item.Object);
 
         var localPath = storage.LocalPath;

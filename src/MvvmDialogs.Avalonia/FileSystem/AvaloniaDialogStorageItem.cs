@@ -5,8 +5,10 @@ public abstract class AvaloniaDialogStorageItem : IDialogStorageItem
 {
     private readonly IStorageItem _item;
 
-    // Initializes a new instance of DialogStorageItem as a bridge to specified Avalonia IStorageItem.
-    // An Avalonia IStorageItem from which to get the values.
+    /// <summary>
+    /// Initializes a new instance of DialogStorageItem as a bridge to specified Avalonia IStorageItem.
+    /// </summary>
+    /// <param name="item">An Avalonia IStorageItem from which to get the values.</param>
     protected AvaloniaDialogStorageItem(IStorageItem item)
     {
         _item = item;

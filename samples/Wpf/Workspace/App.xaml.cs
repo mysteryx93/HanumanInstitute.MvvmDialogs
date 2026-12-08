@@ -5,9 +5,6 @@ using WpfWorkspace.Views;
 
 namespace WpfWorkspace;
 
-/// <summary>
-/// Opens the WPF workspace through the dialog service.
-/// </summary>
 public partial class App : Application
 {
         protected override void OnStartup(StartupEventArgs e)

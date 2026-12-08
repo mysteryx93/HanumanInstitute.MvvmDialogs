@@ -4,8 +4,8 @@
     <RootNamespace>UnoPhotoCraft</RootNamespace>
   </PropertyGroup>
   <PropertyGroup Condition="'$(UnoSampleFrameworks)' == ''">
-    <TargetFrameworks>$(CurrentDotNetTargetFramework)-desktop</TargetFrameworks>
-    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);$(CurrentDotNetTargetFramework)-windows10.0.26100</TargetFrameworks>
+    <TargetFrameworks>$(DefaultTargetFramework)-desktop</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);$(DefaultTargetFramework)-windows10.0.26100</TargetFrameworks>
   </PropertyGroup>
   <PropertyGroup>
     <ApplicationTitle>MvvmDialogs Uno PhotoCraft</ApplicationTitle>

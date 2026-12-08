@@ -5,7 +5,7 @@
   </PropertyGroup>
   <PropertyGroup>
     <TargetFramework />
-    <TargetFrameworks>$(CurrentDotNetTargetFramework);$(CurrentDotNetTargetFramework)-browser</TargetFrameworks>
+    <TargetFrameworks>$(DefaultTargetFramework);$(DefaultTargetFramework)-browser</TargetFrameworks>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" />

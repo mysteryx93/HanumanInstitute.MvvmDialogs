@@ -2,9 +2,6 @@ using HanumanInstitute.MvvmDialogs.Maui.Toolkit;
 
 namespace MauiGallery.ViewModels;
 
-/// <summary>
-/// Navigates to pages and reports modal dialog and popup results.
-/// </summary>
 public partial class DialogsTabViewModel(IDialogService dialogs) : ReactiveObject
 {
     internal INotifyPropertyChanged Owner { get; set; } = null!;

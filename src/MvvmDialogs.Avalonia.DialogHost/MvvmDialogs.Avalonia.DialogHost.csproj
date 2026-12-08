@@ -1,44 +1,37 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
-    <PropertyGroup>
-      <TargetFrameworks>$(CurrentDotNetTargetFramework);$(LtsDotNetTargetFramework);$(CurrentDotNetTargetFramework)-browser</TargetFrameworks>
-      <LangVersion>default</LangVersion>
-      <Nullable>enable</Nullable>
-      <OutputType>Library</OutputType>
-      <AssemblyTitle>MvvmDialogs with DialogHost.Avalonia</AssemblyTitle>
-      <Title>MvvmDialogs with DialogHost.Avalonia</Title>
-      <SignAssembly>true</SignAssembly>
-      <AssemblyOriginatorKeyFile>../StrongName.snk</AssemblyOriginatorKeyFile>
-      <PackageId>HanumanInstitute.MvvmDialogs.Avalonia.DialogHost</PackageId>
-      <Description>Display custom DialogHost overlays from Avalonia view models with the MVVM dialog service.</Description>
-      <PackageTags>$(PackageTags) avalonia dialoghost overlay</PackageTags>
-      <PackageProjectUrl>$(RepositoryUrl)/blob/master/docs/avalonia.md#message-boxes-overlays-and-pickers</PackageProjectUrl>
-      <AssemblyName>HanumanInstitute.MvvmDialogs.Avalonia.DialogHost</AssemblyName>
-      <RootNamespace>HanumanInstitute.MvvmDialogs.Avalonia.DialogHost</RootNamespace>
-      <GenerateDocumentationFile>True</GenerateDocumentationFile>
-      <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
-      <PackageIcon>icon_64x64.png</PackageIcon>
-    </PropertyGroup>
-
-    <PropertyGroup Condition="'$(TargetFramework)' == '$(CurrentDotNetTargetFramework)'">
-		<Features>$(Features);runtime-async=on</Features>
-	</PropertyGroup>
-
-    <ItemGroup>
-      <PackageReference Include="Avalonia"/>
-      <PackageReference Include="DialogHost.Avalonia"/>
-    </ItemGroup>
-
-    <ItemGroup>
-      <ProjectReference Include="..\MvvmDialogs.Avalonia\MvvmDialogs.Avalonia.csproj" />
-      <ProjectReference Include="..\MvvmDialogs\MvvmDialogs.csproj" />
-    </ItemGroup>
-
-    <ItemGroup>
-      <None Include="..\icon_64x64.png">
-        <Pack>True</Pack>
-        <PackagePath>/</PackagePath>
-        <Link>icon_64x64.png</Link>
-      </None>
-    </ItemGroup>
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;$(DefaultTargetFramework);$(DefaultTargetFramework)-browser</TargetFrameworks>
+    <LangVersion>default</LangVersion>
+    <Nullable>enable</Nullable>
+    <OutputType>Library</OutputType>
+    <AssemblyTitle>MvvmDialogs with DialogHost.Avalonia</AssemblyTitle>
+    <Title>MvvmDialogs with DialogHost.Avalonia</Title>
+    <SignAssembly>true</SignAssembly>
+    <AssemblyOriginatorKeyFile>../StrongName.snk</AssemblyOriginatorKeyFile>
+    <PackageId>HanumanInstitute.MvvmDialogs.Avalonia.DialogHost</PackageId>
+    <Description>Display custom DialogHost overlays from Avalonia view models with the MVVM dialog service.</Description>
+    <PackageTags>$(PackageTags) avalonia dialoghost overlay</PackageTags>
+    <PackageProjectUrl>$(RepositoryUrl)/blob/master/docs/avalonia.md#message-boxes-overlays-and-pickers</PackageProjectUrl>
+    <AssemblyName>HanumanInstitute.MvvmDialogs.Avalonia.DialogHost</AssemblyName>
+    <RootNamespace>HanumanInstitute.MvvmDialogs.Avalonia.DialogHost</RootNamespace>
+    <GenerateDocumentationFile>True</GenerateDocumentationFile>
+    <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
+    <PackageIcon>icon_64x64.png</PackageIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia"/>
+    <PackageReference Include="DialogHost.Avalonia"/>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MvvmDialogs.Avalonia\MvvmDialogs.Avalonia.csproj" />
+    <ProjectReference Include="..\MvvmDialogs\MvvmDialogs.csproj" />
+    <Compile Include="../MvvmDialogs/Private/Preconditions.cs" Link="Private/Preconditions.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\icon_64x64.png">
+      <Pack>True</Pack>
+      <PackagePath>/</PackagePath>
+      <Link>icon_64x64.png</Link>
+    </None>
+  </ItemGroup>
 </Project>

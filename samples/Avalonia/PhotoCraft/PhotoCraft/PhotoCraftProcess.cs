@@ -9,7 +9,6 @@ using System.Threading;
 namespace MvvmDialogs.Samples.PhotoCraft;
 
 // Starts the PhotoCraft process and owns its private control connection and files.
-// The path to the desktop PhotoCraft executable.
 internal class PhotoCraftProcess(string executable) : IPhotoCraftProcess
 {
     private const string ExecutableCommand = "photocraft";
@@ -24,7 +23,6 @@ internal class PhotoCraftProcess(string executable) : IPhotoCraftProcess
 
         public bool IsRunning => _client != null && _process is { HasExited: false };
 
-    // Gets the usual executable path or command for this platform.
     internal static string GetDefaultExecutable() => OperatingSystem.IsWindows() ? GetWindowsInstallPath() :
         OperatingSystem.IsMacOS() ? MacInstallPath : ExecutableCommand;
 

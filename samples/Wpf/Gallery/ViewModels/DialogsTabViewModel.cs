@@ -2,9 +2,6 @@ using HanumanInstitute.MvvmDialogs.Collections;
 
 namespace WpfGallery.ViewModels;
 
-/// <summary>
-/// Opens modal dialogs and tracks independent child windows.
-/// </summary>
 public partial class DialogsTabViewModel(IDialogService dialogs) : ReactiveObject
 {
     internal INotifyPropertyChanged Owner { get; set; } = null!;

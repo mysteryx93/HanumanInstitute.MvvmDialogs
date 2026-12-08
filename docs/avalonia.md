@@ -62,9 +62,109 @@ In single-page mode, `Show(owner, child)` pushes a page. `ShowDialogAsync(owner,
 
 Calling Show again with the same open ViewModel instance moves its page to the end of the history. If the page owns an open modal, the modal stays in front and the owner keeps its position. `ShowDialogAsync` throws `InvalidOperationException` if the same ViewModel instance is already open.
 
-Back requests closure of the active popup or the current page. Page closure honors `IViewClosing`. The platform handles Back at the root. A custom Back button uses `manager.NavigationManager.CanGoBack` and `GoBackAsync()`.
+Back dismisses the active popup or requests closure of the current page, honoring `IViewClosing`.
 
-For custom overlays, use `owner.RunOverlayAsync` when you need the owner’s `TopLevel`, or `owner.WithOverlaySurfaceAsync` for a temporary `ContentControl`. Both handle Back and dismiss the overlay when its owner leaves.
+For custom overlays, use `owner.RunOverlayAsync` to present on the owner's `TopLevel` or `owner.WithOverlaySurfaceAsync` to use a temporary `ContentControl`. Both dismiss the overlay on Back or when its owner leaves.
+
+## Navigation host
+
+The dialog manager creates a `NavigationRootWindow` for desktop page navigation and a `NavigationRoot` for mobile and browser apps. Both display the navigation manager's `CurrentView`.
+
+### Window appearance
+
+Define an interface in your app for pages that supply a window title.
+
+```csharp
+public interface IAppPage
+{
+    string Title { get; }
+}
+```
+
+Add a window style in `App.axaml`.
+
+```xml
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:nav="using:HanumanInstitute.MvvmDialogs.Avalonia.Navigation"
+             xmlns:vm="using:MyApp.ViewModels">
+    <Application.Styles>
+        <Style Selector="Window.navigation-root" x:DataType="nav:NavigationManager">
+            <Setter Property="Width" Value="1100" />
+            <Setter Property="Height" Value="700" />
+            <Setter Property="Title"
+                    Value="{Binding ((vm:IAppPage)CurrentViewModel).Title, FallbackValue=Workspace}" />
+        </Style>
+    </Application.Styles>
+</Application>
+```
+
+The root's data context is the navigation manager. The title follows pages that implement `IAppPage` and uses the fallback for other pages. Use `DialogManager.NavigationWindow` when you need the native window from code.
+
+### Navigation animations
+
+Pass an Avalonia transition to animate the built-in presenter.
+
+```csharp
+var manager = new DialogManager(
+    viewLocator: locator,
+    navigationTransition: new PageSlide(TimeSpan.FromMilliseconds(180)));
+```
+
+`ShowAsync` animates a non-modal opening. `ShowDialogAsync` animates a modal opening and its dismissal. `GoBackAsync` reverses the transition when returning to a previous page. `Show` opens immediately.
+
+### Custom layout and Back
+
+Create a navigation layout with a Back button.
+
+MyNavigationHost.axaml
+
+```xml
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:nav="using:HanumanInstitute.MvvmDialogs.Avalonia.Navigation"
+             x:Class="MyApp.Views.MyNavigationHost"
+             x:DataType="nav:NavigationManager">
+    <Grid>
+        <nav:NavigationPresenter x:Name="PagePresenter" />
+        <Button Content="Back" HorizontalAlignment="Right" VerticalAlignment="Top"
+                IsEnabled="{Binding CanGoBack}" Click="GoBack" />
+    </Grid>
+</UserControl>
+```
+
+MyNavigationHost.axaml.cs
+
+```csharp
+public partial class MyNavigationHost : UserControl, INavigationHost
+{
+    public MyNavigationHost() => InitializeComponent();
+    public NavigationPresenter NavigationPresenter => PagePresenter;
+
+    public async void GoBack(object? sender, RoutedEventArgs e) =>
+        await ((INavigationManager)DataContext!).GoBackAsync();
+}
+```
+
+Pass the layout and animation to the dialog manager. On desktop, the manager places the layout inside a `NavigationRootWindow`. You can then configure it via `Window.navigation-root` app style or `DialogManager.NavigationWindow`. In a single-view application, it uses the layout directly as the main view.
+
+```csharp
+var manager = new DialogManager(
+    viewLocator: locator,
+    customNavigationRoot: new MyNavigationHost(),
+    navigationTransition: new PageSlide(TimeSpan.FromMilliseconds(180)));
+```
+
+To use your own desktop `Window`, choose the root according to the application lifetime.
+
+```csharp
+var host = new MyNavigationHost();
+Control root = Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime
+    ? new MyNavigationWindow { Content = host } : host;
+var manager = new DialogManager(customNavigationRoot: root);
+```
+
+Set `PageTransition` on the presenter to override the manager's animation. A custom root or window content can implement `INavigationTransition` to handle the transition itself.
 
 ## Message boxes
 

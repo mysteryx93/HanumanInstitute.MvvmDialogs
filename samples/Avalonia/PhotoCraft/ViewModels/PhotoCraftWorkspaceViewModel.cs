@@ -24,13 +24,10 @@ internal partial class PhotoCraftWorkspaceViewModel : ReactiveObject, IViewClosi
     [Reactive]
     public partial string? ExecutablePath { get; set; } = PhotoCraftProcess.GetDefaultExecutable();
 
-    // Gets whether the launcher is waiting for the first successful canvas.
     public bool ShowExecutablePicker => !_executableConfirmed && Documents.Count == 0;
 
-    // Gets whether to show the canvas workspace instead of executable setup.
     public bool ShowCanvasWorkspace => !ShowExecutablePicker;
 
-    // Gets the open canvases and the active tab.
     public IWorkspaceCollectionView<PhotoCraftTabViewModel> Documents { get; } =
         new WorkspaceCollectionView<PhotoCraftTabViewModel>();
 

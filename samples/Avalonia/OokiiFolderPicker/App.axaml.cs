@@ -3,15 +3,10 @@ using OokiiFolderPicker.ViewModels;
 
 namespace OokiiFolderPicker;
 
-/// <summary>
-/// Configures the custom folder picker and opens the main window.
-/// </summary>
 public class App : Application
 {
-    /// <inheritdoc />
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
-    /// <inheritdoc />
     public override void OnFrameworkInitializationCompleted()
     {
         if (!Design.IsDesignMode && ApplicationLifetime is IClassicDesktopStyleApplicationLifetime)

@@ -3,9 +3,6 @@ using Splat;
 
 namespace AvaloniaGallery;
 
-/// <summary>
-/// Supplies sample state for the XAML previewer.
-/// </summary>
 public static class DesignData
 {
     private static readonly IDependencyResolver s_services = Composition.Configure();

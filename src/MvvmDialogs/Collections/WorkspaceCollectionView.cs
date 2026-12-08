@@ -255,19 +255,17 @@ public class WorkspaceCollectionView<T> : SortedCollectionViewBase<T>, IWorkspac
         firstFailure?.Throw();
     }
 
-    // Lets the source notification return before a close can edit the list.
-    private async Task<bool> WaitForSourceNotificationAsync()
+    // Source listeners can request removal outside the workspace's own notification.
+    private async Task<bool> WaitForSourceNotificationAsync(bool beforeRemoval = false)
     {
-        if (_sourceActivity != SourceActivity.Notifying)
+        if (beforeRemoval || _sourceActivity == SourceActivity.Notifying)
         {
-            return true;
+            var context = SynchronizationContext.Current;
+            if (context != null && context.GetType() != typeof(SynchronizationContext))
+            {
+                await Task.Yield();
+            }
         }
-        var context = SynchronizationContext.Current;
-        if (context == null || context.GetType() == typeof(SynchronizationContext))
-        {
-            return false;
-        }
-        await Task.Yield();
         return _sourceActivity != SourceActivity.Notifying;
     }
 
@@ -367,7 +365,7 @@ public class WorkspaceCollectionView<T> : SortedCollectionViewBase<T>, IWorkspac
             {
                 var canConfirm = await workspace.WaitForSourceNotificationAsync() && IsOpen;
                 var approved = canConfirm && (item is not IViewClosing closing || await CloseCoordinator.ConfirmModelClosingAsync(closing));
-                if (approved && await workspace.WaitForSourceNotificationAsync() && IsOpen)
+                if (approved && await workspace.WaitForSourceNotificationAsync(beforeRemoval: true) && IsOpen)
                 {
                     Remove();
                     closed = !IsOpen;

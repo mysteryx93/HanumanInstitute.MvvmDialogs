@@ -1,8 +1,5 @@
 namespace AvaloniaGallery.iOS;
 
-/// <summary>
-/// Starts UIKit with the gallery application delegate.
-/// </summary>
 public static class Program
 {
     // Uses the same App and gallery views as the other Avalonia launchers.

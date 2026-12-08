@@ -1,8 +1,5 @@
 namespace WinUIGallery.ViewModels;
 
-/// <summary>
-/// Exposes the modal result and close confirmation.
-/// </summary>
 public partial class ModalDialogViewModel(IDialogService dialogs)
     : ObservableObject, IModalDialogViewModel, ICloseable, IViewClosing
 {
@@ -12,12 +9,8 @@ public partial class ModalDialogViewModel(IDialogService dialogs)
     [ObservableProperty]
     public partial bool ConfirmClose { get; set; }
 
-    // Gets or sets the Gallery child that opened this nested modal.
     internal ChildViewModel? Owner { get; set; }
 
-    /// <summary>
-    /// Gets whether the modal offers to close its owner.
-    /// </summary>
     public bool HasOwner => Owner != null;
 
     public bool? DialogResult { get; private set; }

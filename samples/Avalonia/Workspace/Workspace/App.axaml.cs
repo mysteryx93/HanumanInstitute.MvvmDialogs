@@ -3,15 +3,10 @@ using MvvmDialogs.Samples.Workspace.ViewModels;
 
 namespace AvaloniaWorkspace;
 
-/// <summary>
-/// Opens the same workspace in desktop and single-view hosts.
-/// </summary>
 public class App : Application
 {
-    /// <inheritdoc />
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
-    /// <inheritdoc />
     public override void OnFrameworkInitializationCompleted()
     {
         if (!Design.IsDesignMode)

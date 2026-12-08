@@ -2,9 +2,6 @@ using MvvmDialogs.Samples;
 
 namespace AvaloniaGallery.ViewModels;
 
-/// <summary>
-/// Hosts the gallery's dialog, picker, prompt, and selection examples.
-/// </summary>
 public partial class MainViewModel : ReactiveObject, IViewClosed
 {
     private readonly IDialogService _dialogs;
@@ -24,9 +21,6 @@ public partial class MainViewModel : ReactiveObject, IViewClosed
     public FileDialogsTabViewModel FileDialogs { get; }
     public PromptsTabViewModel Prompts { get; }
 
-    /// <summary>
-    /// Gets the country selection example for this gallery window.
-    /// </summary>
     public SelectionViewModel Selection { get; } = new();
 
     // Opens a separate gallery with its own view models.

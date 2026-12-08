@@ -1,9 +1,10 @@
-﻿namespace HanumanInstitute.MvvmDialogs.Avalonia.Navigation;
+namespace HanumanInstitute.MvvmDialogs.Avalonia.Navigation;
 
 /// <summary>
-/// Manages navigation for single-view applications. 
+/// Manages navigation for single-view applications.
+/// A custom navigation root can bind to CurrentView.
 /// </summary>
-public interface INavigationManager
+public interface INavigationManager : INavigationSurface<UserControl>
 {
     /// <summary>
     /// Returns the navigation history.
@@ -11,13 +12,10 @@ public interface INavigationManager
     public IReadOnlyList<INotifyPropertyChanged> History { get; }
     /// <summary>
     /// Attaches the navigation host. Replacing it closes the previous navigation stack.
+    /// A custom layout can expose its presenter through INavigationHost or provide its own INavigationTransition.
     /// </summary>
-    /// <param name="customNavigationRoot">If specified, a custom user control will be set as the main view instead of the default NavigationRoot.</param>
+    /// <param name="customNavigationRoot">A custom layout or desktop window. Desktop layouts are hosted in a navigation window.</param>
     void Launch(Control? customNavigationRoot = null);
-    /// <summary>
-    /// Gets or sets the current view. A custom navigation root can bind to this property.
-    /// </summary>
-    UserControl? CurrentView { get; set; }
     /// <summary>
     /// Gets the view model of the current view.
     /// </summary>
@@ -34,6 +32,44 @@ public interface INavigationManager
     /// <param name="viewModel">The ViewModel to display in the View.</param>
     /// <param name="viewDef">The view definition including its type and how to create one.</param>
     void Show(INotifyPropertyChanged viewModel, ViewDefinition viewDef);
+    /// <summary>
+    /// Shows a page with the specified navigation settings.
+    /// The default implementation supports push history and weak view caching.
+    /// </summary>
+    /// <param name="page">The page to present.</param>
+    /// <param name="definition">The view definition for the page.</param>
+    /// <param name="options">The resolved navigation settings.</param>
+    /// <exception cref="NotSupportedException">The settings require a custom implementation.</exception>
+    void Show(ViewNavigationWrapper page, ViewDefinition definition, ShowOptions options)
+    {
+        if (options.History is not (null or NavigationHistoryAction.Push) ||
+            options.CacheView is not (null or NavigationCacheMode.WeakCache))
+        {
+            throw new NotSupportedException("This navigation manager does not support the requested options.");
+        }
+        Show(page.ViewModel, definition);
+    }
+
+    /// <summary>
+    /// Shows a page and waits until it is presented.
+    /// The default implementation presents immediately without a transition.
+    /// </summary>
+    /// <param name="page">The page to present.</param>
+    /// <param name="definition">The view definition for the page.</param>
+    /// <param name="source">The requesting view, or null.</param>
+    /// <param name="options">The resolved navigation settings.</param>
+    /// <param name="cancellationToken">Cancels the request before presentation.</param>
+    /// <returns>A task that completes after presentation.</returns>
+    /// <exception cref="NotSupportedException">The settings require a custom implementation.</exception>
+    /// <exception cref="OperationCanceledException">The request was cancelled before presentation.</exception>
+    Task ShowAsync(
+        ViewNavigationWrapper page, ViewDefinition definition, IView? source,
+        ShowOptions options, System.Threading.CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        Show(page, definition, options);
+        return Task.CompletedTask;
+    }
     /// <summary>
     /// Shows specified view and waits for a response.
     /// </summary>

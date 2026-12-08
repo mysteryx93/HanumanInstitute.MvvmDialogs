@@ -1,16 +1,16 @@
-using HanumanInstitute.MvvmDialogs.Private;
-
 namespace HanumanInstitute.MvvmDialogs;
 
 /// <summary>
 /// Class abstracting the interaction between view models and views when it comes to
-/// opening dialogs using the MVVM pattern in WPF.
+/// opening dialogs using the MVVM pattern.
 /// </summary>
 public abstract class DialogServiceBase : IDialogService
 {
-    // Initializes a new instance of the DialogServiceBase class.
-    // Class responsible to manage UI interactions.
-    // Function used to create view model instances. This function is used only by IDialogService.CreateViewModel and is not used internally.
+    /// <summary>
+    /// Initializes a new instance of the DialogServiceBase class.
+    /// </summary>
+    /// <param name="dialogManager">Class responsible to manage UI interactions.</param>
+    /// <param name="viewModelFactory">Function used to create view model instances. This function is used only by IDialogService.CreateViewModel and is not used internally.</param>
     protected DialogServiceBase(IDialogManager dialogManager, Func<Type, object?>? viewModelFactory)
     {
         DialogManager = dialogManager;
@@ -22,35 +22,42 @@ public abstract class DialogServiceBase : IDialogService
     /// </summary>
     public IDialogManager DialogManager { get; }
 
-    // Function used to create view model instances. This function is used only by IDialogService.CreateViewModel and is not used internally.
+    /// <summary>
+    /// Function used to create view model instances.
+    /// This function is used only by IDialogService.CreateViewModel and is not used internally.
+    /// </summary>
     protected Func<Type, object?>? ViewModelFactory { get; }
 
     /// <inheritdoc />
     public void Show(INotifyPropertyChanged? ownerViewModel, INotifyPropertyChanged viewModel) =>
-        ShowInternal(ownerViewModel, viewModel);
+        Show(ownerViewModel, viewModel, null);
 
     /// <inheritdoc />
-    public void Show<T>(INotifyPropertyChanged? ownerViewModel, INotifyPropertyChanged viewModel) =>
-        ShowInternal(ownerViewModel, viewModel);
+    public void Show(INotifyPropertyChanged? ownerViewModel, INotifyPropertyChanged viewModel, ShowOptions? options) =>
+        DialogManager.Show(ownerViewModel, viewModel, options);
 
     /// <inheritdoc />
-    public Task<bool?> ShowDialogAsync(INotifyPropertyChanged ownerViewModel, IModalDialogViewModel viewModel) =>
-        ShowDialogInternalAsync(ownerViewModel, viewModel);
+    public Task ShowAsync(INotifyPropertyChanged? ownerViewModel, INotifyPropertyChanged viewModel) =>
+        ShowAsync(ownerViewModel, viewModel, null, CancellationToken.None);
 
     /// <inheritdoc />
-    public Task<bool?> ShowDialogAsync<T>(INotifyPropertyChanged ownerViewModel, IModalDialogViewModel viewModel) =>
-        ShowDialogInternalAsync(ownerViewModel, viewModel);
+    public Task ShowAsync(INotifyPropertyChanged? ownerViewModel, INotifyPropertyChanged viewModel, ShowOptions? options) =>
+        ShowAsync(ownerViewModel, viewModel, options, CancellationToken.None);
 
-    /// <summary>
-    /// Attempts to bring the window to the foreground and activates it.
-    /// This method is not thread-safe and must be run on the UI thread.
-    /// </summary>
-    /// <param name="viewModel">The view model of the window.</param>
-    /// <returns>true if a view was found and its activation method was called; otherwise, false.</returns>
+    /// <inheritdoc />
+    public Task ShowAsync(INotifyPropertyChanged? ownerViewModel, INotifyPropertyChanged viewModel, ShowOptions? options, CancellationToken cancellationToken) =>
+        DialogManager.ShowAsync(ownerViewModel, viewModel, options, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<bool?> ShowDialogAsync(INotifyPropertyChanged ownerViewModel, IModalDialogViewModel viewModel)
+    {
+        await DialogManager.ShowDialogAsync(ownerViewModel, viewModel);
+        return viewModel.DialogResult;
+    }
+
+    /// <inheritdoc />
     public bool Activate(INotifyPropertyChanged viewModel)
     {
-        viewModel.CheckNotNull();
-
         var window = DialogManager.FindViewByViewModel(viewModel);
         DialogManager.Logger?.LogInformation(
             "Activate View: {View}; ViewModel: {ViewModel}",
@@ -60,16 +67,9 @@ public abstract class DialogServiceBase : IDialogService
         return window != null;
     }
 
-    /// <summary>
-    /// Closes a non-modal dialog that previously was opened using <see cref="DialogServiceBase.Show"/>.
-    /// This method is not thread-safe and must be run on the UI thread.
-    /// </summary>
-    /// <param name="viewModel">The view model of the dialog to close.</param>
-    /// <returns>True if the view was found and the close request was issued.</returns>
+    /// <inheritdoc />
     public bool Close(INotifyPropertyChanged viewModel)
     {
-        viewModel.CheckNotNull();
-
         var window = DialogManager.FindViewByViewModel(viewModel);
         DialogManager.Logger?.LogInformation(
             "Close View: {View}; ViewModel: {ViewModel}",
@@ -90,33 +90,13 @@ public abstract class DialogServiceBase : IDialogService
         return false;
     }
 
-    // Gets the view type for logging. A wrapper with a lazily created view can use its stored type.
+    /// <summary>
+    /// Gets the view type for logging.
+    /// A wrapper with a lazily created view can use its stored type.
+    /// </summary>
+    /// <param name="view">The view, or null.</param>
+    /// <returns>The view type, or null when unknown.</returns>
     protected virtual Type? GetViewType(IView? view) => view?.RefObj?.GetType();
-
-    // Displays a non-modal dialog of specified type.
-    // A view model that represents the owner window of the dialog.
-    // The view model of the new dialog.
-    // No view is registered with specified owner view model as data context.
-    protected void ShowInternal(INotifyPropertyChanged? ownerViewModel, INotifyPropertyChanged viewModel)
-    {
-        viewModel.CheckNotNull();
-
-        DialogManager.Show(ownerViewModel, viewModel);
-    }
-
-    // Displays a modal dialog of specified type.
-    // A view model that represents the owner window of the dialog.
-    // The view model of the new dialog.
-    // A nullable value of type bool that signifies how a window was closed by the user.
-    // No view is registered with specified owner view model as data context.
-    protected async Task<bool?> ShowDialogInternalAsync(INotifyPropertyChanged ownerViewModel, IModalDialogViewModel viewModel)
-    {
-        ownerViewModel.CheckNotNull();
-        viewModel.CheckNotNull();
-
-        await DialogManager.ShowDialogAsync(ownerViewModel, viewModel);
-        return viewModel.DialogResult;
-    }
 
     /// <inheritdoc />
     public object CreateViewModel(Type type) =>

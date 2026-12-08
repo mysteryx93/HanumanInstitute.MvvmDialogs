@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFrameworks>$(CurrentDotNetTargetFramework);$(LtsDotNetTargetFramework);$(CurrentDotNetTargetFramework)-browser</TargetFrameworks>
+    <TargetFrameworks>net10.0;$(DefaultTargetFramework);$(DefaultTargetFramework)-browser</TargetFrameworks>
     <OutputType>Library</OutputType>
     <AssemblyTitle>MVVM Dialogs for Avalonia</AssemblyTitle>
     <SignAssembly>true</SignAssembly>
@@ -16,15 +16,9 @@
     <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
     <PackageIcon>icon_64x64.png</PackageIcon>
   </PropertyGroup>
-
-  <PropertyGroup Condition="'$(TargetFramework)' == '$(CurrentDotNetTargetFramework)'">
-		<Features>$(Features);runtime-async=on</Features>
-	</PropertyGroup>
-
   <ItemGroup>
     <ProjectReference Include="..\MvvmDialogs\MvvmDialogs.csproj" PrivateAssets="none" />
   </ItemGroup>
-
   <ItemGroup>
     <None Include="..\icon_64x64.png">
       <Pack>True</Pack>
@@ -34,20 +28,9 @@
       <Link>StrongName.snk</Link>
     </None>
   </ItemGroup>
-
   <ItemGroup>
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Compile Update="Navigation\NavigationRootWindow.axaml.cs">
-      <DependentUpon>NavigationRootWindow.axaml</DependentUpon>
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Update="Navigation\NavigationRoot.axaml.cs">
-      <DependentUpon>NavigationRoot.axaml</DependentUpon>
-      <SubType>Code</SubType>
-    </Compile>
+    <Compile Include="../MvvmDialogs/Private/Preconditions.cs" Link="Private/Preconditions.cs" />
   </ItemGroup>
 </Project>

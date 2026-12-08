@@ -9,9 +9,6 @@ using ReactiveUI.Binding;
 
 namespace AvaloniaGallery.ViewModels;
 
-/// <summary>
-/// Supplies the gallery's pickers tab.
-/// </summary>
 public partial class FileDialogsTabViewModel : ReactiveObject
 {
     private const string BrowserSampleLine = "MvvmDialogs Avalonia Gallery sample.";
@@ -28,7 +25,7 @@ public partial class FileDialogsTabViewModel : ReactiveObject
         Bookmark = ReactiveCommand.CreateFromTask(() => RunBookmarkAsync(PickBookmarkAsync));
         ShowBookmarkSize = ReactiveCommand.CreateFromTask(
             () => RunBookmarkAsync(ShowBookmarkSizeAsync),
-            this.WhenAnyValue(x => x.BookmarkName, (string? name) => name != null));
+            this.WhenAnyValue(x => x.BookmarkName, (string? x) => x != null));
     }
 
     private static readonly FileFilter s_text = new("Text files", "txt");
@@ -57,9 +54,6 @@ public partial class FileDialogsTabViewModel : ReactiveObject
 
     public RxCommandVoid OpenFile { get; }
 
-    /// <summary>
-    /// Labels the browser example with the action it performs.
-    /// </summary>
     public string SaveButtonText => OperatingSystem.IsBrowser() ? "Save sample text" : "Choose save location";
 
     public RxCommandVoid SaveFile { get; }
@@ -316,5 +310,5 @@ public partial class FileDialogsTabViewModel : ReactiveObject
     }
 
     private static string FormatItems(IReadOnlyList<IDialogStorageItem> items) =>
-        items.Count == 1 ? $"Selected: {items[0].Path}" : $"Selected {items.Count}:{Environment.NewLine}{string.Join(Environment.NewLine, items.Select(item => item.Path))}";
+        items.Count == 1 ? $"Selected: {items[0].Path}" : $"Selected {items.Count}:{Environment.NewLine}{string.Join(Environment.NewLine, items.Select(x => x.Path))}";
 }

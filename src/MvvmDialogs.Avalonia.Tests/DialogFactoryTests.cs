@@ -23,14 +23,14 @@ public class DialogFactoryTests
                 Title = title,
                 AllowMultiple = allowMultiple
             };
-            provider.Setup(storage => storage.OpenFolderPickerAsync(It.IsAny<FolderPickerOpenOptions>()))
+            provider.Setup(x => x.OpenFolderPickerAsync(It.IsAny<FolderPickerOpenOptions>()))
                 .ReturnsAsync(Array.Empty<IStorageFolder>());
 
             await factory.ShowDialogAsync(owner, settings);
 
             provider.Verify(
                 storage => storage.OpenFolderPickerAsync(
-                    It.Is<FolderPickerOpenOptions>(options => options.Title == title && options.AllowMultiple == expected)),
+                    It.Is<FolderPickerOpenOptions>(x => x.Title == title && x.AllowMultiple == expected)),
                 Times.Once);
         });
 
@@ -42,7 +42,7 @@ public class DialogFactoryTests
         RunPickerAsync(async (owner, provider) =>
         {
             var folder = new Mock<IStorageFolder>();
-            provider.Setup(storage => storage.TryGetFolderFromPathAsync(It.IsAny<Uri>())).ReturnsAsync(folder.Object);
+            provider.Setup(x => x.TryGetFolderFromPathAsync(It.IsAny<Uri>())).ReturnsAsync(folder.Object);
             using IDialogStorageFolder start = borrowed
                 ? folder.Object.ToDialog()
                 : new DesktopDialogStorageFolder(Environment.CurrentDirectory);
@@ -52,11 +52,11 @@ public class DialogFactoryTests
             };
             var failure = new InvalidOperationException("Picker failed.");
             var factory = new DialogFactory();
-            provider.Setup(storage => storage.OpenFolderPickerAsync(It.IsAny<FolderPickerOpenOptions>()))
+            provider.Setup(x => x.OpenFolderPickerAsync(It.IsAny<FolderPickerOpenOptions>()))
                 .Returns((FolderPickerOpenOptions options) =>
                 {
                     Assert.Same(folder.Object, options.SuggestedStartLocation);
-                    folder.Verify(item => item.Dispose(), Times.Never);
+                    folder.Verify(x => x.Dispose(), Times.Never);
                     return pickerFails
                         ? Task.FromException<IReadOnlyList<IStorageFolder>>(failure)
                         : Task.FromResult<IReadOnlyList<IStorageFolder>>([]);
@@ -65,8 +65,8 @@ public class DialogFactoryTests
             var result = await Record.ExceptionAsync(() => factory.ShowDialogAsync(owner, settings));
 
             Assert.Same(pickerFails ? failure : null, result);
-            provider.Verify(storage => storage.OpenFolderPickerAsync(It.IsAny<FolderPickerOpenOptions>()), Times.Once);
-            folder.Verify(item => item.Dispose(), borrowed ? Times.Never() : Times.Once());
+            provider.Verify(x => x.OpenFolderPickerAsync(It.IsAny<FolderPickerOpenOptions>()), Times.Once);
+            folder.Verify(x => x.Dispose(), borrowed ? Times.Never() : Times.Once());
         });
 
     [Fact]
@@ -82,7 +82,7 @@ public class DialogFactoryTests
                 SuggestedFileName = name,
                 Filters = [new("Text", ".TXT"), report, new("All files", "*")]
             };
-            provider.Setup(storage => storage.OpenFilePickerWithResultAsync(It.IsAny<FilePickerOpenOptions>()))
+            provider.Setup(x => x.OpenFilePickerWithResultAsync(It.IsAny<FilePickerOpenOptions>()))
                 .Callback<FilePickerOpenOptions>(calls.Add)
                 .ReturnsAsync((FilePickerOpenOptions options) =>
                 {
@@ -146,7 +146,7 @@ public class DialogFactoryTests
                 SuggestedFileType = other
             };
             var factory = new DialogFactory();
-            provider.Setup(storage => storage.OpenFilePickerWithResultAsync(It.IsAny<FilePickerOpenOptions>()))
+            provider.Setup(x => x.OpenFilePickerWithResultAsync(It.IsAny<FilePickerOpenOptions>()))
                 .ReturnsAsync(
                     new OpenFilePickerResult
                     {
@@ -184,13 +184,13 @@ public class DialogFactoryTests
             window.Content = navigation.CurrentView;
             ui.ShowWindow(window);
             var provider = Mock.Get(window.StorageProvider);
-            provider.Setup(storage => storage.OpenFolderPickerAsync(It.IsAny<FolderPickerOpenOptions>()))
+            provider.Setup(x => x.OpenFolderPickerAsync(It.IsAny<FolderPickerOpenOptions>()))
                 .ReturnsAsync(Array.Empty<IStorageFolder>());
 
             navigation.Close(editor);
 
             Assert.Empty(Assert.IsAssignableFrom<IReadOnlyList<IDialogStorageFolder>>(await picker));
-            provider.Verify(storage => storage.OpenFolderPickerAsync(It.IsAny<FolderPickerOpenOptions>()), Times.Once);
+            provider.Verify(x => x.OpenFolderPickerAsync(It.IsAny<FolderPickerOpenOptions>()), Times.Once);
         });
     }
 
@@ -205,7 +205,7 @@ public class DialogFactoryTests
                 Filters = [text, new("Image", "png")]
             };
             var file = Mock.Of<IStorageFile>();
-            provider.Setup(storage => storage.SaveFilePickerWithResultAsync(It.IsAny<FilePickerSaveOptions>()))
+            provider.Setup(x => x.SaveFilePickerWithResultAsync(It.IsAny<FilePickerSaveOptions>()))
                 .ReturnsAsync((FilePickerSaveOptions options) =>
                 {
                     settings.Filters.RemoveAt(0);
@@ -228,9 +228,9 @@ public class DialogFactoryTests
         RunPickerAsync(async (owner, provider) =>
         {
             var mimeTypes = new List<string>();
-            provider.Setup(storage => storage.OpenFilePickerWithResultAsync(It.IsAny<FilePickerOpenOptions>()))
-                .Callback<FilePickerOpenOptions>(options =>
-                    mimeTypes.Add(Assert.Single(Assert.Single(options.FileTypeFilter).MimeTypes)))
+            provider.Setup(x => x.OpenFilePickerWithResultAsync(It.IsAny<FilePickerOpenOptions>()))
+                .Callback<FilePickerOpenOptions>(x =>
+                    mimeTypes.Add(Assert.Single(Assert.Single(x.FileTypeFilter).MimeTypes)))
                 .ReturnsAsync(
                     new OpenFilePickerResult
                     {
@@ -274,7 +274,7 @@ public class DialogFactoryTests
         public static AppBuilder BuildAvaloniaApp()
         {
             var factory = new Mock<IStorageProviderFactory>();
-            factory.Setup(storage => storage.CreateProvider(It.IsAny<TopLevel>())).Returns(() => Mock.Of<IStorageProvider>());
+            factory.Setup(x => x.CreateProvider(It.IsAny<TopLevel>())).Returns(() => Mock.Of<IStorageProvider>());
             return HeadlessAppBuilder.BuildAvaloniaApp().With(factory.Object);
         }
     }

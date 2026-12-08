@@ -3,9 +3,6 @@ using WpfGallery.ViewModels;
 
 namespace WpfGallery;
 
-/// <summary>
-/// Supplies sample state for the XAML designer.
-/// </summary>
 public static class DesignData
 {
     private static readonly IDependencyResolver s_services = Composition.Configure();

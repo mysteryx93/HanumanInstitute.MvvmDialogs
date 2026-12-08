@@ -7,9 +7,6 @@ namespace HanumanInstitute.MvvmDialogs.Avalonia.Tests;
 /// </summary>
 public class GeneratedViewLocatorTests
 {
-    /// <summary>
-    /// Resolves the window in desktop mode.
-    /// </summary>
     [Fact]
     public void Locate_ConventionModel_ReturnsDesktopWindow()
     {
@@ -21,9 +18,6 @@ public class GeneratedViewLocatorTests
         Assert.Equal(typeof(FirstWindow), definition.ViewType);
     }
 
-    /// <summary>
-    /// Resolves the page when single-page navigation is configured at startup.
-    /// </summary>
     [Fact]
     public void Locate_SinglePageNavigation_ReturnsNavigationView()
     {
@@ -38,9 +32,6 @@ public class GeneratedViewLocatorTests
         Assert.Equal(typeof(FirstView), definition.ViewType);
     }
 
-    /// <summary>
-    /// Only the embeddable view in the configured mode participates in template selection.
-    /// </summary>
     [Theory]
     [InlineData(false, false)]
     [InlineData(true, true)]
@@ -57,9 +48,6 @@ public class GeneratedViewLocatorTests
         Assert.Equal(expected, matches);
     }
 
-    /// <summary>
-    /// Leaves an unmapped model available to subsequent templates.
-    /// </summary>
     [Fact]
     public void Match_UnmappedModel_ReturnsFalse()
     {
@@ -74,9 +62,6 @@ public class GeneratedViewLocatorTests
         Assert.False(matches);
     }
 
-    /// <summary>
-    /// Preserves the exception thrown by a registered template factory.
-    /// </summary>
     [Fact]
     public void Build_FactoryFails_PropagatesException()
     {
@@ -90,9 +75,6 @@ public class GeneratedViewLocatorTests
         Assert.Same(failure, Assert.Throws<TypeLoadException>(act));
     }
 
-    /// <summary>
-    /// Reports the expected view when the exact runtime type has no mapping.
-    /// </summary>
     [Fact]
     public void Locate_UnmappedDerivedModel_ThrowsTypeLoadException()
     {
@@ -107,9 +89,6 @@ public class GeneratedViewLocatorTests
         Assert.Contains("DerivedView in navigation mode", Assert.Throws<TypeLoadException>(act).Message);
     }
 
-    /// <summary>
-    /// Surfaces competing registrations when the affected model is looked up.
-    /// </summary>
     [Fact]
     public void Locate_ConflictingRegistrations_ReportsBothViews()
     {
@@ -125,9 +104,6 @@ public class GeneratedViewLocatorTests
         Assert.Contains(typeof(SecondWindow).FullName, exception.Message);
     }
 
-    /// <summary>
-    /// Applies the configured suffix once for either locator and display mode.
-    /// </summary>
     [Theory]
     [InlineData(false, false)]
     [InlineData(false, true)]
@@ -155,9 +131,6 @@ public class GeneratedViewLocatorTests
             view.ViewType);
     }
 
-    /// <summary>
-    /// Overrides a generated window on the registering instance and display mode only.
-    /// </summary>
     [Fact]
     public void RegisterWindow_ConventionPair_OverridesOnlyDesktopOnThisInstance()
     {

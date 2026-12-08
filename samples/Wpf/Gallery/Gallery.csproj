@@ -4,7 +4,7 @@
     <RootNamespace>WpfGallery</RootNamespace>
   </PropertyGroup>
   <PropertyGroup>
-    <TargetFramework>$(CurrentDotNetTargetFramework)-windows10.0.19041.0</TargetFramework>
+    <TargetFramework>$(DefaultTargetFramework)-windows10.0.19041.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Avalonia/Gallery/Gallery/Models/Country*.cs"

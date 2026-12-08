@@ -8,9 +8,6 @@ namespace HanumanInstitute.MvvmDialogs.Avalonia.Tests;
 /// </summary>
 public class FluentDialogServiceTests
 {
-    /// <summary>
-    /// Preserves standard task dialog results and maps other results to None.
-    /// </summary>
     [Theory]
     [InlineData(FATaskDialogStandardResult.OK, FATaskDialogStandardResult.OK)]
     [InlineData(null, FATaskDialogStandardResult.None)]

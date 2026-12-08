@@ -9,6 +9,7 @@
             <WrapPanel Classes="control-row">
                 <Button Content="Open modal" Command="{Binding ShowEntryCommand}" />
                 <Button Content="Open non-modal" Command="{Binding OpenChildCommand}" />
+                <Button Content="Show async" Command="{Binding ShowChildCommand}" />
             </WrapPanel>
             <WrapPanel Classes="control-row" IsVisible="{Binding IsWindowed}">
                 <ComboBox IsEnabled="{Binding HasChild}" ItemsSource="{Binding Children}"

@@ -8,9 +8,6 @@ namespace MvvmDialogs.Samples.PhotoCraft.Tests;
 /// </summary>
 public class PhotoCraftDocumentTests
 {
-    /// <summary>
-    /// An open canvas with the same title and a different size cannot take over the retired tab.
-    /// </summary>
     [Fact]
     public async Task ReadStateAsync_SameTitleAtFormerIndex_DisconnectsOriginalTab()
     {

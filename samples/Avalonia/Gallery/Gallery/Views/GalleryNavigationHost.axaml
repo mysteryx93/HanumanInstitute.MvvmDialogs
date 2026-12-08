@@ -1,0 +1,11 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:nav="using:HanumanInstitute.MvvmDialogs.Avalonia.Navigation"
+             x:Class="AvaloniaGallery.Views.GalleryNavigationHost"
+             x:DataType="nav:NavigationManager">
+    <Grid>
+        <nav:NavigationPresenter x:Name="PagePresenter" />
+        <Button Content="Back" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12,8"
+                IsEnabled="{Binding CanGoBack}" Click="GoBack" />
+    </Grid>
+</UserControl>

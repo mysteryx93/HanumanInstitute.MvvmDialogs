@@ -27,7 +27,7 @@
                         <DockPanel>
                             <Button DockPanel.Dock="Right" VerticalAlignment="Top" Margin="8,0,0,0"
                                     Content="New PhotoCraft canvas"
-                                    Command="{Binding $parent[Window].DataContext.NewPhotoCraftCanvasCommand}" />
+                                    Command="{Binding NewPhotoCraftCanvasCommand}" />
                             <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
                         </DockPanel>
                         <ContentPresenter Grid.Row="1" Name="PART_SelectedContentHost"

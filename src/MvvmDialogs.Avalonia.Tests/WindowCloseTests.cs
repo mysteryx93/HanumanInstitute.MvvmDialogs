@@ -6,9 +6,27 @@ namespace HanumanInstitute.MvvmDialogs.Avalonia.Tests;
 public class WindowCloseTests : IAsyncDisposable
 {
     private readonly HeadlessSession _ui = new();
-
-    /// <inheritdoc />
     public ValueTask DisposeAsync() => _ui.DisposeAsync();
+
+    [Fact]
+    public Task ShowAsync_DesktopWindowReturnsWhileTheWindowIsOpen() => _ui.Run(async () =>
+    {
+        var locator = new StrongViewLocator();
+        locator.RegisterWindow<FirstViewModel, Window>();
+        var service = new DialogService(new DialogManager(locator));
+        var model = new FirstViewModel();
+        try
+        {
+            await service.ShowAsync(null, model, new ShowOptions(), TestContext.Current.CancellationToken);
+            Assert.Equal(1, model.LoadedCount);
+            Assert.Equal(0, model.ClosedCount);
+        }
+        finally
+        {
+            model.OnRequestClose();
+        }
+        Assert.Equal(1, model.ClosedCount);
+    });
 
     [Fact]
     public Task AsWrapper_OrdinaryDataContext_PreservesContext() => _ui.Run(() =>
@@ -76,9 +94,6 @@ public class WindowCloseTests : IAsyncDisposable
         }
     });
 
-    /// <summary>
-    /// Exercises the same five-grandchild shutdown through the native and service entry points.
-    /// </summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -92,7 +107,7 @@ public class WindowCloseTests : IAsyncDisposable
         {
             Approve = i != 3
         }).ToArray();
-        var windows = documents.Select(doc => host.Open(doc, child)).ToArray();
+        var windows = documents.Select(x => host.Open(x, child)).ToArray();
         var outside = host.Open(new ReactiveObject());
         child.Closed += (_, _) => log.Add("close child");
         app.Closed += (_, _) => log.Add("close app");
@@ -101,8 +116,8 @@ public class WindowCloseTests : IAsyncDisposable
         await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
 
         Assert.Equal(["ask 1", "close 1", "ask 2", "close 2", "ask 3"], log);
-        Assert.All(windows.Take(2), window => Assert.False(window.IsVisible));
-        Assert.All(windows.Skip(2), window => Assert.True(window.IsVisible));
+        Assert.All(windows.Take(2), x => Assert.False(x.IsVisible));
+        Assert.All(windows.Skip(2), x => Assert.True(x.IsVisible));
         Assert.True(app.IsVisible && child.IsVisible && outside.IsVisible);
 
         log.Clear();
@@ -318,7 +333,7 @@ public class WindowCloseTests : IAsyncDisposable
         }
 
         public override IView FindViewByViewModel(INotifyPropertyChanged viewModel) =>
-            _windows.Find(window => ReferenceEquals(viewModel, window.ViewModel));
+            _windows.Find(x => ReferenceEquals(viewModel, x.ViewModel));
 
         public void Dispose()
         {

@@ -11,12 +11,14 @@
             <StackPanel Spacing="8">
                 <StackPanel Spacing="8">
                     <TextBlock Text="{Binding OpenDuration}" />
+                    <TextBlock Text="{Binding PresentationStatus}" IsVisible="{Binding !!PresentationStatus}" />
                     <WrapPanel Classes="control-row">
-                        <Button Content="Open child" Command="{Binding OpenChild}" />
+                        <Button Content="Show async" Command="{Binding OpenChild}" />
                         <Button Content="Close" Command="{Binding Close}" IsVisible="{Binding !IsNavigation}" />
                         <Button Content="Open modal" Command="{Binding OpenOwnedDialog}" />
-                        <Button Content="Back" Command="{Binding Back}" IsVisible="{Binding IsNavigation}" />
                     </WrapPanel>
+                    <CheckBox Content="Keep this page in Back history" IsChecked="{Binding KeepPageInHistory}"
+                              IsVisible="{Binding IsNavigation}" />
                     <TextBlock Text="{Binding OwnedDialogResult}" TextWrapping="Wrap" />
                 </StackPanel>
             </StackPanel>

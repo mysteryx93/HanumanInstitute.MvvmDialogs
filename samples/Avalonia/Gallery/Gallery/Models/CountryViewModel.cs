@@ -7,8 +7,5 @@ namespace MvvmDialogs.Samples;
 /// <param name="Code">The two-letter country code.</param>
 public record CountryViewModel(string Name, string Code)
 {
-    /// <summary>
-    /// Gets the name and alpha-2 code displayed in the list.
-    /// </summary>
     public string Label => $"{Name} · {Code}";
 }

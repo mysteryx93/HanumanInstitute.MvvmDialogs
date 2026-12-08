@@ -24,9 +24,11 @@ public abstract class GeneratedViewLocatorBase : StrongViewLocator
     // Selects the registry used for both dialog lookup and template lookup.
     private static GeneratedViewRegistry ViewsFor(bool navigation) => navigation ? s_navigationViews : s_desktopViews;
 
-    // Resolves per-instance registrations before generated factories for the active mode.
-    // The view model instance to resolve.
-    // The matching definition, or null when there is no mapping.
+    /// <summary>
+    /// Resolves per-instance registrations before generated factories for the active mode.
+    /// </summary>
+    /// <param name="model">The view model instance to resolve.</param>
+    /// <returns>The matching definition, or null when there is no mapping.</returns>
     protected virtual ViewDefinition? FindView(object model)
     {
         var modelType = model.GetType();

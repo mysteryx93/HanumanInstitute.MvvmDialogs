@@ -2,23 +2,44 @@ namespace HanumanInstitute.MvvmDialogs.Avalonia.Tests;
 
 public class CancellableActionsTests
 {
+    private readonly CancellableActions _actions = new();
+
+    [Fact]
+    public async Task CancelLast_SeparateRegistries_OnlyDismissesMatchingRegistry()
+    {
+        var other = new CancellableActions();
+        var first = new TaskCompletionSource<int>();
+        var second = new TaskCompletionSource<int>();
+        var firstRun = _actions.RunAsync(() => first.Task, () => first.SetResult(1));
+        var secondRun = other.RunAsync(() => second.Task, () => second.SetResult(2));
+
+        var cancelled = _actions.CancelLast();
+
+        Assert.True(cancelled);
+        Assert.Equal(1, await firstRun);
+        Assert.Equal(1, other.Count);
+        Assert.False(secondRun.IsCompleted);
+        other.CancelLast();
+        Assert.Equal(2, await secondRun);
+    }
+
     [Fact]
     public async Task RunAsync_WhenActionThrows_RemovesCallback()
     {
-        await Assert.ThrowsAsync<InvalidOperationException>(() => CancellableActions.RunAsync<int>(
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _actions.RunAsync<int>(
             () => throw new InvalidOperationException("show failed"),
             () => { }));
 
-        Assert.Equal(0, CancellableActions.Count);
+        Assert.Equal(0, _actions.Count);
     }
 
     [Fact]
     public async Task RunAsync_WhenActionCompletes_RemovesCallback()
     {
-        var result = await CancellableActions.RunAsync(() => Task.FromResult(7), () => { });
+        var result = await _actions.RunAsync(() => Task.FromResult(7), () => { });
 
         Assert.Equal(7, result);
-        Assert.Equal(0, CancellableActions.Count);
+        Assert.Equal(0, _actions.Count);
     }
 
     [Fact]
@@ -26,15 +47,15 @@ public class CancellableActionsTests
     {
         var extraCalled = false;
         var extra = new TaskCompletionSource<int>();
-        var extraRun = CancellableActions.RunAsync(() => extra.Task, () => extraCalled = true);
+        var extraRun = _actions.RunAsync(() => extra.Task, () => extraCalled = true);
 
         var inner = new TaskCompletionSource<int>();
-        var run = CancellableActions.RunAsync(() => inner.Task, () => inner.TrySetResult(42));
+        var run = _actions.RunAsync(() => inner.Task, () => inner.TrySetResult(42));
 
-        var cancelled = CancellableActions.CancelLast();
+        var cancelled = _actions.CancelLast();
         inner.TrySetResult(0);
         var result = await run;
-        var remaining = CancellableActions.Count;
+        var remaining = _actions.Count;
         extra.SetResult(0);
         await extraRun;
 
@@ -42,7 +63,7 @@ public class CancellableActionsTests
         Assert.Equal(42, result);
         Assert.False(extraCalled);
         Assert.Equal(1, remaining);
-        Assert.Equal(0, CancellableActions.Count);
+        Assert.Equal(0, _actions.Count);
     }
 
     [Fact]
@@ -57,13 +78,13 @@ public class CancellableActionsTests
             inner.TrySetResult(42);
         };
 
-        var extraRun = CancellableActions.RunAsync(() => extra.Task, cancel);
-        var run = CancellableActions.RunAsync(() => inner.Task, cancel);
+        var extraRun = _actions.RunAsync(() => extra.Task, cancel);
+        var run = _actions.RunAsync(() => inner.Task, cancel);
 
-        var cancelled = CancellableActions.CancelLast();
+        var cancelled = _actions.CancelLast();
         inner.TrySetResult(0);
         var result = await run;
-        var remaining = CancellableActions.Count;
+        var remaining = _actions.Count;
         extra.SetResult(0);
         await extraRun;
 
@@ -71,7 +92,7 @@ public class CancellableActionsTests
         Assert.Equal(42, result);
         Assert.Equal(1, cancelCalls);
         Assert.Equal(1, remaining);
-        Assert.Equal(0, CancellableActions.Count);
+        Assert.Equal(0, _actions.Count);
     }
 
     [Fact]
@@ -79,11 +100,11 @@ public class CancellableActionsTests
     {
         var calls = 0;
         var gate = new TaskCompletionSource<int>();
-        var run = CancellableActions.RunAsync(() => gate.Task, () => calls++);
+        var run = _actions.RunAsync(() => gate.Task, () => calls++);
 
-        var first = CancellableActions.CancelLast();
-        var second = CancellableActions.CancelLast();
-        var remaining = CancellableActions.Count;
+        var first = _actions.CancelLast();
+        var second = _actions.CancelLast();
+        var remaining = _actions.Count;
         gate.SetResult(0);
         await run;
 
@@ -91,7 +112,7 @@ public class CancellableActionsTests
         Assert.True(second);
         Assert.Equal(2, calls);
         Assert.Equal(1, remaining);
-        Assert.Equal(0, CancellableActions.Count);
+        Assert.Equal(0, _actions.Count);
     }
 
     [Fact]
@@ -103,7 +124,7 @@ public class CancellableActionsTests
         var release = new TaskCompletionSource<int>();
         var gate = new TaskCompletionSource<int>();
         var calls = 0;
-        var run = CancellableActions.RunAsync(
+        var run = _actions.RunAsync(
             () => gate.Task,
             () =>
             {
@@ -112,11 +133,11 @@ public class CancellableActionsTests
                 release.Task.GetAwaiter().GetResult();
             });
 
-        var first = Task.Run(() => CancellableActions.CancelLast());
+        var first = Task.Run(() => _actions.CancelLast());
         try
         {
             await entered.Task.WaitAsync(timeout, cancellationToken);
-            var second = await Task.Run(() => CancellableActions.CancelLast()).WaitAsync(timeout, cancellationToken);
+            var second = await Task.Run(() => _actions.CancelLast()).WaitAsync(timeout, cancellationToken);
             release.SetResult(0);
             Assert.True(second);
             Assert.True(await first.WaitAsync(timeout, cancellationToken));
@@ -128,6 +149,6 @@ public class CancellableActionsTests
             gate.TrySetResult(0);
             await run;
         }
-        Assert.Equal(0, CancellableActions.Count);
+        Assert.Equal(0, _actions.Count);
     }
 }

@@ -67,27 +67,49 @@ public abstract class CollectionViewBase<T> : ICollectionView<T>, IList, IDispos
         InitializeSelection(SourceInOrder);
     }
 
-    // Gets the source in its original order.
-    private protected IReadOnlyList<T> SourceInOrder { get; private set; } = Array.Empty<T>();
+    /// <summary>
+    /// Gets the source items in their original order.
+    /// </summary>
+    protected IReadOnlyList<T> SourceInOrder { get; private set; } = Array.Empty<T>();
 
-    // Tracks whether the view is observing its source.
-    private protected bool IsSourceAttached => _observedSource != null;
+    /// <summary>
+    /// Gets whether the view is observing its source.
+    /// </summary>
+    protected bool IsSourceAttached => _observedSource != null;
 
-    // Gets the list used for write-through edits.
-    private protected ObservableCollection<T> SourceItems => _ownedSource ?? _writableSource ??
+    /// <summary>
+    /// Gets whether the source accepts edits from the view.
+    /// </summary>
+    protected bool CanEditSource => _writableSource != null;
+
+    /// <summary>
+    /// Gets the source used for write-through edits.
+    /// </summary>
+    /// <exception cref="NotSupportedException">The source is read-only.</exception>
+    /// <exception cref="ObjectDisposedException">The view has been disposed.</exception>
+    protected ObservableCollection<T> SourceItems => _writableSource ??
         (IsSourceAttached
             ? throw new NotSupportedException("Edit a read-only source through its owner.")
             : throw new ObjectDisposedException(GetType().Name));
 
-    // Observes a list created by the view.
-    private protected void ObserveOwnedSource(ObservableItems<T> source, IReadOnlyList<T> items)
+    /// <summary>
+    /// Observes a list owned by the view and uses it for batched additions.
+    /// </summary>
+    /// <param name="source">The owned collection to observe and edit.</param>
+    /// <param name="items">The same items exposed in source order.</param>
+    protected void ObserveOwnedSource(ObservableItems<T> source, IReadOnlyList<T> items)
     {
         _ownedSource = source;
-        ObserveSource(items, source);
+        ObserveSource(items, source, writableSource: source);
     }
 
-    // Observes source changes and selects the first item.
-    private protected void ObserveSource(IReadOnlyList<T> items, INotifyCollectionChanged notifications, ObservableCollection<T>? writableSource = null)
+    /// <summary>
+    /// Observes source changes and selects the first item. Call once during construction.
+    /// </summary>
+    /// <param name="items">The source items in their original order.</param>
+    /// <param name="notifications">The change notifications for the source.</param>
+    /// <param name="writableSource">The same source for edits, or null for a read-only source.</param>
+    protected void ObserveSource(IReadOnlyList<T> items, INotifyCollectionChanged notifications, ObservableCollection<T>? writableSource = null)
     {
         SourceInOrder = items;
         _writableSource = writableSource;
@@ -96,8 +118,14 @@ public abstract class CollectionViewBase<T> : ICollectionView<T>, IList, IDispos
         notifications.CollectionChanged += OnSourceChanged;
     }
 
-    // Appends a snapshot, batching the update when the view owns the list.
-    private protected void AddSourceRange(IEnumerable<T> items)
+    /// <summary>
+    /// Appends a snapshot of the items, batching the update when the view owns the list.
+    /// </summary>
+    /// <param name="items">The items to append.</param>
+    /// <exception cref="ArgumentNullException">The items are null.</exception>
+    /// <exception cref="NotSupportedException">The source is read-only.</exception>
+    /// <exception cref="ObjectDisposedException">The view has been disposed.</exception>
+    protected void AddSourceRange(IEnumerable<T> items)
     {
         var source = SourceItems;
         if (_ownedSource != null)
@@ -141,8 +169,13 @@ public abstract class CollectionViewBase<T> : ICollectionView<T>, IList, IDispos
     bool IList.Contains(object? value) => ((IList)this).IndexOf(value) >= 0;
     int IList.IndexOf(object? value) => IndexOfListValue(Items, value);
 
-    // Looks up an untyped list value, preferring the original item instance.
-    private protected static int IndexOfListValue(IReadOnlyList<T> items, object? value) => value is T item ? FindPosition(items, item) :
+    /// <summary>
+    /// Finds an untyped list value, preferring the original item instance.
+    /// </summary>
+    /// <param name="items">The list to search.</param>
+    /// <param name="value">The value to find.</param>
+    /// <returns>The matching index, or -1 if no item matches.</returns>
+    protected static int IndexOfListValue(IReadOnlyList<T> items, object? value) => value is T item ? FindPosition(items, item) :
         value is null && default(T) is null ? IndexOfItem(items, default) : -1;
 
     void ICollection.CopyTo(Array array, int index) =>

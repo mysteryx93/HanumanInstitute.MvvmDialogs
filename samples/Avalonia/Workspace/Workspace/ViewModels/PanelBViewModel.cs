@@ -10,8 +10,6 @@ public partial class PanelBViewModel(IDialogService dialogs) : PanelViewModel, I
 
     [Reactive]
     public partial bool AskForConfirmation { get; set; }
-
-    /// <inheritdoc />
     public event EventHandler? RequestActivate;
 
     public void OnClosing(CancelEventArgs e) => e.Cancel = AskForConfirmation;

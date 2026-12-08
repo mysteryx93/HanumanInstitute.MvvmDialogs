@@ -2,9 +2,6 @@ using Windows.Graphics;
 
 namespace MvvmDialogs.Samples;
 
-/// <summary>
-/// Applies the desktop window dimensions declared in the sample's XAML.
-/// </summary>
 public class StartupWindow : Window
 {
     public StartupWindow() => Activated += ResizeWindow;

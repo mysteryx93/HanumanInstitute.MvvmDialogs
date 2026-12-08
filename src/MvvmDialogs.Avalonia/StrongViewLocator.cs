@@ -42,7 +42,8 @@ public class StrongViewLocator : StrongViewLocatorBase, IDataTemplate, IViewLoca
         _navigationViews.Add(typeof(TViewModel), new(typeof(TNavView), static () => new TNavView()));
     }
 
-        protected override bool TryLocate(Type viewModelType, out ViewDefinition view) =>
+    /// <inheritdoc />
+    protected override bool TryLocate(Type viewModelType, out ViewDefinition view) =>
         (UseSinglePageNavigation && _navigationViews.TryGetValue(viewModelType, out view)) ||
         base.TryLocate(viewModelType, out view);
 

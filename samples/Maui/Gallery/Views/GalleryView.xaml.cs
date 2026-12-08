@@ -2,14 +2,8 @@ using MauiGallery.ViewModels;
 
 namespace MauiGallery.Views;
 
-/// <summary>
-/// Shows the gallery heading and its example tabs.
-/// </summary>
 public partial class GalleryView : ContentView
 {
-    /// <summary>
-    /// Creates the gallery content for one window.
-    /// </summary>
     public GalleryView() => InitializeComponent();
 
         protected override void OnBindingContextChanged()

@@ -3,9 +3,6 @@ using WinUIGallery.ViewModels;
 
 namespace WinUIGallery;
 
-/// <summary>
-/// Composes the dialog service and opens the first gallery window.
-/// </summary>
 public partial class App : Application
 {
     private readonly IDialogService _dialogs;

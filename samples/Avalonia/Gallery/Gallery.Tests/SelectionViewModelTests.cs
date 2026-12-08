@@ -8,14 +8,11 @@ namespace AvaloniaGallery.Tests;
 /// </summary>
 public class SelectionViewModelTests
 {
-    /// <summary>
-    /// Keeps the same country selected as the sort reverses its position.
-    /// </summary>
     [Fact]
     public void SortOrders_ReverseSort_KeepsCountrySelected()
     {
         var model = new SelectionViewModel();
-        var selected = model.Countries.Single(country => country.Code == "CA");
+        var selected = model.Countries.Single(x => x.Code == "CA");
         model.Countries.CurrentItem = selected;
         var previousPosition = model.Countries.CurrentPosition;
 
@@ -25,9 +22,6 @@ public class SelectionViewModelTests
         Assert.Equal(model.Countries.Count - 1 - previousPosition, model.Countries.CurrentPosition);
     }
 
-    /// <summary>
-    /// Includes exact code matches alongside partial country name matches.
-    /// </summary>
     [Fact]
     public void Search_MatchingCodeAndName_IncludesBothCountries()
     {
@@ -35,13 +29,10 @@ public class SelectionViewModelTests
 
         model.Search = " me ";
 
-        Assert.Contains(model.Countries, country => country.Code == "ME");
-        Assert.Contains(model.Countries, country => country.Name == "Mexico");
+        Assert.Contains(model.Countries, x => x.Code == "ME");
+        Assert.Contains(model.Countries, x => x.Name == "Mexico");
     }
 
-    /// <summary>
-    /// Restores the matching country without clearing the search.
-    /// </summary>
     [Fact]
     public void ResetList_RemovedFilteredCountry_RestoresSelection()
     {

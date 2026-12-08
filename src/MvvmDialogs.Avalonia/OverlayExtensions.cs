@@ -26,16 +26,12 @@ public static class OverlayExtensions
     /// <param name="show">The callback that presents the dialog.</param>
     /// <param name="close">The callback that requests dialog closure.</param>
     /// <param name="ownerClosed">The callback invoked when the owner closes.</param>
-    public static async Task<TResult> RunOverlayAsync<TResult>(
-        this IView view,
-        Func<TopLevel, Task<TResult>> show,
-        Action close,
-        Action? ownerClosed = null)
+    public static async Task<TResult> RunOverlayAsync<TResult>(this IView view, Func<TopLevel, Task<TResult>> show, Action close, Action? ownerClosed = null)
     {
         var owner = view.GetOverlayOwner();
         var top = await GetTopLevelAsync(owner) ??
                   throw new InvalidOperationException("The dialog owner is detached from its top level.");
-        return await TrackOverlayAsync(owner!, top, () => show(top), close, ownerClosed);
+        return await TrackOverlayAsync(owner!, top, () => show(top), close, ownerClosed, view);
     }
 
     /// <summary>
@@ -48,11 +44,8 @@ public static class OverlayExtensions
     /// <param name="unavailable">The result returned when no overlay is available.</param>
     /// <param name="ownerClosed">The callback invoked when the owner closes.</param>
     public static async Task<TResult?> WithOverlaySurfaceAsync<TResult>(
-        this IView? view,
-        Func<ContentControl, Task<TResult>> show,
-        Action close,
-        TResult? unavailable = default,
-        Action? ownerClosed = null)
+        this IView? view, Func<ContentControl, Task<TResult>> show, Action close,
+        TResult? unavailable = default, Action? ownerClosed = null)
     {
         var owner = view.GetOverlayOwner();
         var top = await GetTopLevelAsync(owner);
@@ -78,7 +71,7 @@ public static class OverlayExtensions
         try
         {
             layer.Children.Add(surface);
-            return await TrackOverlayAsync(owner!, top, () => show(surface), close, ownerClosed);
+            return await TrackOverlayAsync(owner!, top, () => show(surface), close, ownerClosed, view);
         }
         finally
         {
@@ -100,12 +93,7 @@ public static class OverlayExtensions
     }
 
     // Keep Back and owner dismissal registered for the lifetime of the native show operation.
-    private static async Task<TResult> TrackOverlayAsync<TResult>(
-        Control owner,
-        TopLevel top,
-        Func<Task<TResult>> show,
-        Action close,
-        Action? ownerClosed)
+    private static async Task<TResult> TrackOverlayAsync<TResult>(Control owner, TopLevel top, Func<Task<TResult>> show, Action close, Action? ownerClosed, IView? view)
     {
         Task<TResult>? pending = null;
         var dismissOnRemoval = ownerClosed ?? close;
@@ -113,7 +101,7 @@ public static class OverlayExtensions
         top.Closed += OwnerGone;
         try
         {
-            return await CancellableActions.RunAsync(() => pending = show(), CloseOnBack, owner);
+            return await (view is ViewNavigationWrapper page ? page.CancellableActions : CancellableActions.Default).RunAsync(() => pending = show(), CloseOnBack, owner);
         }
         finally
         {

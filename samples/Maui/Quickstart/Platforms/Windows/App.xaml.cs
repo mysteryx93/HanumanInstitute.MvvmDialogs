@@ -3,9 +3,6 @@
 
 namespace MauiQuickstart.WinUI;
 
-/// <summary>
-/// Provides application-specific behavior to supplement the default Application class.
-/// </summary>
 public partial class App : MauiWinUIApplication
 {
     /// <summary>

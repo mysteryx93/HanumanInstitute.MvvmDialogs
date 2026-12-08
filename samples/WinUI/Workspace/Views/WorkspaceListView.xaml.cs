@@ -3,14 +3,8 @@ using MvvmDialogs.Samples.Workspace.ViewModels;
 
 namespace MvvmDialogs.Samples.Workspace;
 
-/// <summary>
-/// Presents document tabs and floating tool panels.
-/// </summary>
 public partial class WorkspaceListView : UserControl
 {
-    /// <summary>
-    /// Loads document and tool-pane bindings.
-    /// </summary>
     public WorkspaceListView()
     {
         InitializeComponent();

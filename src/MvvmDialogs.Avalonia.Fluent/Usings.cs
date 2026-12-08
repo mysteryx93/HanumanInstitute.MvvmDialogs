@@ -7,4 +7,3 @@ global using Avalonia.Controls;
 global using Avalonia.Threading;
 global using FluentAvalonia;
 global using FluentAvalonia.UI.Controls;
-global using HanumanInstitute.MvvmDialogs.Private;

@@ -6,30 +6,46 @@ using System.Runtime.Loader;
 
 namespace HanumanInstitute.MvvmDialogs;
 
-// Resolves runtime view types using the app's embedded namespace rules.
-// The assembly that embeds ViewLocator.json, or null to use the naming convention alone.
-internal class ViewLocatorMappings(Assembly? configurationAssembly)
+/// <summary>
+/// Resolves view types using the naming convention and optional embedded ViewLocator.json rules.
+/// </summary>
+/// <param name="configurationAssembly">The assembly that embeds the rules. Null uses the naming convention alone.</param>
+public class ViewLocatorMappings(Assembly? configurationAssembly)
 {
     private static readonly ConditionalWeakTable<Assembly, IReadOnlyList<ViewLocatorConfiguration.Rule>> s_rules = new();
 
-    // Finds the configured view or falls back to the conventional view.
-    // The runtime type of the view model.
-    // The fully qualified view name supplied by the platform locator.
-    // The framework view type for the active mode.
-    // An alternate framework view type, when the platform supports one.
-    // Whether to try the Avalonia desktop window suffix.
-    // The matching view type, or null when no candidate is supported.
-    // The embedded configuration contains invalid JSON or rules.
-    // A matching rule names an assembly that cannot be loaded.
-    // More than one view matches the model for the current display mode.
-    internal Type? FindView(
-        Type modelType,
-        string conventionalName,
-        Type platformView,
-        Type? additionalPlatformView = null,
-        bool useWindowFallback = false)
+    /// <summary>
+    /// Resolves a view using the default naming convention and any embedded rules.
+    /// </summary>
+    /// <param name="modelType">The runtime type of the ViewModel.</param>
+    /// <param name="platformView">The framework view type for the active mode.</param>
+    /// <param name="additionalPlatformView">An alternate supported framework view type.</param>
+    /// <param name="useWindowFallback">Whether to try the Window suffix after the View suffix.</param>
+    /// <returns>The matching view type, or null if no supported view matches.</returns>
+    /// <exception cref="ArgumentNullException">The model type is null.</exception>
+    /// <exception cref="FormatException">The embedded configuration contains invalid JSON or rules.</exception>
+    /// <exception cref="TypeLoadException">A matching rule names an assembly that cannot be loaded.</exception>
+    /// <exception cref="InvalidOperationException">More than one configured view matches the model.</exception>
+    public Type? FindView(Type modelType, Type platformView, Type? additionalPlatformView = null, bool useWindowFallback = false) =>
+        FindView(modelType, DesktopViewNamingConvention.GetViewName(modelType.CheckNotNull().FullName!),
+            platformView, additionalPlatformView, useWindowFallback);
+
+    /// <summary>
+    /// Resolves a view using a supplied name and any embedded rules.
+    /// </summary>
+    /// <param name="modelType">The runtime type of the ViewModel.</param>
+    /// <param name="conventionalName">The fully qualified view name to look for.</param>
+    /// <param name="platformView">The framework view type for the active mode.</param>
+    /// <param name="additionalPlatformView">An alternate supported framework view type.</param>
+    /// <param name="useWindowFallback">Whether to try the Window suffix when the name follows the default convention.</param>
+    /// <returns>The matching view type, or null if no supported view matches.</returns>
+    /// <exception cref="ArgumentNullException">The model type is null.</exception>
+    /// <exception cref="FormatException">The embedded configuration contains invalid JSON or rules.</exception>
+    /// <exception cref="TypeLoadException">A matching rule names an assembly that cannot be loaded.</exception>
+    /// <exception cref="InvalidOperationException">More than one configured view matches the model.</exception>
+    public Type? FindView(Type modelType, string conventionalName, Type platformView, Type? additionalPlatformView = null, bool useWindowFallback = false)
     {
-        var modelAssembly = modelType.Assembly;
+        var modelAssembly = modelType.CheckNotNull().Assembly;
         var modelFullName = modelType.FullName!;
         var customName = conventionalName != DesktopViewNamingConvention.GetViewName(modelFullName);
         var windowFallback = useWindowFallback && !customName;

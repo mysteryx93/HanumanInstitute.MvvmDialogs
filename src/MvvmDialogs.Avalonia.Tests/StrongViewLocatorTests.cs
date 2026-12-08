@@ -19,9 +19,6 @@ public class StrongViewLocatorTests
         Assert.False(locator.Match(new ThirdViewModel()));
     }
 
-    /// <summary>
-    /// Looks up a pair registered before Avalonia selected the application's lifetime.
-    /// </summary>
     [Fact]
     public async Task Locate_LifetimeAssignedAfterRegistration_SelectsNavigationView()
     {
@@ -38,9 +35,6 @@ public class StrongViewLocatorTests
         });
     }
 
-    /// <summary>
-    /// Lets Avalonia embed the navigation view from a paired registration.
-    /// </summary>
     [Fact]
     public void Match_PairInNavigationMode_MatchesNavigationControl()
     {
@@ -56,9 +50,6 @@ public class StrongViewLocatorTests
         Assert.True(matches);
     }
 
-    /// <summary>
-    /// Uses the same custom factory in either display mode.
-    /// </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

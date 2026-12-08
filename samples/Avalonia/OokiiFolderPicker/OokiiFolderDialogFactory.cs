@@ -5,12 +5,8 @@ using Ookii.Dialogs.WinForms;
 
 namespace OokiiFolderPicker;
 
-/// <summary>
-/// Selects a folder through the Windows Vista dialog and returns a storage item.
-/// </summary>
 public class OokiiFolderDialogFactory(IDialogFactory chain) : DialogFactoryBase(chain)
 {
-    /// <inheritdoc />
     public override async Task<object?> ShowDialogAsync<TSettings>(IView? owner, TSettings settings) =>
         settings is OpenFolderDialogSettings { AllowMultiple: not true } folder
             ? await UiExtensions.RunUiAsync(() => PickFolder(owner, folder))

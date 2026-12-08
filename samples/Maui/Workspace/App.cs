@@ -1,8 +1,5 @@
 namespace MauiWorkspace;
 
-/// <summary>
-/// Sets the startup size of the Windows workspace.
-/// </summary>
 public class App : Application
 {
         protected override Window CreateWindow(IActivationState? activationState)

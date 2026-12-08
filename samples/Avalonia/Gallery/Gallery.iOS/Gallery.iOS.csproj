@@ -4,7 +4,7 @@
     <RootNamespace>AvaloniaGallery.iOS</RootNamespace>
   </PropertyGroup>
   <PropertyGroup>
-    <TargetFramework>$(CurrentDotNetTargetFramework)-ios</TargetFramework>
+    <TargetFramework>$(DefaultTargetFramework)-ios</TargetFramework>
     <OutputType>Exe</OutputType>
     <SupportedOSPlatformVersion>13.0</SupportedOSPlatformVersion>
   </PropertyGroup>

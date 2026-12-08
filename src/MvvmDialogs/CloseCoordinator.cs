@@ -22,7 +22,7 @@ internal class CloseCoordinator
         {
             return;
         }
-        var views = branch.Select(entry => entry.Value);
+        var views = branch.Select(x => x.Value);
         if (views.Any(IsPending))
         {
             if (closing != null)

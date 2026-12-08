@@ -4,7 +4,7 @@
     <RootNamespace>MauiPhotoCraft</RootNamespace>
   </PropertyGroup>
   <PropertyGroup>
-    <TargetFrameworks Condition="'$(MauiSampleFrameworks)' == ''">$(CurrentDotNetTargetFramework)-windows10.0.19041.0</TargetFrameworks>
+    <TargetFrameworks Condition="'$(MauiSampleFrameworks)' == ''">$(DefaultTargetFramework)-windows10.0.19041.0</TargetFrameworks>
     <ApplicationTitle>MvvmDialogs MAUI PhotoCraft</ApplicationTitle>
     <ApplicationId>org.hanumaninstitute.mvvmdialogs.mauiphotocraft</ApplicationId>
   </PropertyGroup>

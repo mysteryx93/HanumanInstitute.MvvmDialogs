@@ -8,11 +8,10 @@ namespace MvvmDialogs.Samples.PhotoCraft;
 internal class PhotoCraftMembership(PhotoCraftSession session, JsonElement documents)
 {
     private readonly int[] _indices = documents.ValueKind == JsonValueKind.Array
-        ? documents.EnumerateArray().Select(document => document.GetProperty("index").GetInt32()).ToArray()
+        ? documents.EnumerateArray().Select(x => x.GetProperty("index").GetInt32()).ToArray()
         : [];
     private readonly Dictionary<int, JsonElement> _inspected = [];
 
-    // Gets the number of open tabs reported by the editor.
     internal int Count => _indices.Length;
 
     // Finds the canvas carrying the launcher's session marker.

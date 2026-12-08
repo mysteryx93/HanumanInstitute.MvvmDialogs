@@ -2,8 +2,8 @@
   <Import Project="../../Directory.Build.props" />
 
   <PropertyGroup>
-    <TargetFrameworks>$(CurrentDotNetTargetFramework)-android;$(CurrentDotNetTargetFramework)-ios;$(CurrentDotNetTargetFramework)-browserwasm;$(CurrentDotNetTargetFramework)-desktop</TargetFrameworks>
-    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);$(CurrentDotNetTargetFramework)-windows10.0.26100</TargetFrameworks>
+    <TargetFrameworks>$(DefaultTargetFramework)-android;$(DefaultTargetFramework)-ios;$(DefaultTargetFramework)-browserwasm;$(DefaultTargetFramework)-desktop</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);$(DefaultTargetFramework)-windows10.0.26100</TargetFrameworks>
     <TargetFrameworks Condition="'$(UnoSampleFrameworks)' != ''">$(UnoSampleFrameworks)</TargetFrameworks>
     <OutputType>Exe</OutputType>
     <UnoSingleProject>true</UnoSingleProject>

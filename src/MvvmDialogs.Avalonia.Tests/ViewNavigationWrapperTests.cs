@@ -64,6 +64,87 @@ public class ViewNavigationWrapperTests
     }
 
     [Fact]
+    public void Present_LegacyNavigationManager_ShowsAndLoadsPage()
+    {
+        var view = new FirstView();
+        var navigation = new LegacyNavigationManager(view);
+        var wrapper = new ViewNavigationWrapper(navigation, null);
+        wrapper.Initialize(ViewModel, new(typeof(FirstView), () => view));
+
+        ((INavigationPresentation)wrapper).Show(new ShowOptions { History = NavigationHistoryAction.Push, CacheView = NavigationCacheMode.WeakCache });
+
+        Assert.Same(ViewModel, navigation.Shown);
+        Assert.Same(view, wrapper.RefObj);
+        Assert.Equal(1, ViewModel.LoadedCount);
+    }
+
+    [Theory]
+    [InlineData(NavigationHistoryAction.Replace, NavigationCacheMode.WeakCache)]
+    [InlineData(NavigationHistoryAction.Reset, NavigationCacheMode.WeakCache)]
+    [InlineData(NavigationHistoryAction.Push, NavigationCacheMode.NoCache)]
+    [InlineData(NavigationHistoryAction.Push, NavigationCacheMode.StrongCache)]
+    public void Present_LegacyNavigationManager_RejectsUnsupportedOptions(NavigationHistoryAction history, NavigationCacheMode cache)
+    {
+        var navigation = new LegacyNavigationManager(new FirstView());
+        var wrapper = new ViewNavigationWrapper(navigation, null);
+        wrapper.Initialize(ViewModel, new(typeof(FirstView), () => new FirstView()));
+        var options = new ShowOptions { History = history, CacheView = cache };
+
+        var act = () => ((INavigationPresentation)wrapper).Show(options);
+
+        Assert.Throws<NotSupportedException>(act);
+        Assert.Null(navigation.Shown);
+    }
+
+    [Fact]
+    public async Task PresentAsync_LegacyNavigationManager_CancelledRequestDoesNotShow()
+    {
+        var navigation = new LegacyNavigationManager(new FirstView());
+        var wrapper = new ViewNavigationWrapper(navigation, null);
+        wrapper.Initialize(ViewModel, new(typeof(FirstView), () => new FirstView()));
+        using var cancellation = new System.Threading.CancellationTokenSource();
+        cancellation.Cancel();
+
+        var act = () => ((INavigationPresentation)wrapper).ShowAsync(null, new ShowOptions(), cancellation.Token);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(act);
+        Assert.Null(navigation.Shown);
+    }
+
+    [Fact]
+    public async Task PresentAsync_CustomNavigationManager_ForwardsOptionsAndToken()
+    {
+        var view = new FirstView();
+        var navigation = new Mock<INavigationManager>();
+        navigation.SetupGet(x => x.CurrentView).Returns(view);
+        var wrapper = new ViewNavigationWrapper(navigation.Object, null);
+        var definition = new ViewDefinition(typeof(FirstView), () => view);
+        wrapper.Initialize(ViewModel, definition);
+        var options = new ShowOptions { History = NavigationHistoryAction.Replace };
+        using var cancellation = new System.Threading.CancellationTokenSource();
+        navigation.Setup(x => x.ShowAsync(wrapper, definition, null, options, cancellation.Token)).Returns(Task.CompletedTask);
+
+        await ((INavigationPresentation)wrapper).ShowAsync(null, options, cancellation.Token);
+
+        navigation.Verify(x => x.ShowAsync(wrapper, definition, null, options, cancellation.Token), Times.Once);
+        Assert.Same(view, wrapper.RefObj);
+    }
+
+    private class LegacyNavigationManager(UserControl view) : INavigationManager
+    {
+        public INotifyPropertyChanged Shown { get; private set; }
+        public IReadOnlyList<INotifyPropertyChanged> History => [];
+        public UserControl CurrentView { get; set; } = view;
+        public INotifyPropertyChanged CurrentViewModel => Shown;
+        public void Launch(Control customNavigationRoot = null) { }
+        public UserControl GetViewForViewModel(INotifyPropertyChanged viewModel) => CurrentView;
+        public void Show(INotifyPropertyChanged viewModel, ViewDefinition viewDef) => Shown = viewModel;
+        public Task ShowDialogAsync(INotifyPropertyChanged viewModel, ViewDefinition viewDef, INotifyPropertyChanged ownerViewModel) => Task.CompletedTask;
+        public void Close(INotifyPropertyChanged viewModel) { }
+        public bool Activate(INotifyPropertyChanged viewModel) => false;
+    }
+
+    [Fact]
     public async Task ShowDialogAsync_CustomNavigationManager_UsesInterface()
     {
         var view = new FirstView();
