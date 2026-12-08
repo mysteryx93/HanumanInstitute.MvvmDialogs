@@ -26,9 +26,11 @@ public class DesktopDialogStorageFolder : DesktopDialogStorageItem, IDialogStora
     {
     }
 
-        protected override FileSystemInfo InfoBase => Info;
+    /// <inheritdoc />
+    protected override FileSystemInfo InfoBase => Info;
 
-        protected override DirectoryInfo? Parent => Info.Parent;
+    /// <inheritdoc />
+    protected override DirectoryInfo? Parent => Info.Parent;
 
     /// <inheritdoc />
     public async IAsyncEnumerable<IDialogStorageItem> GetItemsAsync()

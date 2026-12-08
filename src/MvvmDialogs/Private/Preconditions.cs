@@ -1,7 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 
-namespace HanumanInstitute.MvvmDialogs.Private;
+namespace HanumanInstitute.MvvmDialogs;
 
 internal static class Preconditions
 {

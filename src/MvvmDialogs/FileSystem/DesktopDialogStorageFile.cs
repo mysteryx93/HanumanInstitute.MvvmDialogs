@@ -26,9 +26,11 @@ public class DesktopDialogStorageFile : DesktopDialogStorageItem, IDialogStorage
     {
     }
 
-        protected override FileSystemInfo InfoBase => Info;
+    /// <inheritdoc />
+    protected override FileSystemInfo InfoBase => Info;
 
-        protected override DirectoryInfo? Parent => Info.Directory;
+    /// <inheritdoc />
+    protected override DirectoryInfo? Parent => Info.Directory;
 
     /// <inheritdoc />
     public Task<Stream> OpenReadAsync() => Task.Run<Stream>(() => File.OpenRead(Info.FullName));

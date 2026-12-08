@@ -1,4 +1,4 @@
-﻿namespace HanumanInstitute.MvvmDialogs.FileSystem;
+namespace HanumanInstitute.MvvmDialogs.FileSystem;
 
 /// <summary>
 /// Provides access to the content-related properties of an item (like a file or folder).
@@ -11,10 +11,7 @@ public class DesktopDialogStorageItemProperties
     /// <param name="size">The size of the file in bytes.</param>
     /// <param name="dateCreated">The date and time that the current folder was created.</param>
     /// <param name="dateModified">The date and time of the last time the file was modified.</param>
-    public DesktopDialogStorageItemProperties(
-        ulong? size = null,
-        DateTimeOffset? dateCreated = null,
-        DateTimeOffset? dateModified = null)
+    public DesktopDialogStorageItemProperties(ulong? size = null, DateTimeOffset? dateCreated = null, DateTimeOffset? dateModified = null)
     {
         Size = size;
         DateCreated = dateCreated;

@@ -8,13 +8,6 @@ public class FileFilter
     /// <summary>
     /// Initializes a new instance of the FileFilter class.
     /// </summary>
-    public FileFilter()
-    {
-    }
-
-    /// <summary>
-    /// Initializes a new instance of the FileFilter class.
-    /// </summary>
     /// <param name="name">The display name of the filter.</param>
     /// <param name="extension">The file extension to filter on, excluding the trailing dot.</param>
     public FileFilter(string name, string extension)
