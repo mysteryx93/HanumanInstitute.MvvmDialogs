@@ -31,7 +31,7 @@ Use the lifecycle interfaces below for callbacks and requests on the View.
 
 Open the main ViewModel through `IDialogService.Show` to receive these callbacks (except in MAUI). In single-page navigation, the [ViewLocator](viewlocator.md) determines whether a child opens as a page or popup.
 
-void **IViewLoaded.OnLoaded()**: Runs when the ViewModel is first presented. Returning to a page or recreating its view continues the same opening. Closing and reopening the same ViewModel instance runs the callback again.
+void **IViewLoaded.OnLoaded()**: Runs when the ViewModel is first presented. Returning to a page or recreating its view continues the same opening. Closing and reopening the same ViewModel instance runs the callback again. The ViewModel can close itself from this callback, such as when its data fails to load or the user signed out; the previous page stays in place. To report a failure to the caller of `Show` or `ShowAsync` instead, throw from the callback.
 
 void **IViewClosing.OnClosing(CancelEventArgs e)**: Leave `e.Cancel` as `false` to approve closure, or set it to `true` to run `OnClosingAsync`.
 

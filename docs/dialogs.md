@@ -6,15 +6,34 @@ Inject `IDialogService` into the constructor when the ViewModel needs to open ch
 
 ## Dialogs and Pages
 
-void **Show(owner, viewModel)**: Opens a non-modal view.
+`IDialogService` opens a window or displays a page, depending on the host. For a non-modal view, `owner` can be `null`.
 
-bool? **ShowDialogAsync(owner, viewModel)**: Shows a dialog, waits for closure and returns `IModalDialogViewModel.DialogResult`. The ViewModel itself can return more data.
+void **Show(owner, viewModel, ShowOptions)**: Opens a non-modal view.
 
-Note: this can either show as child window or single-page navigation depending on platform.
+Task **ShowAsync(owner, viewModel, ShowOptions, CancellationToken)**: Opens a non-modal view and waits for presentation/transition.
 
-In navigation mode, awaiting `ShowDialogAsync` throws `OperationCanceledException` if the dialog owner or navigation host closes while the dialog is pending.
+bool? **ShowDialogAsync(owner, viewModel)**: Opens a modal view and returns `IModalDialogViewModel.DialogResult` (`bool?`) when it closes. Read any additional results from the ViewModel.
 
-See [ViewModels](viewmodels.md) to design the child View Models.
+`Show` skips the host transition in page navigation. When called from a background thread, exceptions are thrown on UI thread and may not be catchable. Use `ShowAsync` to wait for presentation and catch its failures at the call site.
+
+Closing the owner before `ShowAsync` switches pages cancels the request. `ShowDialogAsync` throws `OperationCanceledException` if its owner or navigation host closes while the result is pending.
+
+Pass `ShowOptions options` as the third argument to `Show` or `ShowAsync` to override page navigation settings for that call. Omitted options and unset properties use `DialogManager.DefaultShowOptions`. Defaults are `Push`/`WeakCache` on Avalonia, MAUI, WinUI and Uno, and `Replace`/`NoCache` on Godot.
+
+- **History**: `NavigationHistoryAction.Push` keeps the current page in Back history. `Replace` removes it while preserving open modal pages and their owners. `Reset` makes the destination the only page in history and cancels pending modal results from retired pages.
+- **CacheView**: `NavigationCacheMode.NoCache` releases the inactive view. `WeakCache` reuses it if not garbage collected. `StrongCache` keeps it alive until its page is retired. Pages in the same stack can use different modes.
+
+Load the destination’s data before showing it so the current page stays visible while it loads. This example replaces the current page and passes a cancellation token to `ShowAsync`.
+
+```csharp
+var account = new AccountViewModel(session);
+await account.LoadAsync(cancellationToken);
+await dialogs.ShowAsync(this, account,
+    new ShowOptions { History = NavigationHistoryAction.Replace },
+    cancellationToken);
+```
+
+See [ViewModels](viewmodels.md) for modal results and lifecycle events.
 
 ### Custom Dialog Extension 
 

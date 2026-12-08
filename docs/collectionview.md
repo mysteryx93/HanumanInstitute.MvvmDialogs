@@ -1,8 +1,6 @@
 # CollectionView
 
-`HanumanInstitute.MvvmDialogs.Collections` contains selectable lists for controls such as ComboBox, ListBox, and TabControl. Each collection owns its list. Constructors that accept an enumerable copy its items into an `ObservableCollection`.
-
-While other similar CollectionView implementations (such as WPF) focus on an optional view around a list, the intent here is to own the list itself. 
+`HanumanInstitute.MvvmDialogs.Collections` contains selectable lists for controls such as ComboBox, ListBox, and TabControl. Each collection owns its list by default.
 
 Bind the control's `ItemsSource` to the collection and its `SelectedItem` two-way to `CurrentItem`.
 
@@ -11,9 +9,17 @@ Bind the control's `ItemsSource` to the collection and its `SelectedItem` two-wa
           SelectedItem="{Binding Themes.CurrentItem, Mode=TwoWay}" />
 ```
 
+Constructors that accept `IEnumerable` copy the items. Use `.From(source)` to follow an existing observable list. Call `Dispose` to stop following.
+
+Edit bound collections on the UI thread. This applies to both owned lists and lists followed through `.From(source)`.
+
 ### CollectionView\<T>
 
 Holds an editable list with selection.
+
+**.From(ObservableCollection)**: The owner and the view edit the same list.
+
+**.From(ReadOnlyObservableCollection)**: The view stays in sync with an existing list.
 
 ObservableCollection<T> **Source**: The data to show in the list.
 
@@ -68,7 +74,9 @@ void SearchCountries(string search)
 
 ### WorkspaceCollectionView
 
-Use for documents or panels whose ViewModels can veto closure. The workspace supports filtering, sorting, and source-order moves, and handles [ViewModel lifecycle events](viewmodels.md).
+Use for ViewModels that handle [lifecycle events](viewmodels.md), such as document tabs, tool panels, or quickbar slots. The workspace supports selection, filtering, sorting, and moves.
+
+Disposing the workspace closes its tracked ViewModels and releases its subscriptions. For a workspace created with `.From(source)`, the external list keeps its items.
 
 void **Add(item)**: Adds the ViewModel and calls `IViewLoaded.OnLoaded()` once, even if the item is filtered out. Adding the same instance again has no effect. Adding to an empty visible list selects the first visible item. Set `CurrentItem` to select a newly added visible item explicitly.
 
@@ -76,21 +84,9 @@ void **AddRange(items)**: Applies `Add` to each ViewModel in order.
 
 bool **RequestCloseAsync(item)**: Asks the item to close and returns whether the request removed it. Bind a tab's close command to this operation or raise `ICloseable.RequestClose` from its ViewModel.
 
-`Task<bool>` **RequestCloseAllAsync()**: Closes approved items one at a time in manual order and stops on a veto. It returns `true` when the workspace is empty. Implement `IViewClosing` on the owning ViewModel. When any documents remain, including filtered-out ones, set `e.Cancel` in `OnClosing` so the host calls `OnClosingAsync`.
+bool **RequestCloseAllAsync()**: Closes all items, including filtered-out items. It stops on a veto and returns `true` when the workspace is empty.
 
 ```csharp
-public IWorkspaceCollectionView<DocumentViewModel> Documents { get; } =
-    new WorkspaceCollectionView<DocumentViewModel>();
-
-public void OpenDocument(DocumentViewModel document)
-{
-    Documents.Add(document);
-    Documents.CurrentItem = document;
-}
-
-public Task<bool> CloseDocumentAsync(DocumentViewModel document) =>
-    Documents.RequestCloseAsync(document);
-
 public void OnClosing(CancelEventArgs e) =>
     e.Cancel = Documents.Source.Count > 0;
 
