@@ -45,16 +45,17 @@ This documentation is for v3; [v2.4 is here.](docs/v2.4.md).
 
 ## Comparison
 
-|                       | Commands | Navigation | Message boxes | File pickers | Dialogs | Close veto | URI routing | State persistence | Platforms |
-|-----------------------|:------------:|:----------:|:-------------:|:------------:|:-------:|:----------:|:-----------:|:-----------------:|-----------|
-| CommunityToolkit.Mvvm | ✓            | –          | –             | –            | –       | –          | –           | –                 | Any |
-| Prism                 | ✓            | ✓          | ✓             | –            | ✓       | ✓          | ✓           | –                 | WPF, MAUI, Uno; Avalonia (community) |
-| ReactiveUI            | ✓            | ✓          |– [2]        | –            | ✓       | –          | ✓           | –                 | WPF, WinForms, WinUI, MAUI, Avalonia, Uno, Blazor |
-| MAUI Shell            | –            | ✓          | ✓             | ✓            | Popups  | Manual     | ✓           | –                 | MAUI |
-| MvvmCross             | ✓            | ✓          | Plugins       | Plugins      | ✓       | –          | –           | ✓                 | Android, iOS, macOS, WPF, WinUI |
-| Caliburn.Micro        | ✓            | ✓          | –             | –            | Windows | ✓          | –           | –                 | WPF, WinUI; Avalonia & MAUI in beta |
-| Uno.Extensions        | ✓            | ✓          | ✓             | –            | ✓       | –          | ✓           | –                 | Uno |
-| **MvvmDialogs**       | – [1]          | ✓          | ✓             | ✓            | ✓       | ✓          | –           | –                 | Avalonia, WPF, WinUI, Uno, MAUI |
+| Feature | **MvvmDialogs** | CommunityToolkit.Mvvm | Prism | ReactiveUI | MAUI Shell | MvvmCross | Caliburn.Micro | Uno.Extensions |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| Commands | – [1] | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ |
+| Navigation | ✓ | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Message&nbsp;boxes | ✓ | – | ✓ | – [2] | ✓ | Plugins | – | ✓ |
+| File&nbsp;pickers | ✓ | – | – | – | ✓ | Plugins | – | – |
+| Dialogs | ✓ | – | ✓ | ✓ | Popups | ✓ | Windows | ✓ |
+| Close&nbsp;veto | ✓ | – | ✓ | – | Manual | – | ✓ | – |
+| URI&nbsp;routing | – | – | ✓ | ✓ | ✓ | – | – | ✓ |
+| State&nbsp;persistence | – | – | – | – | – | ✓ | – | – |
+| Platforms | Avalonia, WPF, WinUI, Uno, MAUI | Any | WPF, MAUI, Uno; Avalonia (community) | Any | MAUI | Android, iOS, macOS, WPF, WinUI | WPF, WinUI; Avalonia & MAUI in beta | Uno |
 
 [1]: Use any toolkit for properties and commands, usually ReactiveUI or CommunityToolkit.  
 [2]: ReactiveUI Interactions can surface message-box style prompts, but the handlers live in the view.
