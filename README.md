@@ -55,7 +55,7 @@ This documentation is for v3; [v2.4 is here.](docs/v2.4.md).
 | Close&nbsp;veto | ✓ | – | ✓ | – | Manual | – | ✓ | – |
 | URI&nbsp;routing | – | – | ✓ | ✓ | ✓ | – | – | ✓ |
 | State&nbsp;persistence | – | – | – | – | – | ✓ | – | – |
-| Platforms | Avalonia, WPF, WinUI, Uno, MAUI | Any | WPF, MAUI, Uno, Avalonia | Any | MAUI | Android, iOS, macOS, WPF, WinUI | WPF, WinUI; Avalonia & MAUI in beta | Uno |
+| Platforms | Avalonia, WPF, WinUI, Uno, MAUI | Any | WPF, MAUI, Uno, Avalonia | Any | MAUI | Android, iOS, macOS, WPF, WinUI | WPF, WinUI, Avalonia, MAUI | Uno |
 
 [1]: Use any toolkit for properties and commands, usually ReactiveUI or CommunityToolkit.  
 [2]: ReactiveUI Interactions can surface message-box style prompts, but the handlers live in the view.
