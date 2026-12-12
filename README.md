@@ -27,7 +27,7 @@ https
 | [WPF](docs/wpf.md) | Desktop | [![WPF package](https://img.shields.io/nuget/vpre/HanumanInstitute.MvvmDialogs.Wpf?logo=nuget)](https://www.nuget.org/packages/HanumanInstitute.MvvmDialogs.Wpf) |
 | [WinUI 3](docs/winui.md) | Windows | [![WinUI 3 package](https://img.shields.io/nuget/vpre/HanumanInstitute.MvvmDialogs.WinUI?logo=nuget)](https://www.nuget.org/packages/HanumanInstitute.MvvmDialogs.WinUI) |
 | [MAUI](docs/maui.md) | Desktop, Mobile | [![MAUI package](https://img.shields.io/nuget/vpre/HanumanInstitute.MvvmDialogs.Maui?logo=nuget)](https://www.nuget.org/packages/HanumanInstitute.MvvmDialogs.Maui) |
-| [Uno](docs/uno.md) | Desktop, Mobile, Browser | [![Uno package](https://img.shields.io/nuget/vpre/HanumanInstitute.MvvmDialogs.Uno?logo=nuget)](https://www.nuget.org/packages/HanumanInstitute.MvvmDialogs.Uno) |
+| [Uno](docs/uno.md) | Desktop, Mobile, Browser | [![WinUI 3 package](https://img.shields.io/nuget/vpre/HanumanInstitute.MvvmDialogs.WinUI?logo=nuget)](https://www.nuget.org/packages/HanumanInstitute.MvvmDialogs.WinUI) |
 
 [![Shared library package](https://img.shields.io/nuget/vpre/HanumanInstitute.MvvmDialogs?label=Shared%20library&logo=nuget)](https://www.nuget.org/packages/HanumanInstitute.MvvmDialogs)
 [![Source generator package](https://img.shields.io/nuget/vpre/HanumanInstitute.MvvmDialogs.Generators?label=Source%20generator&logo=nuget)](https://www.nuget.org/packages/HanumanInstitute.MvvmDialogs.Generators)
@@ -36,12 +36,67 @@ https
 
 - Modal and child windows
 - Recursive closure confirmation and veto
-- File dialogs and access
+- File dialogs and file access across desktop, mobile and browser
 - Message boxes and popups
 - Single-page navigation mode and back button for mobile
-- ViewModel as document tabs, or as dock panels, with custom implementation
+- ViewModel as document tabs, or as dock panels
 
 This documentation is for v3; [v2.4 is here.](docs/v2.4.md).
+
+## Comparison
+
+|                       | Commands | Navigation | Message boxes | File pickers | Dialogs | Close veto | URI routing | State persistence | Platforms |
+|-----------------------|:------------:|:----------:|:-------------:|:------------:|:-------:|:----------:|:-----------:|:-----------------:|-----------|
+| CommunityToolkit.Mvvm | ✓            | –          | –             | –            | –       | –          | –           | –                 | Any |
+| Prism                 | ✓            | ✓          | ✓             | –            | ✓       | ✓          | ✓           | –                 | WPF, MAUI, Uno; Avalonia (community) |
+| ReactiveUI            | ✓            | ✓          |– [2]        | –            | ✓       | –          | ✓           | –                 | WPF, WinForms, WinUI, MAUI, Avalonia, Uno, Blazor |
+| MAUI Shell            | –            | ✓          | ✓             | ✓            | Popups  | Manual     | ✓           | –                 | MAUI |
+| MvvmCross             | ✓            | ✓          | Plugins       | Plugins      | ✓       | –          | –           | ✓                 | Android, iOS, macOS, WPF, WinUI |
+| Caliburn.Micro        | ✓            | ✓          | –             | –            | Windows | ✓          | –           | –                 | WPF, WinUI; Avalonia & MAUI in beta |
+| Uno.Extensions        | ✓            | ✓          | ✓             | –            | ✓       | –          | ✓           | –                 | Uno |
+| **MvvmDialogs**       | – [1]          | ✓          | ✓             | ✓            | ✓       | ✓          | –           | –                 | Avalonia, WPF, WinUI, Uno, MAUI |
+
+[1]: Use any toolkit for properties and commands, usually ReactiveUI or CommunityToolkit.  
+[2]: ReactiveUI Interactions can surface message-box style prompts, but the handlers live in the view.
+
+### What MvvmDialogs does differently
+
+- **Same call, different form.** `Show` and `ShowDialogAsync` open an owned window on desktop. On mobile, browser and single-view apps they become page navigation. View-model code stays identical; the host decides the form.
+- **Navigation follows ownership.** Most frameworks give a global browser-style history (routes, deep links, a central stack). Here a page opens in the context of its owner. Close and Back participate in the ownership tree: an async veto can stop the owner from closing while children are still open. The same view models work as windows on desktop and as pages elsewhere without a global navigator.
+- **One dialog surface across five frameworks.** Message boxes and file pickers share a single API. Files return as storage items that work on desktop, mobile and in the browser. The factory chain is open so apps can add their own dialog types.
+- **Nothing on the view side.** No code-behind, base classes or XAML registration. View models implement small optional interfaces (`IModalDialogViewModel`, `ICloseable`, `IViewClosing`, `IViewLoaded`, `IViewLoading`…).
+- **View location your way.** Naming conventions, explicit mappings, or a source-generated locator that is trimmable and AOT-safe.
+- **Works with your stack.** Any view-model toolkit, any DI container. Tests mock `IDialogManager`.
+
+### Compared
+
+**CommunityToolkit.Mvvm**  
+Pros: the standard way to write view models — generated properties and commands, a messenger, maintained by Microsoft.  
+Why MvvmDialogs: partner, not alternative. The toolkit stops at the view model; this library starts there.
+
+**Prism**  
+Pros: full application framework with modules, regions, DI and navigation confirmation. Proven in large WPF apps.  
+Why MvvmDialogs: view models never know view or region names. One navigation API across platforms. Message boxes and pickers included. Ownership-based navigation and close veto instead of a global history stack. No commercial license. Much simpler to use.
+
+**ReactiveUI**  
+Pros: reactive view models, typed bindings, the widest platform reach.  
+Why MvvmDialogs: mostly complementary. Use ReactiveUI for the view-model layer; drop Interactions and let MvvmDialogs own dialogs, message boxes, file pickers and ownership-based navigation so the view stays free of code-behind.
+
+**MvvmCross**  
+Pros: ViewModel-first navigation onto native Android and iOS stacks, with state restored after process death. Closest in spirit to a pure view-model approach.  
+Why MvvmDialogs: no app host or base classes. Covers Avalonia, MAUI, Uno and the web. Same view models open as windows or pages without a global navigator.
+
+**Caliburn.Micro**  
+Pros: strong convention-over-configuration (name matching removes most binding and wiring code) and conductors that manage screen lifecycle with close guards.  
+Why MvvmDialogs: explicit registrations and source generators instead of reflection-based conventions — trimmable and AOT-safe. Ownership + async veto instead of conductor lifecycle alone. Stable support beyond Windows.
+
+**Uno.Extensions**  
+Pros: routes, message dialogs and app hosting integrated with Uno.  
+Why MvvmDialogs: the same view models also run on Avalonia, WPF and MAUI. Navigation is ownership-scoped, not route-centric.
+
+**View-first (MAUI Shell, React, Flutter)**  
+Pros: screens are routes, so URLs, deep links, native Back and gestures come naturally.  
+Why MvvmDialogs: screens are view models, not routes — testable without the UI, with awaitable results and close veto. The same view models also run as desktop windows where a global history stack is the wrong model.
 
 ## Generic Usage
 
@@ -73,10 +128,6 @@ public class BaseViewModel : INotifyPropertyChanged
     }
 }
 ```
-
-Meanwhile...
-- You can use IDialogService within class libraries that have no reference to Avalonia nor Wpf (referencing only `HanumanInstitute.MvvmDialogs`)
-- It is friendly for unit tests
 
 ## Documentation
 
