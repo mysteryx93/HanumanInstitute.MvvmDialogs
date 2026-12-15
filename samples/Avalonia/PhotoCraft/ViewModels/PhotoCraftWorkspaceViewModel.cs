@@ -1,30 +1,39 @@
 using HanumanInstitute.MvvmDialogs.Collections;
 using HanumanInstitute.MvvmDialogs.FrameworkDialogs;
+using ReactiveUI.Binding;
 using ReactiveUI.Primitives;
 
 namespace MvvmDialogs.Samples.PhotoCraft;
 
-// Opens canvases in one PhotoCraft process and tracks their tabs.
-internal partial class PhotoCraftWorkspaceViewModel : ReactiveObject, IViewClosing
+/// <summary>
+/// Opens canvases in one PhotoCraft process and tracks their tabs.
+/// </summary>
+public partial class PhotoCraftWorkspaceViewModel : ReactiveObject, IViewClosing
 {
     private readonly IDialogService _dialogs;
     private PhotoCraftSession? _session;
     private string? _sessionExecutable;
-    private bool _executableConfirmed;
     private int _nextCanvas;
 
     // Creates a launcher and updates its path panel when canvas tabs open or close.
     public PhotoCraftWorkspaceViewModel(IDialogService dialogs)
     {
         _dialogs = dialogs;
-        Documents.CollectionChanged += (_, _) => NotifyLauncherState();
+        this.WhenAnyValue(x => x.ExecutableConfirmed, x => x.Documents.Count,
+                (confirmed, count) => !confirmed && count == 0)
+            .DistinctUntilChanged()
+            .Subscribe(show => ShowExecutablePicker = show);
     }
 
     // Gets or sets the executable to use for the next PhotoCraft session.
     [Reactive]
     public partial string? ExecutablePath { get; set; } = PhotoCraftProcess.GetDefaultExecutable();
 
-    public bool ShowExecutablePicker => !_executableConfirmed && Documents.Count == 0;
+    [Reactive]
+    private partial bool ExecutableConfirmed { get; set; }
+
+    [Reactive(nameof(ShowCanvasWorkspace))]
+    public partial bool ShowExecutablePicker { get; private set; }
 
     public bool ShowCanvasWorkspace => !ShowExecutablePicker;
 
@@ -46,22 +55,7 @@ internal partial class PhotoCraftWorkspaceViewModel : ReactiveObject, IViewClosi
         _dialogs.ShowMessageBoxAsync(this, message, "PhotoCraft could not open");
 
     // Keeps the executable that successfully opened a canvas for this launcher.
-    internal void ConfirmExecutable()
-    {
-        if (_executableConfirmed)
-        {
-            return;
-        }
-        _executableConfirmed = true;
-        NotifyLauncherState();
-    }
-
-    // Keep the setup and workspace views in sync with the launch state.
-    private void NotifyLauncherState()
-    {
-        this.RaisePropertyChanged(nameof(ShowExecutablePicker));
-        this.RaisePropertyChanged(nameof(ShowCanvasWorkspace));
-    }
+    internal void ConfirmExecutable() => ExecutableConfirmed = true;
 
     // Keep the existing path when the user cancels the picker.
     private async Task BrowseExecutableAsync()

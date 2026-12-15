@@ -1,0 +1,12 @@
+<Application x:Class="MauiPhotoCraft.App"
+             xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+    <Application.Resources>
+        <!-- Each navigation window: its binding context is its NavigationManager. -->
+        <Style TargetType="Window" Class="navigation-window">
+            <Setter Property="Title" Value="PhotoCraft demo" />
+            <Setter Property="Width" Value="760" />
+            <Setter Property="Height" Value="500" />
+        </Style>
+    </Application.Resources>
+</Application>

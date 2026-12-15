@@ -1,0 +1,18 @@
+<UserControl x:Class="MvvmDialogs.Samples.Workspace.MainView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:local="using:MvvmDialogs.Samples.Workspace"
+             xmlns:vm="using:MvvmDialogs.Samples.Workspace.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:MainViewModel, IsDesignTimeCreatable=False}">
+    <Grid RowDefinitions="Auto,*">
+        <StackPanel Orientation="Horizontal" Spacing="6" Margin="8,6">
+            <Button Content="New document" Command="{Binding Path=OpenDocumentCommand}" />
+            <Button Content="Open Panel A" Command="{Binding Path=OpenPanelACommand}" />
+            <Button Content="Open Panel B" Command="{Binding Path=OpenPanelBCommand}" />
+        </StackPanel>
+        <local:WorkspaceListView Grid.Row="1" />
+    </Grid>
+</UserControl>

@@ -33,8 +33,8 @@ internal readonly struct ViewMappingCandidate(
     internal string GetViewName(bool window = false) => ViewPrefix + (rule is not null
         ? rule.GetViewName(ModelName, window)
         : window
-            ? DesktopViewNamingConvention.GetWindowName(ModelName)
-            : DesktopViewNamingConvention.GetViewName(ModelName));
+            ? ViewNamingConvention.GetWindowName(ModelName)
+            : ViewNamingConvention.GetViewName(ModelName));
 
     // Gets the rule location for reporting diagnostics, when configured.
     internal Location? Location { get; } = location;

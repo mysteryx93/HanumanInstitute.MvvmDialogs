@@ -1,63 +1,103 @@
 using System.Threading;
 using Avalonia.Animation;
-using Avalonia.Data;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 
 namespace HanumanInstitute.MvvmDialogs.Avalonia.Navigation;
 
 /// <summary>
 /// Displays the navigation manager's current page and runs transitions around page changes.
+/// The outgoing and incoming pages animate together. Opening a page plays its PageNavigation.Transition,
+/// and closing it plays the same animation backward. A page without one uses PageTransition.
+/// NullTransition changes pages without animation.
 /// </summary>
-public class NavigationPresenter : Border, INavigationTransition
+public class NavigationPresenter : Border, INavigationPresenter<IPageTransition>
 {
-    private readonly ContentControl _page = new();
+    // Two slots let a transition show the outgoing and incoming pages together.
+    private readonly PresenterSlots _slots;
 
     /// <summary>
-    /// Creates a presenter that binds to the navigation manager inherited from the root.
+    /// Creates a presenter that stretches the pages over its area.
     /// </summary>
     public NavigationPresenter()
     {
+        ContentControl first = new(), second = new();
+        _slots = new(this, first, second);
         ClipToBounds = true;
-        Child = _page;
-        _page.Bind(ContentControl.ContentProperty, new Binding(nameof(NavigationManager.CurrentView)));
+        Child = new Panel { Children = { first, second } };
     }
 
-    /// <summary>
-    /// Gets or sets the animation for page changes. Set it before attaching the navigation root.
-    /// </summary>
-    public IPageTransition? PageTransition { get; set; }
+    /// <inheritdoc />
+    public IPageTransition? PageTransition
+    {
+        get => _slots.PageTransition;
+        set => _slots.PageTransition = value;
+    }
 
     /// <inheritdoc />
-    public async Task TransitionAsync(Func<bool> commit, bool forward, CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        if (PageTransition is not { } transition || _page.Content == null ||
-            !this.IsAttachedToVisualTree() || Bounds.Width <= 0 || Bounds.Height <= 0)
-        {
-            commit();
-            return;
-        }
+    public void Display(object? view) => _slots.Display(view);
 
-        var hitTestVisible = _page.IsHitTestVisible;
-        var visible = _page.IsVisible;
-        var transform = _page.RenderTransform;
-        var opacity = _page.Opacity;
-        _page.SetCurrentValue(IsHitTestVisibleProperty, false);
-        try
+    /// <inheritdoc />
+    public Task TransitionAsync(NavigationTransitionContext context, CancellationToken cancellationToken) =>
+        _slots.TransitionAsync(context, cancellationToken);
+
+    // Displays the pages in two content controls and plays Avalonia page transitions on them.
+    private class PresenterSlots(NavigationPresenter presenter, ContentControl first, ContentControl second)
+        : NavigationSlots<ContentControl, IPageTransition>(first, second)
+    {
+        protected override object? GetContent(ContentControl slot) => slot.Content;
+
+        protected override void SetContent(ContentControl slot, object? view) => slot.Content = view;
+
+        protected override bool CanAnimate =>
+            presenter.IsAttachedToVisualTree() && presenter.Bounds.Width > 0 && presenter.Bounds.Height > 0;
+
+        protected override bool PresentsImmediately(IPageTransition transition) => transition is NullTransition;
+
+        protected override async Task AnimateAsync(
+            IPageTransition transition, ContentControl outgoing, ContentControl incoming, bool forward, CancellationToken cancellationToken)
         {
-            await transition.Start(_page, null, forward, cancellationToken);
-            cancellationToken.ThrowIfCancellationRequested();
-            if (commit())
+            var leaving = new Resting(outgoing);
+            var entering = new Resting(incoming);
+            // Forward places the destination above the page it covers. Back uncovers the destination.
+            incoming.SetCurrentValue(ZIndexProperty, forward ? 1 : 0);
+            outgoing.SetCurrentValue(ZIndexProperty, forward ? 0 : 1);
+            incoming.SetCurrentValue(IsHitTestVisibleProperty, false);
+            outgoing.SetCurrentValue(IsHitTestVisibleProperty, false);
+            try
             {
-                await transition.Start(null, _page, forward, cancellationToken);
+                await transition.Start(outgoing, incoming, forward, cancellationToken);
+            }
+            finally
+            {
+                // A progress transition clears its own animated state.
+                if (transition is IProgressPageTransition progress)
+                {
+                    progress.Reset(outgoing);
+                    progress.Reset(incoming);
+                }
+                leaving.Restore();
+                entering.Restore();
             }
         }
-        finally
+    }
+
+    // Holds the slot values a transition can change.
+    private class Resting(ContentControl slot)
+    {
+        private readonly ITransform? _transform = slot.RenderTransform;
+        private readonly double _opacity = slot.Opacity;
+        private readonly bool _visible = slot.IsVisible;
+        private readonly bool _hitTestVisible = slot.IsHitTestVisible;
+        private readonly int _zIndex = slot.ZIndex;
+
+        public void Restore()
         {
-            _page.SetCurrentValue(RenderTransformProperty, transform);
-            _page.SetCurrentValue(OpacityProperty, opacity);
-            _page.SetCurrentValue(IsVisibleProperty, visible);
-            _page.SetCurrentValue(IsHitTestVisibleProperty, hitTestVisible);
+            slot.SetCurrentValue(RenderTransformProperty, _transform);
+            slot.SetCurrentValue(OpacityProperty, _opacity);
+            slot.SetCurrentValue(IsVisibleProperty, _visible);
+            slot.SetCurrentValue(IsHitTestVisibleProperty, _hitTestVisible);
+            slot.SetCurrentValue(ZIndexProperty, _zIndex);
         }
     }
 }

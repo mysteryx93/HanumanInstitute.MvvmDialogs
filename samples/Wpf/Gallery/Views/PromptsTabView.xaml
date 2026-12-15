@@ -25,12 +25,15 @@
                 <CheckBox Content="Default No/Cancel" IsChecked="{Binding DefaultToDecline}" />
                 <CheckBox Content="Pass owner" IsChecked="{Binding PassOwner}" />
             </WrapPanel>
-            <WrapPanel HorizontalAlignment="Right">
+            <WrapPanel>
                 <Button Content="Show message" Command="{Binding MessageCommand}" />
-                <CheckBox Content="Show single message synchronously" IsChecked="{Binding Synchronous}"
-                          VerticalAlignment="Center" Margin="0,0,12,0" />
-                <Button Content="Show two in turn" Command="{Binding ShowTwoInTurnCommand}" />
-                <Button Content="Show two together" Command="{Binding ShowTwoTogetherCommand}" />
+                <CheckBox Content="Synchronous" IsChecked="{Binding Synchronous}"
+                          VerticalAlignment="Center" VerticalContentAlignment="Center" Margin="0,0,0,8" />
+            </WrapPanel>
+            <WrapPanel>
+                <Button Content="Show two messages" Command="{Binding ShowTwoCommand}" />
+                <CheckBox Content="Allow concurrent dialogs" IsChecked="{Binding DialogManager.AllowConcurrentDialogs}"
+                          VerticalAlignment="Center" VerticalContentAlignment="Center" Margin="0,0,0,8" />
             </WrapPanel>
             <TextBlock Style="{StaticResource ResultText}" Text="{Binding Message}" />
         </StackPanel>

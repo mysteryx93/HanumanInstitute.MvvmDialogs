@@ -169,9 +169,8 @@ public class DialogHostView : IView
     }
 
     /// <inheritdoc />
-    public void Activate()
-    {
-    }
+    /// <remarks>The dialog already shows above its owner.</remarks>
+    public bool Activate() => true;
 
     /// <inheritdoc />
     public void Close()

@@ -5,7 +5,7 @@ namespace HanumanInstitute.MvvmDialogs.Avalonia;
 /// <summary>
 /// Base implementation of Avalonia ViewLocator. Override GetViewName to customize paths.
 /// </summary>
-public class ViewLocatorBase : IDataTemplate, IViewLocator, IViewLocatorNavigation
+public class ViewLocatorBase : IDataTemplate, IViewLocator, IViewLocatorNavigation, INavigationWindowLocator
 {
     private readonly ViewLocatorMappings _mappings;
 
@@ -32,7 +32,7 @@ public class ViewLocatorBase : IDataTemplate, IViewLocator, IViewLocatorNavigati
     /// <param name="viewModel">The view model to get the view type for.</param>
     /// <returns>The view type name.</returns>
     protected virtual string GetViewName(object viewModel) =>
-        DesktopViewNamingConvention.GetViewName(viewModel.GetType().FullName!);
+        ViewNamingConvention.GetViewName(viewModel.GetType().FullName!);
 
     /// <inheritdoc />
     public virtual Control Build(object? data)
@@ -122,6 +122,16 @@ public class ViewLocatorBase : IDataTemplate, IViewLocator, IViewLocatorNavigati
 
     /// <inheritdoc />
     public bool UseSinglePageNavigation => Application.Current?.ApplicationLifetime is ISingleViewApplicationLifetime || ForceSinglePageNavigation;
+
+    /// <inheritdoc />
+    /// <exception cref="TypeLoadException">The configured assembly could not be located.</exception>
+    /// <exception cref="FormatException">The embedded view locator configuration is invalid.</exception>
+    /// <exception cref="InvalidOperationException">More than one window matches the navigation model.</exception>
+    public virtual ViewDefinition? LocateNavigationWindow(INavigationHistory navigation)
+    {
+        var viewType = _mappings.FindView(navigation.GetType(), GetViewName(navigation), typeof(Window), useWindowFallback: true);
+        return viewType is null ? null : new(viewType, () => CreateViewInstance(viewType));
+    }
 
     // Distinguishes an absent mapping from load errors raised during lookup or construction.
     private class MissingViewException(string message) : TypeLoadException(message);

@@ -1,10 +1,8 @@
-using System.Threading;
-using MauiWorkspace.Views;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui.Controls.Hosting;
-using MvvmDialogs.Samples.Maui;
 using MvvmDialogs.Samples.Workspace.ViewModels;
-using ReactiveUI.Primitives.Concurrency;
+using ReactiveUI.Builder;
+using Syncfusion.Maui.Toolkit.Hosting;
 
 namespace MauiWorkspace;
 
@@ -16,16 +14,15 @@ public static class MauiProgram
     /// <returns>The configured application.</returns>
     public static MauiApp CreateMauiApp()
     {
-        if (SynchronizationContext.Current is { } context)
-        {
-            RxSchedulers.MainThreadScheduler = new SynchronizationContextSequencer(context);
-        }
-        var builder = MauiApp.CreateBuilder().UseMauiApp<App>();
-        CheckBoxSizing.UseCompactCheckBoxes();
-        var locator = new StrongViewLocator();
-        locator.Register<MainViewModel, WorkspaceView>();
+        var builder = MauiApp.CreateBuilder().UseMauiApp<App>().ConfigureSyncfusionToolkit()
+            .UseReactiveUI(rx => rx.WithMaui());
         builder.Services
-            .AddSingleton<IDialogService>(provider => new DialogService(new DialogManager(locator), provider.GetService))
+            .AddSingleton<IDialogService>(provider =>
+            {
+                // App.xaml declares the locator for its data templates. The application exists once services resolve.
+                var locator = Application.Current!.Resources.TryGetValue("ViewLocator", out var resource) ? (ViewLocator)resource : new();
+                return new DialogService(new DialogManager(locator), provider.GetService);
+            })
             .AddSingleton<IWindowCreator, DialogWindowCreator<MainViewModel>>()
             .AddTransient<MainViewModel>()
             .AddTransient<DocumentViewModel>()

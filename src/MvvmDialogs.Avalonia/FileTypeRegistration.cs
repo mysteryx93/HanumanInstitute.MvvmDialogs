@@ -1,7 +1,7 @@
 #if MVVMDIALOGS_MAUI
 namespace HanumanInstitute.MvvmDialogs.Maui;
-#elif MVVMDIALOGS_UNO
-namespace HanumanInstitute.MvvmDialogs.Uno;
+#elif MVVMDIALOGS_WINUI
+namespace HanumanInstitute.MvvmDialogs.WinUI;
 #else
 namespace HanumanInstitute.MvvmDialogs.Avalonia;
 #endif

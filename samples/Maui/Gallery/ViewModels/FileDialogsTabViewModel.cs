@@ -6,6 +6,9 @@ using HanumanInstitute.MvvmDialogs.FileSystem;
 
 namespace MauiGallery.ViewModels;
 
+/// <summary>
+/// The File dialogs tab, which opens and saves files and selects folders.
+/// </summary>
 public partial class FileDialogsTabViewModel(IDialogService dialogs) : ReactiveObject
 {
     private static readonly FileFilter s_text = new("Text files", "txt");
@@ -19,7 +22,10 @@ public partial class FileDialogsTabViewModel(IDialogService dialogs) : ReactiveO
     private static readonly FileFilter s_vapourSynth = new("VapourSynth Script", "vpy");
     private static readonly FileFilter s_allFiles = new("All Files", "*");
 
-    internal INotifyPropertyChanged Owner { get; set; } = null!;
+    /// <summary>
+    /// Gets or sets the main view model, which owns the dialogs that this tab opens.
+    /// </summary>
+    public INotifyPropertyChanged Owner { get; set; } = null!;
 
     [Reactive]
     public partial string Message { get; set; } = string.Empty;

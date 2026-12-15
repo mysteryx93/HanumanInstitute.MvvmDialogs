@@ -1,7 +1,7 @@
 using UIKit;
 using Uno.UI.Hosting;
 
-namespace UnoQuickstart.iOS;
+namespace MvvmDialogs.Samples.Quickstart.iOS;
 
 public class EntryPoint
 {

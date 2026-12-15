@@ -1,4 +1,4 @@
-namespace WinUIQuickstart.ViewModels;
+namespace MvvmDialogs.Samples.Quickstart.ViewModels;
 
 public partial class AddNameViewModel : ObservableObject, IModalDialogViewModel, ICloseable
 {

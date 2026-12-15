@@ -291,7 +291,7 @@ public class WorkspaceCollectionView<T> : SortedCollectionViewBase<T>, IWorkspac
     }
 
     // The opening survives selection changes and identifies late completions after a reopen.
-    private sealed class Opening(WorkspaceCollectionView<T> workspace, T item, bool wasPresent = false)
+    private class Opening(WorkspaceCollectionView<T> workspace, T item, bool wasPresent = false)
     {
         private TaskCompletionSource<bool>? _pending;
         private bool _wasPresent = wasPresent;

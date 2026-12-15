@@ -1,13 +1,20 @@
 <UserControl x:Class="MvvmDialogs.Samples.Views.ModalDialogView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:MvvmDialogs.Samples.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:ModalDialogViewModel, IsDesignTimeCreatable=False}">
     <StackPanel Padding="20" Spacing="12">
-        <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="{Binding Title}" />
+        <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="{Binding Path=Title}" />
+        <TextBox Text="{Binding Path=Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Value"
+                 AutomationProperties.Name="Value" Width="200" HorizontalAlignment="Left" />
         <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Style="{StaticResource AccentButtonStyle}" Content="Accept" Command="{Binding AcceptCommand}" />
-            <Button Content="Cancel" Command="{Binding CancelCommand}" />
-            <Button Content="Close owner" Command="{Binding CloseOwnerCommand}" Visibility="{Binding HasOwner}" />
+            <Button Style="{ThemeResource AccentButtonStyle}" Content="Accept" Command="{Binding Path=AcceptCommand}" />
+            <Button Content="Cancel" Command="{Binding Path=CancelCommand}" />
+            <Button Content="Close owner" Command="{Binding Path=CloseOwnerCommand}" Visibility="{Binding Path=HasOwner}" />
         </StackPanel>
-        <CheckBox Content="Ask before closing" IsChecked="{Binding ConfirmClose, Mode=TwoWay}" />
+        <CheckBox Content="Ask before closing" IsChecked="{Binding Path=ConfirmClose, Mode=TwoWay}" />
     </StackPanel>
 </UserControl>

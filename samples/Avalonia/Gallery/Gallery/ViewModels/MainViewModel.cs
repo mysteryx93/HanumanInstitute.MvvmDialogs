@@ -2,7 +2,10 @@ using MvvmDialogs.Samples;
 
 namespace AvaloniaGallery.ViewModels;
 
-public partial class MainViewModel : ReactiveObject, IViewClosed
+/// <summary>
+/// The gallery's main page, which hosts the tabs.
+/// </summary>
+public partial class MainViewModel : ReactiveObject, IViewClosed, IAppPage
 {
     private readonly IDialogService _dialogs;
 
@@ -17,15 +20,13 @@ public partial class MainViewModel : ReactiveObject, IViewClosed
         prompts.Owner = this;
     }
 
+    public string Title => "Gallery";
+
     public DialogsTabViewModel Dialogs { get; }
     public FileDialogsTabViewModel FileDialogs { get; }
     public PromptsTabViewModel Prompts { get; }
 
     public SelectionViewModel Selection { get; } = new();
-
-    // Opens a separate gallery with its own view models.
-    [ReactiveCommand]
-    private void NewWindow() => _dialogs.Show(null, _dialogs.CreateViewModel<MainViewModel>());
 
     public void OnClosed() => FileDialogs.OnClosed();
 }

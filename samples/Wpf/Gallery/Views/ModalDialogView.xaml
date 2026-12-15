@@ -11,14 +11,14 @@
     </Window.Resources>
     <StackPanel Margin="20">
         <TextBlock Style="{StaticResource SectionTitle}" Text="{Binding Title}" />
-        <StackPanel>
-            <WrapPanel>
-                <Button Content="Accept" Command="{Binding AcceptCommand}" IsDefault="True" />
-                <Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
-                <Button Content="Close owner" Command="{Binding CloseOwnerCommand}"
-                        Visibility="{Binding HasOwner, Converter={StaticResource ShowWhenTrue}}" />
-            </WrapPanel>
-        </StackPanel>
+        <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Value"
+                 Width="200" HorizontalAlignment="Left" Padding="4,2" Margin="0,0,0,12" />
+        <WrapPanel>
+            <Button Content="Accept" Command="{Binding AcceptCommand}" IsDefault="True" />
+            <Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
+            <Button Content="Close owner" Command="{Binding CloseOwnerCommand}"
+                    Visibility="{Binding HasOwner, Converter={StaticResource ShowWhenTrue}}" />
+        </WrapPanel>
         <CheckBox Content="Ask before closing" IsChecked="{Binding ConfirmClose}" />
     </StackPanel>
 </Window>

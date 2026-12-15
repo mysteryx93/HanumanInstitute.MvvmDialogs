@@ -5,6 +5,8 @@ namespace AvaloniaGallery.Services;
 /// </summary>
 public class GalleryMessageBoxSettings(string presentation) : MessageBoxSettings
 {
-    // Presentation to use when the queued request runs.
-    internal string Presentation { get; } = presentation;
+    /// <summary>
+    /// Presentation to use when the queued request runs.
+    /// </summary>
+    public string Presentation { get; } = presentation;
 }

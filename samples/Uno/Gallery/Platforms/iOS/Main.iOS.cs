@@ -1,7 +1,7 @@
 using UIKit;
 using Uno.UI.Hosting;
 
-namespace UnoGallery.iOS;
+namespace MvvmDialogs.Samples.iOS;
 
 public class EntryPoint
 {

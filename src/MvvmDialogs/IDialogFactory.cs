@@ -25,7 +25,7 @@ public interface IDialogFactory
     IDialogFactory? Chain { get; }
 
     /// <summary>
-    /// A reference to the top of the IDialogFactory chain, used to display message boxes.
+    /// A reference to the top of the <see cref="IDialogFactory"/> chain, used to display message boxes.
     /// </summary>
     IDialogFactory ChainTop { get; }
 }

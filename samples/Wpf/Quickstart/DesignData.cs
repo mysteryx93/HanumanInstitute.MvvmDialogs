@@ -1,18 +1,18 @@
-using System.Windows.Threading;
 using WpfQuickstart.ViewModels;
 
 namespace WpfQuickstart;
 
+/// <summary>
+/// Provides the view models shown by the designer.
+/// </summary>
 public static class DesignData
 {
-    public static MainViewModel Main { get; } = new MainViewModelDesign();
-
-    public static AddNameViewModel AddName { get; } = new()
+    // The view models with a few values filled.
+    public static MainViewModel Main => Composition.Get<MainViewModel>(x =>
     {
-        Name = "Katherine Johnson"
-    };
+        x.Names.Add("Ada Lovelace");
+        x.Names.Add("Grace Hopper");
+    });
 
-    // Creates a dialog service on the designer's thread.
-    internal static IDialogService CreateDialogs() =>
-        new DialogService(new DialogManager(dispatcher: Dispatcher.CurrentDispatcher));
+    public static AddNameViewModel AddName => Composition.Get<AddNameViewModel>(x => x.Name = "Katherine Johnson");
 }

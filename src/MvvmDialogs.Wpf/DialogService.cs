@@ -20,9 +20,7 @@ public class DialogService : DialogServiceBase, IDialogServiceSync
     /// </summary>
     /// <param name="dialogManager">Class responsible for UI interactions.</param>
     /// <param name="viewModelFactory">Function used to create view model instances. This function is used only by <see cref="IDialogService.CreateViewModel"/> and is not used internally.</param>
-    public DialogService(
-        IDialogManager? dialogManager = null,
-        Func<Type, object?>? viewModelFactory = null)
+    public DialogService(IDialogManager? dialogManager = null, Func<Type, object?>? viewModelFactory = null)
         : base(
             dialogManager ?? new DialogManager(),
             viewModelFactory)
@@ -30,23 +28,8 @@ public class DialogService : DialogServiceBase, IDialogServiceSync
     }
 
     /// <inheritdoc />
-    public bool? ShowDialog(INotifyPropertyChanged ownerViewModel, IModalDialogViewModel viewModel) =>
-        ShowDialogInternal(ownerViewModel, viewModel);
-
-    /// <inheritdoc />
-    public bool? ShowDialog<T>(INotifyPropertyChanged ownerViewModel, IModalDialogViewModel viewModel) =>
-        ShowDialogInternal(ownerViewModel, viewModel);
-
-    // Displays a modal dialog of specified type.
-    // A view model that represents the owner window of the dialog.
-    // The view model of the new dialog.
-    // A nullable value of type bool that signifies how a window was closed by the user.
-    // No view is registered with specified owner view model as data context.
-    protected bool? ShowDialogInternal(INotifyPropertyChanged ownerViewModel, IModalDialogViewModel viewModel)
+    public bool? ShowDialog(INotifyPropertyChanged ownerViewModel, IModalDialogViewModel viewModel)
     {
-        ownerViewModel.CheckNotNull();
-        viewModel.CheckNotNull();
-
         DialogManager.AsSync().ShowDialog(ownerViewModel, viewModel);
         return viewModel.DialogResult;
     }

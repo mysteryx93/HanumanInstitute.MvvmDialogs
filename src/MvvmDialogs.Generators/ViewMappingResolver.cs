@@ -6,6 +6,13 @@ namespace HanumanInstitute.MvvmDialogs.Generators;
 internal class ViewMappingResolver(SourceProductionContext context, Compilation compilation)
 {
     private readonly INamedTypeSymbol? _customView = compilation.GetTypeByMetadataName("HanumanInstitute.MvvmDialogs.IView");
+    private readonly INamedTypeSymbol? _navigationModel = compilation.GetTypeByMetadataName("HanumanInstitute.MvvmDialogs.INavigationHistory");
+
+    // The navigation models of the platform libraries, which map to a navigation layout and window in the app. Uno uses the WinUI library and model.
+    internal const string AvaloniaNavigationModel = "HanumanInstitute.MvvmDialogs.Avalonia.Navigation.NavigationManager";
+    internal const string WinUINavigationModel = "HanumanInstitute.MvvmDialogs.WinUI.Navigation.NavigationManager";
+    internal const string MauiNavigationModel = "HanumanInstitute.MvvmDialogs.Maui.Navigation.NavigationManager";
+    private static readonly string[] s_navigationModels = [AvaloniaNavigationModel, WinUINavigationModel, MauiNavigationModel];
 
     private static readonly DiagnosticDescriptor s_invalidView = new(
         "MVD001",
@@ -26,9 +33,12 @@ internal class ViewMappingResolver(SourceProductionContext context, Compilation 
     // Collects default and configured mapping candidates.
     // The type declarations from the consumer compilation.
     // The configured mappings and their diagnostic locations.
+    // The app namespace that holds the views of the library's navigation models unless a rule maps them.
     // The model and view search scopes to resolve.
     internal IEnumerable<ViewMappingCandidate>
-        FindCandidates(IEnumerable<INamedTypeSymbol> localTypes, IEnumerable<(ViewLocatorConfiguration.Rule Rule, Location Location)> rules)
+        FindCandidates(
+            IEnumerable<INamedTypeSymbol> localTypes, IReadOnlyList<(ViewLocatorConfiguration.Rule Rule, Location Location)> rules,
+            string navigationViewNamespace)
     {
         var seen = new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default);
         foreach (var model in localTypes.Where(seen.Add))
@@ -64,21 +74,40 @@ internal class ViewMappingResolver(SourceProductionContext context, Compilation 
                 yield return new(model, viewAssembly, viewPrefix, modelTypeName, location, rule);
             }
         }
+
+        // A navigation model lives in the library, so its conventional views are in the app, such as MyApp.Views.NavigationManagerView.
+        foreach (var name in s_navigationModels)
+        {
+            if (compilation.GetTypeByMetadataName(name) is { } model && IsModel(model) &&
+                !SymbolEqualityComparer.Default.Equals(model.ContainingAssembly, compilation.Assembly) &&
+                !rules.Any(x => x.Rule.GetViewPrefix(GetNamespaceName(model.ContainingNamespace)) is not null))
+            {
+                yield return new(model, compilation.Assembly, navigationViewNamespace + ".", model.MetadataName, null);
+            }
+        }
     }
+
+    // Recognizes a navigation model, whose root can be a window on platforms that map pages to views.
+    internal bool IsNavigationModel(ViewMappingCandidate candidate) =>
+        _navigationModel is not null && candidate.Model.AllInterfaces.Contains(_navigationModel, SymbolEqualityComparer.Default);
+
+    // Keeps a platform's own navigation model and drops the other platforms' ones.
+    // The platform's navigation model metadata name, or null when the platform has none.
+    internal bool BelongsToPlatform(ViewMappingCandidate candidate, string? navigationModel) =>
+        !IsNavigationModel(candidate) ||
+        (navigationModel is not null && SymbolEqualityComparer.Default.Equals(candidate.Model, compilation.GetTypeByMetadataName(navigationModel)));
 
     // Resolves the view mappings for one platform and display mode.
     // The model and view search scopes to resolve.
     // The primary framework view type's CLR name.
     // The platform and display-mode label used in diagnostics.
     // True for Avalonia navigation, false for Avalonia desktop, or null for platforms without this distinction.
-    // The CLR name of another supported framework view type, if any.
     // The resolved view symbol for each mapped model.
     internal Dictionary<INamedTypeSymbol, INamedTypeSymbol> Resolve(
         IEnumerable<ViewMappingCandidate> candidates, string frameworkViewName,
-        string mode, bool? navigation = null, string? additionalFrameworkViewName = null)
+        string mode, bool? navigation = null)
     {
         var frameworkView = compilation.GetTypeByMetadataName(frameworkViewName);
-        var additionalView = additionalFrameworkViewName is null ? null : compilation.GetTypeByMetadataName(additionalFrameworkViewName);
         var mappings = new Dictionary<INamedTypeSymbol, INamedTypeSymbol>(SymbolEqualityComparer.Default);
         var configured = new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default);
         foreach (var candidate in candidates)
@@ -87,11 +116,11 @@ internal class ViewMappingResolver(SourceProductionContext context, Compilation 
             var model = candidate.Model;
             var location = candidate.Location;
             var viewName = candidate.GetViewName();
-            var view = FindView(candidate, viewName, frameworkView, additionalView);
+            var view = FindView(candidate, viewName, frameworkView);
             if (view is null && navigation is false)
             {
                 viewName = candidate.GetViewName(window: true);
-                view = FindView(candidate, viewName, frameworkView, additionalView);
+                view = FindView(candidate, viewName, frameworkView);
             }
             if (view is null)
             {
@@ -143,10 +172,10 @@ internal class ViewMappingResolver(SourceProductionContext context, Compilation 
     }
 
     // Finds a view type supported by this platform and display mode.
-    private INamedTypeSymbol? FindView(ViewMappingCandidate candidate, string name, INamedTypeSymbol? frameworkView, INamedTypeSymbol? additionalView) =>
+    private INamedTypeSymbol? FindView(ViewMappingCandidate candidate, string name, INamedTypeSymbol? frameworkView) =>
         candidate.ViewAssembly.GetTypeByMetadataName(name) is { } view &&
         !SymbolEqualityComparer.Default.Equals(candidate.Model, view) &&
-        IsView(view, frameworkView, additionalView) && !IsRestrictedType(view)
+        IsView(view, frameworkView) && !IsRestrictedType(view)
             ? view
             : null;
 
@@ -224,9 +253,9 @@ internal class ViewMappingResolver(SourceProductionContext context, Compilation 
         SymbolEqualityComparer.Default.Equals(type, compilation.GetTypeByMetadataName(GetMetadataName(type)));
 
     // Recognizes views supported by the platform locator.
-    private bool IsView(INamedTypeSymbol view, INamedTypeSymbol? frameworkView, INamedTypeSymbol? additionalView)
+    private bool IsView(INamedTypeSymbol view, INamedTypeSymbol? frameworkView)
     {
-        return MatchesFrameworkType(frameworkView) || MatchesFrameworkType(additionalView) ||
+        return MatchesFrameworkType(frameworkView) ||
                (_customView is not null && view.AllInterfaces.Contains(_customView, SymbolEqualityComparer.Default));
 
         bool MatchesFrameworkType(INamedTypeSymbol? type) =>

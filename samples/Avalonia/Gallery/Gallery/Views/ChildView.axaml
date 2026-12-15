@@ -8,21 +8,20 @@
     <ScrollViewer>
         <StackPanel Classes="dialog-content">
             <TextBlock Text="{Binding Title}" Classes="dialog-title" />
-            <StackPanel Spacing="8">
-                <StackPanel Spacing="8">
-                    <TextBlock Text="{Binding OpenDuration}" />
-                    <TextBlock Text="{Binding PresentationStatus}" IsVisible="{Binding !!PresentationStatus}" />
-                    <WrapPanel Classes="control-row">
-                        <Button Content="Show async" Command="{Binding OpenChild}" />
-                        <Button Content="Close" Command="{Binding Close}" IsVisible="{Binding !IsNavigation}" />
-                        <Button Content="Open modal" Command="{Binding OpenOwnedDialog}" />
-                    </WrapPanel>
-                    <CheckBox Content="Keep this page in Back history" IsChecked="{Binding KeepPageInHistory}"
-                              IsVisible="{Binding IsNavigation}" />
-                    <TextBlock Text="{Binding OwnedDialogResult}" TextWrapping="Wrap" />
-                </StackPanel>
+            <TextBlock Text="{Binding OpenDuration}" />
+            <WrapPanel Classes="control-row">
+                <Button Content="Show" Command="{Binding ShowChildCommand}" />
+                <Button Content="Show async" Command="{Binding ShowChildAndWaitCommand}" />
+                <Button Content="Open modal" Command="{Binding OpenModalCommand}" />
+                <Button Content="Close" Command="{Binding CloseCommand}" />
+            </WrapPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsNavigation}">
+                <TextBlock Text="History" VerticalAlignment="Center" />
+                <ComboBox ItemsSource="{Binding HistoryOptions}" SelectedItem="{Binding HistoryOptions.CurrentItem, Mode=TwoWay}"
+                          Width="140" AutomationProperties.Name="History" />
             </StackPanel>
             <CheckBox Content="Ask before closing" IsChecked="{Binding ConfirmClose}" />
+            <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
         </StackPanel>
     </ScrollViewer>
 </UserControl>

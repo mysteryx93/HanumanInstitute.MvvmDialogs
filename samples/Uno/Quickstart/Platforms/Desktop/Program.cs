@@ -1,8 +1,11 @@
 using Uno.UI.Hosting;
 
-namespace UnoQuickstart;
+namespace MvvmDialogs.Samples.Quickstart;
 
-internal class Program
+/// <summary>
+/// Starts the Quickstart demo on the Uno desktop host.
+/// </summary>
+public class Program
 {
     [STAThread]
     public static void Main(string[] args)

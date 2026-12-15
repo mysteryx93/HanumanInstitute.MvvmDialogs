@@ -61,9 +61,11 @@ public interface IView
     Task ShowDialogAsync(IView owner);
 
     /// <summary>
-    /// Tries to activate the Window.
+    /// Tries to bring the view forward and activate it.
     /// </summary>
-    void Activate();
+    /// <returns>True when the view is in front or its page animation started; false when it cannot come forward now,
+    /// such as a page that owns a modal or a request during a page animation.</returns>
+    bool Activate();
 
     /// <summary>
     /// Tries to close the Window.

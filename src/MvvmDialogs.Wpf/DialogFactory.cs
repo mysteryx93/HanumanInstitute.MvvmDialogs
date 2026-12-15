@@ -10,7 +10,7 @@ namespace HanumanInstitute.MvvmDialogs.Wpf;
 /// <summary>
 /// Handles OpenFileDialog, SaveFileDialog and OpenFolderDialog for WPF.
 /// </summary>
-public class DialogFactory : DialogFactoryBase
+public class DialogFactory : DialogFactoryBaseSync
 {
     /// <summary>
     /// Initializes a new instance of a FrameworkDialog.
@@ -40,29 +40,40 @@ public class DialogFactory : DialogFactoryBase
     internal bool UsesDesktopNotifications => MessageBoxDefaultDesktopOnly || MessageBoxServiceNotification;
 
     /// <inheritdoc />
-    public override async Task<object?> ShowDialogAsync<TSettings>(ViewWrapper? owner, TSettings settings) =>
-        settings switch
+    public override async Task<object?> ShowDialogAsync<TSettings>(IView? owner, TSettings settings)
+    {
+        if (GetDialog(settings) is not { } show)
         {
-            OpenFolderDialogSettings s => await UiExtensions.RunUiAsync(() => ShowOpenFolderDialog(owner, s)).ConfigureAwait(true),
-            OpenFileDialogSettings s => await UiExtensions.RunUiAsync(() => ShowOpenFileDialog(owner, s)).ConfigureAwait(true),
-            SaveFileDialogSettings s => await UiExtensions.RunUiAsync(() => ShowSaveFileDialog(owner, s)).ConfigureAwait(true),
-            MessageBoxSettings s => await UiExtensions.RunUiAsync(() => ShowMessageBox(owner, s)).ConfigureAwait(true),
-            _ => await base.ShowDialogAsync(owner, settings).ConfigureAwait(true)
-        };
+            return await base.ShowDialogAsync(owner, settings).ConfigureAwait(true);
+        }
+
+        var window = GetOwner(owner);
+        // Normal priority can start the next box inside the first box's modal loop before Windows shows it.
+        var priority = settings is MessageBoxSettings ? DispatcherPriority.Background : DispatcherPriority.Normal;
+        return await Application.Current.Dispatcher.InvokeAsync(() => show(window), priority);
+    }
 
     /// <inheritdoc />
-    public override object? ShowDialog<TSettings>(ViewWrapper? owner, TSettings settings) =>
+    public override object? ShowDialog<TSettings>(IView? owner, TSettings settings) =>
+        GetDialog(settings) is { } show ? show(GetOwner(owner)) : base.ShowDialog(owner, settings);
+
+    // Resolve the native owner only for settings handled by this factory.
+    private static Window? GetOwner(IView? owner) =>
+        owner == null ? null : owner.RefObj as Window ??
+            throw new ArgumentException("The owner must reference a WPF window.", nameof(owner));
+
+    private Func<Window?, object?>? GetDialog<TSettings>(TSettings settings) =>
         settings switch
         {
-            OpenFolderDialogSettings s => ShowOpenFolderDialog(owner, s),
-            OpenFileDialogSettings s => ShowOpenFileDialog(owner, s),
-            SaveFileDialogSettings s => ShowSaveFileDialog(owner, s),
-            MessageBoxSettings s => ShowMessageBox(owner, s),
-            _ => base.ShowDialog(owner, settings)
+            OpenFolderDialogSettings s => window => ShowOpenFolderDialog(window, s),
+            OpenFileDialogSettings s => window => ShowOpenFileDialog(window, s),
+            SaveFileDialogSettings s => window => ShowSaveFileDialog(window, s),
+            MessageBoxSettings s => window => ShowMessageBox(window, s),
+            _ => null
         };
 
     // Configures and shows the native folder picker for this target.
-    private static IReadOnlyList<IDialogStorageFolder> ShowOpenFolderDialog(ViewWrapper? owner, OpenFolderDialogSettings settings)
+    private static IReadOnlyList<IDialogStorageFolder> ShowOpenFolderDialog(Window? owner, OpenFolderDialogSettings settings)
     {
         using var dialog = new FolderBrowserDialog
         {
@@ -78,20 +89,20 @@ public class DialogFactory : DialogFactoryBase
         {
             dialog.HelpRequest += settings.HelpRequest;
         }
-        if (dialog.ShowDialog(owner?.Ref) != DialogResult.OK)
+        if (dialog.ShowDialog(owner) != DialogResult.OK)
         {
             return [];
         }
 
 #if NET10_0_OR_GREATER
-        return dialog.SelectedPaths.Select(path => new DesktopDialogStorageFolder(path)).ToArray();
+        return dialog.SelectedPaths.Select(x => new DesktopDialogStorageFolder(x)).ToArray();
 #else
         return [new DesktopDialogStorageFolder(dialog.SelectedPath!)];
 #endif
     }
 
     // Reads the selected filter and checkbox state from the accepted native dialog.
-    private static IReadOnlyList<IDialogStorageFile> ShowOpenFileDialog(ViewWrapper? owner, OpenFileDialogSettings settings)
+    private static IReadOnlyList<IDialogStorageFile> ShowOpenFileDialog(Window? owner, OpenFileDialogSettings settings)
     {
         using var dialog = new OpenFileDialog
         {
@@ -111,18 +122,18 @@ public class DialogFactory : DialogFactoryBase
         var filters = ApplyFileSettings(dialog, settings);
 
         settings.SelectedFileType = null;
-        if (dialog.ShowDialog(owner?.Ref) != DialogResult.OK)
+        if (dialog.ShowDialog(owner) != DialogResult.OK)
         {
             return [];
         }
 
         settings.ReadOnlyChecked = dialog.ReadOnlyChecked;
         settings.SelectedFileType = FilterAt(filters, dialog.FilterIndex);
-        return dialog.FileNames.Select(path => new DesktopDialogStorageFile(path)).ToArray();
+        return dialog.FileNames.Select(x => new DesktopDialogStorageFile(x)).ToArray();
     }
 
     // Applies optional save settings and returns the accepted native path.
-    private static IDialogStorageFile? ShowSaveFileDialog(ViewWrapper? owner, SaveFileDialogSettings settings)
+    private static IDialogStorageFile? ShowSaveFileDialog(Window? owner, SaveFileDialogSettings settings)
     {
         using var dialog = new SaveFileDialog
         {
@@ -148,7 +159,7 @@ public class DialogFactory : DialogFactoryBase
         var filters = ApplyFileSettings(dialog, settings);
 
         settings.SelectedFileType = null;
-        if (dialog.ShowDialog(owner?.Ref) != DialogResult.OK)
+        if (dialog.ShowDialog(owner) != DialogResult.OK)
         {
             return null;
         }
@@ -159,11 +170,8 @@ public class DialogFactory : DialogFactoryBase
 
     // Applies explicit WPF overrides and leaves unspecified properties at native defaults.
     private static void ApplyWpfFileSettings(
-        FileDialog dialog,
-        bool? addExtension,
-        bool? checkFileExists,
-        bool? checkPathExists,
-        FileDialogCustomPlacesCollection customPlaces)
+        FileDialog dialog, bool? addExtension, bool? checkFileExists,
+        bool? checkPathExists, FileDialogCustomPlacesCollection customPlaces)
     {
         if (addExtension.HasValue)
         {
@@ -232,14 +240,14 @@ public class DialogFactory : DialogFactoryBase
     }
 
     // Shows the message box with the native owner overload when one is available.
-    private bool? ShowMessageBox(ViewWrapper? owner, MessageBoxSettings settings)
+    private bool? ShowMessageBox(Window? owner, MessageBoxSettings settings)
     {
         var buttons = SyncButton(settings.Button);
         var icon = SyncIcon(settings.Icon);
         var defaultButton = SyncDefault(settings.Button, settings.DefaultValue);
         var options = SyncOptions(includeDesktopNotifications: owner == null);
-        var button = owner?.Ref is { } window
-            ? MessageBox.Show(window, settings.Content, settings.Title, buttons, icon, defaultButton, options)
+        var button = owner != null
+            ? MessageBox.Show(owner, settings.Content, settings.Title, buttons, icon, defaultButton, options)
             : MessageBox.Show(settings.Content, settings.Title, buttons, icon, defaultButton, options);
         return button switch
         {

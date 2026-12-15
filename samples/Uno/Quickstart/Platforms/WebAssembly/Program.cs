@@ -1,6 +1,6 @@
 using Uno.UI.Hosting;
 
-namespace UnoQuickstart;
+namespace MvvmDialogs.Samples.Quickstart;
 
 public class Program
 {

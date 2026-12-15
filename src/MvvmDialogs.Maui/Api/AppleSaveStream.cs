@@ -1,16 +1,13 @@
 #if IOS || MACCATALYST
 namespace HanumanInstitute.MvvmDialogs.Maui.Api;
 
-/// <summary>
-/// Buffers writes locally until the stream can be committed under Apple file coordination.
-/// </summary>
+// Buffers writes locally until the stream can be committed under Apple file coordination.
 internal class AppleSaveStream(AppleDialogStorageFile destination) : FileStream(
     System.IO.Path.Combine(System.IO.Path.GetTempPath(), Guid.NewGuid().ToString("N")), FileMode.CreateNew,
     FileAccess.ReadWrite, FileShare.None, 4096, FileOptions.DeleteOnClose)
 {
     private bool _closed;
 
-    /// <inheritdoc />
     protected override void Dispose(bool disposing)
     {
         try
@@ -28,7 +25,6 @@ internal class AppleSaveStream(AppleDialogStorageFile destination) : FileStream(
         }
     }
 
-    /// <inheritdoc />
     public override ValueTask DisposeAsync() => new(Task.Run(Dispose));
 }
 #endif

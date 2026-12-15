@@ -5,9 +5,10 @@ using HanumanInstitute.MvvmDialogs.FileSystem;
 
 namespace MvvmDialogs.Samples.PhotoCraft;
 
-// Routes operations to the canvas carrying this tab's session marker.
-// The editor shared by the workspace's PhotoCraft tabs.
-internal class PhotoCraftDocument(PhotoCraftSession session, string title)
+/// <summary>
+/// Routes operations to the canvas carrying this tab's session marker.
+/// </summary>
+public class PhotoCraftDocument(PhotoCraftSession session, string title)
 {
     private readonly string _marker = $"MvvmDialogs canvas {Guid.NewGuid():N}";
     private int _generation;

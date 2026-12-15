@@ -1,56 +1,44 @@
+using AvaloniaGallery.Services;
 using AvaloniaGallery.ViewModels;
-using Splat;
 
 namespace AvaloniaGallery;
 
+/// <summary>
+/// Provides the view models shown by the designer.
+/// </summary>
 public static class DesignData
 {
-    private static readonly IDependencyResolver s_services = Composition.Configure();
+    // A design class passes the design tabs below to the constructor.
+    public static MainViewModel Main { get; } = new MainViewModelDesign();
 
-    public static MainViewModel Main => s_services.GetService<MainViewModel>()!;
-
-    public static DialogsTabViewModel Dialogs => Main.Dialogs;
-    public static FileDialogsTabViewModel FileDialogs => Main.FileDialogs;
-    public static PromptsTabViewModel Prompts => Main.Prompts;
-
-    public static ChildViewModel Child
+    // The view models with a few values filled.
+    public static DialogsTabViewModel Dialogs => Composition.Get<DialogsTabViewModel>(x =>
     {
-        get
-        {
-            var model = s_services.GetService<ChildViewModel>()!;
-            model.Title = "Child 1";
-            return model;
-        }
-    }
+        x.TrackChild(Child);
+        x.Message = "Accepted: Example value";
+    });
 
-    public static EntryViewModel Entry
+    public static FileDialogsTabViewModel FileDialogs => Composition.Get<FileDialogsTabViewModel>(x =>
     {
-        get
-        {
-            var model = s_services.GetService<EntryViewModel>()!;
-            model.Text = "Example value";
-            return model;
-        }
-    }
+        x.BookmarkName = "notes.txt";
+        x.Message = "notes.txt · 1,024 bytes";
+    });
 
-    public static PromptViewModel Prompt
+    public static PromptsTabViewModel Prompts => Composition.Get<PromptsTabViewModel>(x =>
     {
-        get
-        {
-            var model = s_services.GetService<PromptViewModel>()!;
-            model.Text = "Example value";
-            return model;
-        }
-    }
+        x.Presentations.CurrentItem = GalleryPromptFactory.TaskDialog;
+        x.ShowIcon = true;
+        x.DialogManager.AllowConcurrentDialogs = true;
+        x.Message = "Second: No → First: Yes";
+    });
 
-    public static OverlayViewModel Overlay
+    public static ChildViewModel Child => Composition.Get<ChildViewModel>(x => x.Title = "Child 1");
+    public static ModalDialogViewModel ModalDialog => Composition.Get<ModalDialogViewModel>(x => x.Text = "Example value");
+    public static PromptViewModel Prompt => Composition.Get<PromptViewModel>(x => x.Text = "Example value");
+
+    public static OverlayViewModel Overlay => Composition.Get<OverlayViewModel>(x =>
     {
-        get
-        {
-            var model = s_services.GetService<OverlayViewModel>()!;
-            model.CollectsText = true;
-            model.Text = "Example value";
-            return model;
-        }
-    }
+        x.CollectsText = true;
+        x.Text = "Example value";
+    });
 }

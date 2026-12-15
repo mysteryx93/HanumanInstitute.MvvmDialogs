@@ -1,5 +1,8 @@
 namespace AvaloniaGallery.ViewModels;
 
+/// <summary>
+/// The content of the DialogHost overlay, which can collect a text value.
+/// </summary>
 public partial class OverlayViewModel : ReactiveObject, IViewClosing
 {
     [Reactive]

@@ -1,17 +1,26 @@
 <UserControl x:Class="MvvmDialogs.Samples.Views.ChildView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:MvvmDialogs.Samples.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:ChildViewModel, IsDesignTimeCreatable=False}">
     <StackPanel Padding="20" Spacing="12">
-        <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="{Binding Title}" />
-        <StackPanel Spacing="8">
-            <TextBlock Text="{Binding OpenDuration}" />
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button Content="Open child" Command="{Binding OpenChildCommand}" />
-                <Button Content="Open modal" Command="{Binding OpenModalCommand}" />
-                <Button Content="Back" Command="{Binding CloseCommand}" />
-            </StackPanel>
-            <TextBlock Text="{Binding OwnedDialogResult}" />
+        <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="{Binding Path=Title}" />
+        <TextBlock Text="{Binding Path=OpenDuration}" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Show" Command="{Binding Path=ShowChildCommand}" />
+            <Button Content="Show async" Command="{Binding Path=ShowChildAndWaitCommand}" />
+            <Button Content="Open modal" Command="{Binding Path=OpenModalCommand}" />
+            <Button Content="Close" Command="{Binding Path=CloseCommand}" />
         </StackPanel>
-        <CheckBox Content="Ask before closing" IsChecked="{Binding ConfirmClose, Mode=TwoWay}" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Text="History" VerticalAlignment="Center" />
+            <ComboBox ItemsSource="{Binding Path=HistoryOptions}" SelectedItem="{Binding Path=HistoryOptions.CurrentItem, Mode=TwoWay}" DisplayMemberPath="Text"
+                      Width="140" AutomationProperties.Name="History" />
+        </StackPanel>
+        <CheckBox Content="Ask before closing" IsChecked="{Binding Path=ConfirmClose, Mode=TwoWay}" />
+        <TextBlock Text="{Binding Path=Status}" TextWrapping="Wrap" />
     </StackPanel>
 </UserControl>

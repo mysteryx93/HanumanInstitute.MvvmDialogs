@@ -1,5 +1,14 @@
 <Project>
-  <PropertyGroup Condition="'$(TargetFramework)' == '$(DefaultTargetFramework)' Or '$(TargetFramework)' == '$(DefaultTargetFramework)-windows'">
+  <!-- Runtime async gives clearer async call stacks. Mono doesn't support it, so the browser and mobile builds keep state machines. -->
+  <PropertyGroup Condition="'$(TargetFramework)' != ''
+      And $([MSBuild]::GetTargetFrameworkVersion('$(TargetFramework)')) == $([MSBuild]::GetTargetFrameworkVersion('$(DefaultTargetFramework)'))
+      And ($([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == '' Or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows')">
     <Features>$(Features);runtime-async=on</Features>
+  </PropertyGroup>
+
+  <!-- CsWinRT generates unsafe code for generic interfaces on Windows SDK targets. -->
+  <PropertyGroup Condition="'$(TargetPlatformIdentifier)' == 'Windows' And '$(TargetPlatformVersion)' != ''
+      And $([MSBuild]::VersionGreaterThanOrEquals('$(TargetPlatformVersion)', '10.0'))">
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 </Project>

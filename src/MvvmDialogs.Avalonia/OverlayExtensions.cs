@@ -1,5 +1,6 @@
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
+using Avalonia.VisualTree;
 
 namespace HanumanInstitute.MvvmDialogs.Avalonia;
 
@@ -92,6 +93,11 @@ public static class OverlayExtensions
         return top;
     }
 
+    // The navigation whose Back dismisses the overlay: the page's, or the nearest one attached to the owner or an ancestor.
+    private static NavigationManager? FindNavigation(IView? view, Control owner) =>
+        (view as ViewNavigationWrapper)?.Navigation ??
+        owner.GetSelfAndVisualAncestors().OfType<Control>().Select(x => x.DataContext).OfType<NavigationManager>().FirstOrDefault();
+
     // Keep Back and owner dismissal registered for the lifetime of the native show operation.
     private static async Task<TResult> TrackOverlayAsync<TResult>(Control owner, TopLevel top, Func<Task<TResult>> show, Action close, Action? ownerClosed, IView? view)
     {
@@ -101,7 +107,9 @@ public static class OverlayExtensions
         top.Closed += OwnerGone;
         try
         {
-            return await (view is ViewNavigationWrapper page ? page.CancellableActions : CancellableActions.Default).RunAsync(() => pending = show(), CloseOnBack, owner);
+            return FindNavigation(view, owner) is { } navigation ?
+                await navigation.CancellableActions.RunAsync(() => pending = show(), CloseOnBack) :
+                await (pending = show());
         }
         finally
         {

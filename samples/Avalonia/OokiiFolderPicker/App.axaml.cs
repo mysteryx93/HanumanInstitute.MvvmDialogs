@@ -11,9 +11,8 @@ public class App : Application
     {
         if (!Design.IsDesignMode && ApplicationLifetime is IClassicDesktopStyleApplicationLifetime)
         {
-            var factory = new OokiiFolderDialogFactory(new DialogFactory());
-            var dialogs = new DialogService(new DialogManager(new ViewLocatorBase(), factory));
-            dialogs.Show(null, new MainViewModel(dialogs));
+            var dialogs = Composition.Get<IDialogService>();
+            dialogs.Show(null, dialogs.CreateViewModel<MainViewModel>());
         }
 
         base.OnFrameworkInitializationCompleted();

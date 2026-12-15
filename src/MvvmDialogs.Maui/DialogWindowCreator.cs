@@ -5,7 +5,7 @@ namespace HanumanInstitute.MvvmDialogs.Maui;
 /// </summary>
 /// <typeparam name="TViewModel">The transient root ViewModel for the window.</typeparam>
 /// <param name="dialogService">The app's MAUI dialog service.</param>
-public sealed class DialogWindowCreator<TViewModel>(IDialogService dialogService) : IWindowCreator
+public class DialogWindowCreator<TViewModel>(IDialogService dialogService) : IWindowCreator
     where TViewModel : INotifyPropertyChanged
 {
     /// <inheritdoc />

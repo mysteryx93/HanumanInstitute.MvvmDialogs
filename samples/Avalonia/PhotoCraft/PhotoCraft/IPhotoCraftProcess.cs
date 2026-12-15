@@ -2,25 +2,39 @@ using System.Text.Json;
 
 namespace MvvmDialogs.Samples.PhotoCraft;
 
-// Controls the process, files, and connection shared by the launcher.
-internal interface IPhotoCraftProcess
+/// <summary>
+/// Controls the process, files, and connection shared by the launcher.
+/// </summary>
+public interface IPhotoCraftProcess
 {
-    // Gets whether PhotoCraft can accept control requests.
+    /// <summary>
+    /// Gets whether PhotoCraft can accept control requests.
+    /// </summary>
     bool IsRunning { get; }
 
-    // Gets the directory authorized for export.
+    /// <summary>
+    /// Gets the directory authorized for export.
+    /// </summary>
     string Files { get; }
 
-    // Starts the process and connects to its control server.
+    /// <summary>
+    /// Starts the process and connects to its control server.
+    /// </summary>
     Task StartAsync();
 
-    // Sends a request to the connected process.
-    // The control response.
+    /// <summary>
+    /// Sends a request to the connected process.
+    /// </summary>
+    /// <returns>The response from PhotoCraft.</returns>
     Task<JsonElement> CallAsync(string method, object? parameters);
 
-    // Waits for the editor to exit after a quit request.
+    /// <summary>
+    /// Waits for the editor to exit after a quit request.
+    /// </summary>
     Task WaitForExitAsync();
 
-    // Releases the process and its temporary files, stopping it when requested.
+    /// <summary>
+    /// Releases the process and its temporary files, stopping it when requested.
+    /// </summary>
     Task ReleaseAsync(bool stopProcess);
 }

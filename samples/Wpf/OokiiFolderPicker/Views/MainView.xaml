@@ -1,6 +1,11 @@
 <Window x:Class="WpfOokiiFolderPicker.Views.MainView"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:design="clr-namespace:WpfOokiiFolderPicker"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        d:DataContext="{x:Static design:DesignData.Main}"
         Title="Ookii folder picker" Width="480" Height="180" WindowStartupLocation="CenterScreen">
     <StackPanel Margin="24">
         <Button Content="Select folder" Command="{Binding SelectFolderCommand}"

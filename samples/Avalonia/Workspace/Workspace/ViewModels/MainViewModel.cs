@@ -7,7 +7,7 @@ namespace MvvmDialogs.Samples.Workspace.ViewModels;
 /// Opens panels and manages the window's document tabs.
 /// </summary>
 /// <param name="dialogs">Creates panel and document ViewModels.</param>
-public class MainViewModel(IDialogService dialogs) : ReactiveObject, IViewClosing
+public partial class MainViewModel(IDialogService dialogs) : ReactiveObject, IViewClosing
 {
     private int _nextPanel;
     private int _nextDocument;

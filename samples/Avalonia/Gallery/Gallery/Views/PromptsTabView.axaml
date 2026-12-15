@@ -19,13 +19,14 @@
                 <CheckBox Content="Default No/Cancel" IsChecked="{Binding DefaultToDecline}" />
             </WrapPanel>
             <WrapPanel Classes="control-row">
-                <Button Content="Show message" Command="{Binding ShowMessage}" IsVisible="{Binding !HasDialogHost}" />
-                <Button Content="Show two in turn" Command="{Binding Queue}" IsVisible="{Binding !HasDialogHost}" />
-                <Button Content="Show two together" Command="{Binding ShowTogether}"
-                        IsVisible="{Binding !HasDialogHost}" />
-                <Button Content="Text" Command="{Binding OverlayText}" IsVisible="{Binding HasDialogHost}" />
-                <Button Content="View model" Command="{Binding OverlayModel}" IsVisible="{Binding HasDialogHost}" />
-                <Button Content="Input" Command="{Binding CollectText}" IsVisible="{Binding HasCustomContent}" />
+                <Button Content="Show message" Command="{Binding MessageCommand}" IsVisible="{Binding !HasDialogHost}" />
+                <Button Content="Text" Command="{Binding OverlayTextCommand}" IsVisible="{Binding HasDialogHost}" />
+                <Button Content="View model" Command="{Binding OverlayModelCommand}" IsVisible="{Binding HasDialogHost}" />
+                <Button Content="Input" Command="{Binding CollectTextCommand}" IsVisible="{Binding HasCustomContent}" />
+            </WrapPanel>
+            <WrapPanel Classes="control-row" IsVisible="{Binding !HasDialogHost}">
+                <Button Content="Show two messages" Command="{Binding ShowTwoCommand}" />
+                <CheckBox Content="Allow concurrent dialogs" IsChecked="{Binding DialogManager.AllowConcurrentDialogs}" />
             </WrapPanel>
             <TextBlock Classes="result" Text="{Binding Message}" />
         </StackPanel>

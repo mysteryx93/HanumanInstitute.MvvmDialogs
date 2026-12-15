@@ -6,7 +6,8 @@ namespace HanumanInstitute.MvvmDialogs.FrameworkDialogs;
 public class OpenFileDialogSettings : FileDialogSettings
 {
     /// <summary>
-    /// DO NOT USE. Use OpenFileDialog / OpenFilesDialog instead.
+    /// Gets or sets whether the picker allows multiple files. When null, the single-file method sets
+    /// this to false and the multiple-file method sets it to true. An explicit choice takes precedence.
     /// </summary>
     public bool? AllowMultiple { get; set; }
 

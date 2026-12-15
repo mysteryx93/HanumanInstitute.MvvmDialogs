@@ -3,10 +3,13 @@
              x:Class="MauiGallery.Views.DialogsTabView">
     <VerticalStackLayout Spacing="10">
         <FlexLayout Wrap="Wrap">
-            <Button Text="Open child" Margin="0,0,8,4" Command="{Binding OpenCommand}" />
-            <Button Text="Modal dialog" Margin="0,0,8,4" Command="{Binding ModalCommand}" />
+            <Button Text="Open modal" Margin="0,0,8,4" Command="{Binding OpenModalCommand}" />
+            <Button Text="Show" Margin="0,0,8,4" Command="{Binding ShowChildCommand}" />
+            <Button Text="Show async" Margin="0,0,8,4" Command="{Binding ShowChildAndWaitCommand}" />
+            <Button Text="New window" Margin="0,0,8,4" Command="{Binding NewWindowCommand}" IsVisible="{Binding CanOpenWindow}" />
             <Button Text="Popup" Margin="0,0,0,4" Command="{Binding PopupCommand}" />
         </FlexLayout>
+        <Button Text="Sibling pages" Command="{Binding ShowSiblingPagesCommand}" HorizontalOptions="Start" />
         <Label Text="{Binding Message}" Style="{StaticResource GalleryResultText}" />
     </VerticalStackLayout>
 </ContentView>

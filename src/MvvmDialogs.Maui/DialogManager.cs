@@ -6,11 +6,10 @@ namespace HanumanInstitute.MvvmDialogs.Maui;
 /// <summary>
 /// Routes dialogs and navigation to their registered MAUI window.
 /// </summary>
-public class DialogManager : DialogManagerBase<VisualElement>
+public class DialogManager : DialogManagerBase<VisualElement, ViewNavigationWrapper, NavigationManager>
 {
     private readonly IDispatcher _dispatcher;
-    private readonly List<NavigationRoot> _roots = [];
-    private readonly NavigationViewRegistry<NavigationRoot> _views = new();
+    private readonly INavigationPageTransition<VisualElement>? _pageTransition;
 
     /// <summary>
     /// Creates a manager on the MAUI dispatcher or uses the supplied dispatcher.
@@ -19,16 +18,27 @@ public class DialogManager : DialogManagerBase<VisualElement>
     /// <param name="dialogFactory">The factory used to create dialogs.</param>
     /// <param name="logger">The logger used for diagnostic messages.</param>
     /// <param name="dispatcher">The dispatcher used to access the UI thread.</param>
-    public DialogManager(IViewLocator? viewLocator = null, IDialogFactory? dialogFactory = null, ILogger<DialogManager>? logger = null, IDispatcher? dispatcher = null)
+    /// <param name="pageTransition">The default animation of a NavigationPresenter that declares none.</param>
+    public DialogManager(
+        IViewLocator? viewLocator = null, IDialogFactory? dialogFactory = null,
+        ILogger<DialogManager>? logger = null, IDispatcher? dispatcher = null,
+        INavigationPageTransition<VisualElement>? pageTransition = null)
         : base(viewLocator ?? new ViewLocatorBase(), dialogFactory ?? new DialogFactory(), logger)
     {
+        _pageTransition = pageTransition;
         _dispatcher = dispatcher ?? Dispatcher.GetForCurrentThread() ??
             throw new InvalidOperationException("Create the dialog manager on the MAUI UI thread or supply its dispatcher.");
     }
 
     /// <summary>
+    /// Gets whether NavigationAction.NewWindow opens a window with its own navigation.
+    /// Otherwise, as on mobile, the application has one window.
+    /// </summary>
+    public override bool OpensWindows { get; } = OperatingSystem.IsWindows() || OperatingSystem.IsMacCatalyst();
+
+    /// <summary>
     /// Creates a window to return from the application's CreateWindow override.
-    /// The mapping can be a MAUI view or a window containing a ContentPage or Shell.
+    /// The view model's mapping is a MAUI view, which becomes the window's first page.
     /// </summary>
     /// <param name="viewModel">The view model to associate with the view.</param>
     public Window CreateWindow(INotifyPropertyChanged viewModel)
@@ -37,176 +47,83 @@ public class DialogManager : DialogManagerBase<VisualElement>
         {
             throw new InvalidOperationException("Create the window on the MAUI UI thread.");
         }
-        return CreateRoot(viewModel, ViewLocator.Locate(viewModel)).Window;
+        return BuildWindow(viewModel, LocateView(viewModel, null), show: false).Window!;
     }
 
-    // Opens mapped windows as independent roots; other views stay in the owner's navigation stack.
-    internal override void ShowResolvedView(INotifyPropertyChanged? ownerViewModel, INotifyPropertyChanged viewModel, ViewDefinition viewDef)
+    /// <inheritdoc />
+    /// <remarks>The platform opens the window in ShowWindow, so a failure has no window to close.</remarks>
+    protected override Action AttachWindow(NavigationManager navigation)
     {
-        if (!viewDef.TypeDerivesFrom<Window>())
-        {
-            base.ShowResolvedView(ownerViewModel, viewModel, viewDef);
-            return;
-        }
-
-        if (ownerViewModel != null)
-        {
-            throw new ArgumentException("Open a mapped window with a null owner.", nameof(ownerViewModel));
-        }
-        var app = Application.Current ?? throw new InvalidOperationException("No MAUI application is active.");
-        var root = CreateRoot(viewModel, viewDef);
-        try
-        {
-            app.OpenWindow(root.Window);
-        }
-        catch
-        {
-            DetachRoot(root);
-            throw;
-        }
+        navigation.AttachView(CreateNavigationWindow(navigation), CreateNavigationView(navigation));
+        return static () => { };
     }
 
-    // Converts the original content to the first managed entry before the platform opens the window.
-    private NavigationRoot CreateRoot(INotifyPropertyChanged viewModel, ViewDefinition definition)
-    {
-        if (_roots.Any(root => ReferenceEquals(root.RootView.ViewModel, viewModel)))
-        {
-            throw new InvalidOperationException("This view model already owns an open window.");
-        }
-
-        var mappedView = definition.Create();
-        var window = mappedView switch
-        {
-            Window mapped => mapped,
-            View contentView => new Window(
-                new ContentPage
-                {
-                    Content = contentView
-                }),
-            _ => throw new TypeLoadException("A MAUI root mapping must create a View or a Window.")
-        };
-        var content = window.Page switch
-        {
-            Shell shell => (VisualElement)shell,
-            ContentPage { Content: View rootContent } => rootContent,
-            _ => throw new InvalidOperationException("A mapped window must contain a Shell or a ContentPage with content.")
-        };
-
-        var view = new ViewWrapper(this);
-        view.Initialize(viewModel, mappedView is View ? definition : new ViewDefinition(content.GetType(), () => content));
-        view.Ref = content;
-        var root = new NavigationRoot(window, view);
-        _roots.Add(root);
-        window.Destroying += WindowDestroying;
-        try
-        {
-            TrackView(root, viewModel, view);
-            root.Attach();
-            return root;
-        }
-        catch
-        {
-            DetachRoot(root);
-            throw;
-        }
-    }
-
-    private void WindowDestroying(object? sender, EventArgs args)
-    {
-        if (_roots.Find(root => ReferenceEquals(root.Window, sender)) is { } found)
-        {
-            DetachRoot(found);
-        }
-    }
-
-    // Clears the window and its tracked views, including queued custom views.
-    private void DetachRoot(NavigationRoot root)
-    {
-        if (!_roots.Remove(root))
-        {
-            return;
-        }
-        root.Window.Destroying -= WindowDestroying;
-        try
-        {
-            root.Detach();
-        }
-        finally
-        {
-            _views.ReleaseRoot(root);
-        }
-    }
+    /// <inheritdoc />
+    /// <exception cref="InvalidOperationException">No MAUI application is active.</exception>
+    protected override void ShowWindow(NavigationManager navigation) =>
+        (Application.Current ?? throw new InvalidOperationException("No MAUI application is active.")).OpenWindow(navigation.Window!);
 
     /// <summary>
-    /// Gets the navigation history of the first open window.
+    /// Creates the navigation of a new window. Override it to supply a NavigationManager subclass.
     /// </summary>
-    public IReadOnlyList<INotifyPropertyChanged> History => _roots.FirstOrDefault()?.History ?? [];
+    /// <returns>A navigation that uses this manager's default transition and logger.</returns>
+    protected override NavigationManager CreateNavigation() =>
+        new(_pageTransition)
+        {
+            DialogManager = this
+        };
 
     /// <summary>
-    /// Requests Back in the supplied model's window or the first open window.
+    /// Creates the layout that the view locator maps to the navigation model, such as NavigationManagerView, which surrounds the pages.
+    /// Override it to choose a layout for each window.
     /// </summary>
-    /// <param name="viewModel">The view model to associate with the view.</param>
-    public async Task<bool> GoBackAsync(INotifyPropertyChanged? viewModel = null) =>
-        await await DispatchAsync(() => GetRoot(FindViewByViewModelOrThrow(viewModel)).GoBackAsync());
+    /// <param name="navigation">The navigation the layout displays.</param>
+    /// <returns>The layout, or null when the view locator maps none.</returns>
+    /// <exception cref="TypeLoadException">The mapped layout is not a View.</exception>
+    protected virtual View? CreateNavigationView(NavigationManager navigation) =>
+        LocateNavigationView(navigation) is not { } definition ? null :
+        definition.Create() as View ??
+        throw new TypeLoadException($"The navigation layout {definition.ViewType.FullName} must be a View.");
 
-        protected override bool IsDesignMode => DesignMode.IsDesignModeEnabled;
+    /// <summary>
+    /// Creates the window of a navigation: the window that the view locator maps to the navigation model, such as NavigationManagerWindow,
+    /// or a plain Window with the navigation-window style class. Override it to choose a window for each navigation.
+    /// </summary>
+    /// <param name="navigation">The navigation the window displays.</param>
+    /// <returns>The window.</returns>
+    /// <exception cref="TypeLoadException">The mapped window is not a Window.</exception>
+    protected virtual Window CreateNavigationWindow(NavigationManager navigation) =>
+        LocateNavigationWindow(navigation) is not { } definition ? new Window { StyleClass = ["navigation-window"] } :
+        definition.Create() as Window ??
+        throw new TypeLoadException($"The navigation window {definition.ViewType.FullName} must be a Window.");
+
+    /// <summary>
+    /// Sets the page transition for the window containing the specified view model.
+    /// </summary>
+    /// <param name="viewModel">A view model registered in the window.</param>
+    /// <param name="transition">The page animation, or null to present pages immediately.</param>
+    /// <returns>A task that completes when the transition is assigned.</returns>
+    /// <exception cref="ArgumentNullException">The view model is null.</exception>
+    /// <exception cref="InvalidOperationException">The view model is unregistered or the UI dispatcher has stopped.</exception>
+    public async Task SetPageTransitionAsync(INotifyPropertyChanged viewModel, INavigationPageTransition<VisualElement>? transition) =>
+        await DispatchAsync(() => FindNavigation(FindViewByViewModelOrThrow(viewModel ?? throw new ArgumentNullException(nameof(viewModel)))).PageTransition = transition);
 
     /// <inheritdoc />
-    public override IView? FindViewByViewModel(INotifyPropertyChanged viewModel) =>
-        _views.FindView(viewModel, static view => view is not ViewWrapper page || page.Root.IsOpen(page));
+    protected override bool IsDesignMode => DesignMode.IsDesignModeEnabled;
 
     /// <inheritdoc />
-    public override IView? GetMainWindow() => _roots.FirstOrDefault()?.RootView;
-
-    /// <inheritdoc />
-    public override IDisposable RegisterView(INotifyPropertyChanged viewModel, IView dialog, IView? owner = null) =>
-        TrackView(GetRoot(owner), viewModel, dialog);
-
-    private IDisposable TrackView(NavigationRoot root, INotifyPropertyChanged model, IView view) =>
-        _views.Register(
-            root,
-            model,
-            view,
-            unregister =>
-            {
-                if (view is ViewWrapper page)
-                {
-                    page.Root = root;
-                    return SubscribeToNavigationEvents(model, page, unregister);
-                }
-                return SubscribeToViewEvents(model, view, forwardLoadedAndClosed: true, unregister: unregister);
-            });
-
-    // Resolves the registered window before awaiting anything.
-    internal NavigationRoot GetRoot(IView? owner) =>
-        owner == null ? _roots.FirstOrDefault() ?? throw new InvalidOperationException("Create a MAUI window with the dialog manager first.") :
-        _views.FindRoot(owner) is { } root && _roots.Contains(root) ? root :
-        throw new InvalidOperationException("The owner does not belong to an open window.");
-
-        protected override Task PresentModalViewAsync(IView view, IView owner) =>
-        view is ViewWrapper ? base.PresentModalViewAsync(view, owner) : GetRoot(owner).Dialogs.ShowCustomDialogAsync(view, owner);
-
-        protected override Task<object?> PresentFrameworkDialogAsync<TSettings>(
-        INotifyPropertyChanged? ownerViewModel,
-        TSettings settings,
-        bool serialize)
-    {
-        var owner = FindViewByViewModelOrThrow(ownerViewModel);
-        var root = GetRoot(owner);
-        return root.Dialogs.ShowFrameworkDialogAsync(DialogFactory, owner ?? root.RootView, settings, serialize);
-    }
-
-        protected override IView CreateViewWrapper(INotifyPropertyChanged viewModel, ViewDefinition viewDef)
+    protected override IView CreateViewWrapper(INotifyPropertyChanged viewModel, ViewDefinition viewDef)
     {
         if (!viewDef.TypeDerivesFrom<View>())
         {
             throw new TypeLoadException("A MAUI dialog must derive from View or implement IView.");
         }
 
-        return new ViewWrapper(this);
+        return new ViewNavigationWrapper();
     }
 
-        protected override void Dispatch(Action action)
+    /// <inheritdoc />
+    protected override void Dispatch(Action action)
     {
         if (!_dispatcher.IsDispatchRequired)
         {
@@ -216,27 +133,5 @@ public class DialogManager : DialogManagerBase<VisualElement>
         {
             throw new InvalidOperationException("The MAUI dispatcher is no longer accepting work.");
         }
-    }
-
-        protected override Task<T> DispatchAsync<T>(Func<T> action)
-    {
-        if (!_dispatcher.IsDispatchRequired)
-        {
-            return Task.FromResult(action());
-        }
-
-        var completion = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
-        Dispatch(() =>
-        {
-            try
-            {
-                completion.SetResult(action());
-            }
-            catch (Exception error)
-            {
-                completion.SetException(error);
-            }
-        });
-        return completion.Task;
     }
 }

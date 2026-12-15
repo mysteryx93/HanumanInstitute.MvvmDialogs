@@ -1,20 +1,32 @@
 # Change Log
 
-## 3.0-beta2
+## 3.0-preview2
 
-What's new
-- Added IDialogManager.ShowAsync that returns when the presentation animation is done.
-- Added ShowOptions, with History (Replace, Push, Reset) and CacheView (NoCache, WeakCache, StrongCache).
-- Collection views can now follow existing observable collections.
-- Added Avalonia navigation animations.
-- Simplified customization of Avalonia navigation windows and layouts.
+### What's new
 
-Demos
-- Gallery shows page animations.
-- Gallery uses custom layout with a custom back button.
-- Other demos use standard navigation root.
+- Navigation now belongs to the shared library.
+- Added navigation animations support, forward and backwards.
+- Added `ShowAsync`. Completes when the page transition finishes.
+- Added `NavigationAction` option to `Show` and `ShowAsync`: Push, Replace, Reset, NewWindow.
+- Added `GoBackAsync(target)` to jump to a previous page. 
+- Redesigned customization of navigation layouts and/or windows.
+- View caching now supports: WeakCache, StrongCache, NoCache. Each view can set a different mode. ViewModel remains in history regardless of cache mode.
+- Collection views can track existing observable collections.
+- Support multiple navigation windows in Desktop Navigation mode, open with `NavigationAction.NewWindow`. Use `GetNavigation(owner)` to get the `NavigationManager`.
+- Rewrote logging.
+- Rewrote the test suite.
+- Updated `mvvm-dialogs` skill for agents.
 
-## 3.0-beta1 - 2026-11-29
+### Breaking changes
+
+- Uno apps now use the `HanumanInstitute.MvvmDialogs.WinUI` package and namespace on every target. Use .NET 10 for Mono targets such as Uno WebAssembly.
+- Use `NavigationManager` instead of `NavigationRoot` for navigation window. On Avalonia and MAUI, set `navigation-window` style class for window defaults.
+- View locator now appends `View` or `Window` to names without a `ViewModel` suffix.
+- Custom dialog factories use the core `DialogFactoryBase` or WPF's `DialogFactoryBaseSync`. In WPF, change the owner parameter from `ViewWrapper?` to `IView?`.
+- Removed Show<T>, ShowDialogAsync<T> and WPF's ShowDialog<T>. Use their non-generic equivalents.
+- `IView.Activate()` now returns bool to indicate success.
+
+## 3.0-preview1 - 2026-11-29
 
 This is a major release and complete rewrite that solves many edge cases
 

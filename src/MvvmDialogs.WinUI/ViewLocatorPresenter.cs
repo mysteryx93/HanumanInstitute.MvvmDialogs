@@ -1,15 +1,11 @@
 using Microsoft.UI.Xaml.Controls;
 
-#if MVVMDIALOGS_UNO
-namespace HanumanInstitute.MvvmDialogs.Uno;
-#else
 namespace HanumanInstitute.MvvmDialogs.WinUI;
-#endif
 
 /// <summary>
 /// Hosts the view that the locator creates for the current data context.
 /// </summary>
-public class ViewLocatorPresenter : ContentControl
+public partial class ViewLocatorPresenter : ContentControl
 {
     /// <summary>
     /// Identifies the locator used to resolve the current item's view.

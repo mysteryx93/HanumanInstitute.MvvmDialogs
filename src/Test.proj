@@ -1,0 +1,22 @@
+<Project DefaultTargets="Unit">
+  <Import Project="../Directory.Build.props" />
+  <ItemGroup>
+    <Host Include="MvvmDialogs.Tests" Framework="$(DefaultTargetFramework)" />
+    <Host Include="MvvmDialogs.Avalonia.Tests" Framework="$(DefaultTargetFramework)" />
+    <Host Include="MvvmDialogs.Wpf.Tests" Framework="$(DefaultTargetFramework)-windows"
+          Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
+    <Host Include="MvvmDialogs.WinUI.Tests" Framework="net10.0" />
+    <Host Include="MvvmDialogs.WinUI.Tests" Framework="$(DefaultTargetFramework)-windows10.0.19041.0"
+          Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
+    <Suite Include="MvvmDialogs.Generators.Tests;MvvmDialogs.Maui.Tests" Framework="$(DefaultTargetFramework)" />
+    <Suite Include="@(Host)" />
+  </ItemGroup>
+
+  <Target Name="Unit">
+    <Exec Command="dotnet run --project &quot;$(MSBuildThisFileDirectory)%(Suite.Identity)&quot; -f %(Suite.Framework) -- -noLogo -failSkips -explicit off" />
+  </Target>
+
+  <Target Name="Integration">
+    <Exec Command="dotnet run --project &quot;$(MSBuildThisFileDirectory)%(Host.Identity)&quot; -f %(Host.Framework) -- -noLogo -failSkips -explicit only -trait Category=Integration" />
+  </Target>
+</Project>

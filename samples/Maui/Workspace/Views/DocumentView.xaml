@@ -1,0 +1,8 @@
+<ContentView x:Class="MauiWorkspace.Views.DocumentView"
+             xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:MvvmDialogs.Samples.Workspace.ViewModels"
+             x:DataType="vm:DocumentViewModel">
+    <Editor Text="{Binding Text, Mode=TwoWay}" AutoSize="Disabled" VerticalOptions="Fill"
+            Placeholder="Type here…" SemanticProperties.Description="Document text" />
+</ContentView>

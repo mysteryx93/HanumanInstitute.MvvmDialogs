@@ -1,8 +1,10 @@
 [
   {
     "viewModelNamespace": "HanumanInstitute.MvvmDialogs.Avalonia.Tests.Mapped",
-    "viewAssembly": "HanumanInstitute.MvvmDialogs.Avalonia",
-    "viewNamespace": "HanumanInstitute.MvvmDialogs.Avalonia"
+    "viewAssembly": "Avalonia.Controls",
+    "viewNamespace": "Avalonia.Controls",
+    "suffixView": "",
+    "suffixWindow": ""
   },
   {
     "viewModelNamespace": "HanumanInstitute.MvvmDialogs.Avalonia.Tests.Mapped.Navigation",

@@ -1,14 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFrameworks>$(CurrentDotNetTargetFramework)-windows10.0.19041.0;$(LtsDotNetTargetFramework)-windows10.0.19041.0</TargetFrameworks>
+    <!-- The Windows builds use the Windows App SDK. Uno Platform uses the portable build on its other targets. -->
+    <TargetFrameworks>net10.0;net10.0-windows10.0.19041.0;$(DefaultTargetFramework)-windows10.0.19041.0</TargetFrameworks>
     <OutputType>Library</OutputType>
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyTitle>MVVM Dialogs for WinUI</AssemblyTitle>
     <SignAssembly>true</SignAssembly>
     <AssemblyOriginatorKeyFile>../StrongName.snk</AssemblyOriginatorKeyFile>
+    <DefineConstants>$(DefineConstants);MVVMDIALOGS_WINUI</DefineConstants>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <PackageId>HanumanInstitute.MvvmDialogs.WinUI</PackageId>
-    <Description>Navigate pages, show content dialogs, and file and folder pickers from WinUI 3 view models.</Description>
-    <PackageTags>$(PackageTags) winui winui3 windows</PackageTags>
+    <Description>Navigate pages, show content dialogs, and file and folder pickers from WinUI 3 and Uno Platform view models.</Description>
+    <PackageTags>$(PackageTags) winui winui3 windows uno</PackageTags>
     <PackageProjectUrl>$(RepositoryUrl)/blob/master/docs/winui.md</PackageProjectUrl>
     <AssemblyName>HanumanInstitute.MvvmDialogs.WinUI</AssemblyName>
     <RootNamespace>HanumanInstitute.MvvmDialogs.WinUI</RootNamespace>
@@ -16,12 +18,19 @@
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <PackageIcon>icon_64x64.png</PackageIcon>
   </PropertyGroup>
-
   <ItemGroup>
     <ProjectReference Include="../MvvmDialogs/MvvmDialogs.csproj" PrivateAssets="none" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <Compile Include="../MvvmDialogs.Avalonia/FileTypeRegistration.cs" Link="FileTypeRegistration.cs" />
+    <None Include="../icon_64x64.png" Pack="true" PackagePath="/" />
+  </ItemGroup>
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
     <PackageReference Include="Microsoft.WindowsAppSDK" />
     <Compile Include="../Windows/WindowsFilePicker.cs" Link="Api/WindowsFilePicker.cs" />
-    <None Include="../icon_64x64.png" Pack="true" PackagePath="/" />
+    <Compile Remove="Api/FrameworkDialogsApi.Uno.cs;FileSystem/Uno*.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) != 'windows'">
+    <PackageReference Include="Uno.WinUI" />
+    <Compile Remove="Api/FrameworkDialogsApi.Windows.cs" />
   </ItemGroup>
 </Project>

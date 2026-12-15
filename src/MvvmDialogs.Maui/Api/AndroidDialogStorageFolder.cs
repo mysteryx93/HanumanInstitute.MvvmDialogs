@@ -6,17 +6,13 @@ using AndroidUri = Android.Net.Uri;
 
 namespace HanumanInstitute.MvvmDialogs.Maui.Api;
 
-/// <summary>
-/// Navigates a directory within a document tree granted by Android's folder picker.
-/// </summary>
+// Navigates a directory within a document tree granted by Android's folder picker.
 internal class AndroidDialogStorageFolder(
     ContentResolver resolver, string treeUri, string documentId, string? displayName = null,
     AndroidDialogStorageFolder? parent = null) : IDialogStorageFolder
 {
-    /// <inheritdoc />
     public string Name => displayName ?? ReadName();
 
-    /// <inheritdoc />
     public Uri Path
     {
         get
@@ -26,10 +22,8 @@ internal class AndroidDialogStorageFolder(
         }
     }
 
-    /// <inheritdoc />
     public string? LocalPath => null;
 
-    /// <inheritdoc />
     public async IAsyncEnumerable<IDialogStorageItem> GetItemsAsync()
     {
         var children = await Task.Run(ReadChildren);
@@ -39,21 +33,18 @@ internal class AndroidDialogStorageFolder(
         }
     }
 
-    /// <inheritdoc />
     public Task<IDialogStorageFile?> GetFileAsync(string name) => Task.Run(() =>
     {
         var entry = FindChild(name, isFolder: false);
         return entry == null ? null : WrapFile(entry.Id, entry.Name);
     });
 
-    /// <inheritdoc />
     public Task<IDialogStorageFolder?> GetFolderAsync(string name) => Task.Run(() =>
     {
         var entry = FindChild(name, isFolder: true);
         return entry == null ? null : WrapFolder(entry);
     });
 
-    /// <inheritdoc />
     public Task<IDialogStorageFile?> CreateFileAsync(string name) => Task.Run(() =>
     {
         var extension = System.IO.Path.GetExtension(name).TrimStart('.').ToLowerInvariant();
@@ -61,16 +52,13 @@ internal class AndroidDialogStorageFolder(
         return CreateDocument(name, mimeType) is { } childId ? WrapFile(childId, name) : null;
     });
 
-    /// <inheritdoc />
     public Task<IDialogStorageFolder?> CreateFolderAsync(string name) => Task.Run<IDialogStorageFolder?>(() =>
         CreateDocument(name, DocumentsContract.Document.MimeTypeDir) is { } childId
             ? new AndroidDialogStorageFolder(resolver, treeUri, childId, parent: this)
             : null);
 
-    /// <inheritdoc />
     public Task<IDialogStorageFolder?> GetParentAsync() => Task.FromResult<IDialogStorageFolder?>(parent);
 
-    /// <inheritdoc />
     public Task DeleteAsync() => Task.Run(() =>
     {
         using var uri = GetDocumentUri(documentId);
@@ -80,10 +68,8 @@ internal class AndroidDialogStorageFolder(
         }
     });
 
-    /// <inheritdoc />
     public Task<IDialogStorageItem?> MoveAsync(IDialogStorageFolder destination) => Task.FromResult<IDialogStorageItem?>(null);
 
-    /// <inheritdoc />
     public Task<DesktopDialogStorageItemProperties> GetBasicPropertiesAsync() => Task.Run(() =>
     {
         using var uri = GetDocumentUri(documentId);
@@ -94,7 +80,6 @@ internal class AndroidDialogStorageFolder(
         return new DesktopDialogStorageItemProperties(dateModified: modified);
     });
 
-    /// <inheritdoc />
     public void Dispose() { }
 
     // Obtains the name of a folder directly from its provider when it was picked or created.
@@ -130,7 +115,7 @@ internal class AndroidDialogStorageFolder(
 
     // Finds an immediate child by provider display name and kind.
     private DocumentEntry? FindChild(string name, bool isFolder) =>
-        ReadChildren().FirstOrDefault(child => child.IsFolder == isFolder && child.Name == name);
+        ReadChildren().FirstOrDefault(x => x.IsFolder == isFolder && x.Name == name);
 
     // Creates an item inside this directory through its document provider.
     private string? CreateDocument(string name, string mimeType)

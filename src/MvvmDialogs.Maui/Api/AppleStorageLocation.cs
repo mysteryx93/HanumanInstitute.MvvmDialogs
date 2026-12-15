@@ -4,19 +4,15 @@ using Foundation;
 
 namespace HanumanInstitute.MvvmDialogs.Maui.Api;
 
-/// <summary>
-/// Keeps a selected folder's security scope available to its descendants.
-/// </summary>
+// Keeps a selected folder's security scope available to its descendants.
 internal class AppleStorageLocation
 {
     private readonly NSUrl _scope;
     private readonly string _path;
 
-    /// <summary>
-    /// Wraps the security-scoped URL returned for a selected folder.
-    /// </summary>
-    /// <param name="url">The selected folder URL.</param>
-    /// <exception cref="IOException">The picker did not return a filesystem URL.</exception>
+    // Wraps the security-scoped URL returned for a selected folder.
+    // The selected folder URL.
+    // The picker did not return a filesystem URL.
     internal AppleStorageLocation(NSUrl url) : this(url, GetPath(url), null) { }
 
     // Descendants keep the original scope alive independently of their parent wrapper.
@@ -27,27 +23,19 @@ internal class AppleStorageLocation
         Parent = parent;
     }
 
-    /// <summary>
-    /// Gets the provider item's URL.
-    /// </summary>
+    // Gets the provider item's URL.
     internal Uri Path => new(_path);
 
-    /// <summary>
-    /// Gets the item's display name.
-    /// </summary>
+    // Gets the item's display name.
     internal string Name => System.IO.Path.GetFileName(System.IO.Path.TrimEndingDirectorySeparator(_path));
 
-    /// <summary>
-    /// Gets the parent within the selected folder.
-    /// </summary>
+    // Gets the parent within the selected folder.
     internal AppleStorageLocation? Parent { get; }
 
-    /// <summary>
-    /// Resolves one child name inside the selected folder's scope.
-    /// </summary>
-    /// <param name="name">One filename or folder name.</param>
-    /// <returns>The child location.</returns>
-    /// <exception cref="ArgumentException">The name is not a single path component.</exception>
+    // Resolves one child name inside the selected folder's scope.
+    // One filename or folder name.
+    // The child location.
+    // The name is not a single path component.
     internal AppleStorageLocation Child(string name)
     {
         if (string.IsNullOrEmpty(name) || name is "." or ".." || name.IndexOfAny(['/', '\0']) >= 0)
@@ -57,13 +45,11 @@ internal class AppleStorageLocation
         return new(_scope, System.IO.Path.Combine(_path, name), this);
     }
 
-    /// <summary>
-    /// Runs an operation with the selected folder's security scope active.
-    /// </summary>
-    /// <typeparam name="T">The operation result type.</typeparam>
-    /// <param name="operation">The action to run with the item's path.</param>
-    /// <returns>The operation result.</returns>
-    /// <exception cref="UnauthorizedAccessException">The security-scoped folder is unavailable.</exception>
+    // Runs an operation with the selected folder's security scope active.
+    // The operation result type.
+    // The action to run with the item's path.
+    // The operation result.
+    // The security-scoped folder is unavailable.
     internal T Access<T>(Func<string, T> operation)
     {
         if (!_scope.StartAccessingSecurityScopedResource())
@@ -80,21 +66,17 @@ internal class AppleStorageLocation
         }
     }
 
-    /// <summary>
-    /// Reads an item while the provider holds a coordinated read.
-    /// </summary>
-    /// <typeparam name="T">The operation result type.</typeparam>
-    /// <param name="read">The action to run with the coordinated path.</param>
-    /// <returns>The operation result.</returns>
+    // Reads an item while the provider holds a coordinated read.
+    // The operation result type.
+    // The action to run with the coordinated path.
+    // The operation result.
     internal T Read<T>(Func<string, T> read) => Coordinate(read, null);
 
-    /// <summary>
-    /// Changes an item while the provider holds a coordinated write.
-    /// </summary>
-    /// <typeparam name="T">The operation result type.</typeparam>
-    /// <param name="options">The file coordination options for the change.</param>
-    /// <param name="write">The action to run with the coordinated path.</param>
-    /// <returns>The operation result.</returns>
+    // Changes an item while the provider holds a coordinated write.
+    // The operation result type.
+    // The file coordination options for the change.
+    // The action to run with the coordinated path.
+    // The operation result.
     internal T Write<T>(NSFileCoordinatorWritingOptions options, Func<string, T> write) => Coordinate(write, options);
 
     // Captures managed failures within the native callback and surfaces them after coordination completes.

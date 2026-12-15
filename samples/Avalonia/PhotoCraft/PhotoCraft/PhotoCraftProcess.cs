@@ -8,8 +8,10 @@ using System.Threading;
 
 namespace MvvmDialogs.Samples.PhotoCraft;
 
-// Starts the PhotoCraft process and owns its private control connection and files.
-internal class PhotoCraftProcess(string executable) : IPhotoCraftProcess
+/// <summary>
+/// Starts the PhotoCraft process and owns its private control connection and files.
+/// </summary>
+public class PhotoCraftProcess(string executable) : IPhotoCraftProcess
 {
     private const string ExecutableCommand = "photocraft";
     private const string WindowsExecutable = ExecutableCommand + ".exe";

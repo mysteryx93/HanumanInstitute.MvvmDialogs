@@ -2,7 +2,7 @@ using Android.App;
 using Android.Content.PM;
 using Android.Views;
 
-namespace UnoQuickstart.Droid;
+namespace MvvmDialogs.Samples.Quickstart.Droid;
 
 [Activity(
     MainLauncher = true,

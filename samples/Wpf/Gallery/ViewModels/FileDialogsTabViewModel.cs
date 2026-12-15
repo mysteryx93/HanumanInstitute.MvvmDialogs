@@ -3,11 +3,17 @@ using HanumanInstitute.MvvmDialogs.FileSystem;
 
 namespace WpfGallery.ViewModels;
 
+/// <summary>
+/// The File dialogs tab, which opens and saves files and selects folders.
+/// </summary>
 public partial class FileDialogsTabViewModel(IDialogService dialogs) : ReactiveObject
 {
-    internal INotifyPropertyChanged Owner { get; set; } = null!;
+    /// <summary>
+    /// Gets or sets the main view model, which owns the dialogs that this tab opens.
+    /// </summary>
+    public INotifyPropertyChanged Owner { get; set; } = null!;
     private static readonly FileFilter s_text = new("Text files", "txt");
-    private static readonly FileFilter s_images = new("Images", ["png", "jpg", "jpeg"]);
+    private static readonly FileFilter s_images = new("Images", new[] { "png", "jpg", "jpeg" });
     private static readonly FileFilter s_pdf = new("PDF files", "pdf");
     private static readonly FileFilter s_vapourSynth = new("VapourSynth Script", "vpy");
     private static readonly FileFilter s_allFiles = new("All Files", "*");

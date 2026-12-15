@@ -2,10 +2,10 @@ using ReactiveUI.Primitives;
 
 namespace MvvmDialogs.Samples.PhotoCraft;
 
-// Relays the dock workspace's close request to its external editor.
-// The editor displayed and controlled by the tab.
-// The canvas title shown in the launcher.
-internal class PhotoCraftTabViewModel(PhotoCraftEditorViewModel editor, string title) :
+/// <summary>
+/// Relays the dock workspace's close request to its external editor.
+/// </summary>
+public partial class PhotoCraftTabViewModel(PhotoCraftEditorViewModel editor, string title) :
     ReactiveObject, ICloseable, IActivable, IViewLoaded, IViewClosing, IViewClosed
 {
     public PhotoCraftEditorViewModel Editor { get; } = editor;

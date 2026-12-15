@@ -1,0 +1,22 @@
+<UserControl x:Class="MvvmDialogs.Samples.Views.NavigationManagerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:nav="using:HanumanInstitute.MvvmDialogs.WinUI.Navigation"
+             xmlns:controls="using:MvvmDialogs.Samples.Controls"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=nav:NavigationManager, IsDesignTimeCreatable=False}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <nav:NavigationPresenter Grid.Row="0" />
+        <!-- Overlays the page's upper-right corner. -->
+        <controls:BackToButton Grid.Row="0" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12,8"
+                               NavigationHistory="{x:Bind Navigation}" IsEnabled="{Binding Path=CanGoBack}" />
+        <!-- Shows the history in navigation order. -->
+        <controls:NavigationBreadcrumb Grid.Row="1" Margin="20,6,20,8" NavigationHistory="{x:Bind Navigation}" />
+    </Grid>
+</UserControl>

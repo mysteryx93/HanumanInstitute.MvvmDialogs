@@ -21,18 +21,6 @@ public static class DialogServiceExtensions
         service.AsSync().ShowDialog(ownerViewModel, viewModel);
 
     /// <summary>
-    /// Displays a modal dialog of specified type <typeparamref name="T"/>.
-    /// </summary>
-    /// <param name="service">The IDialogService.</param>
-    /// <param name="ownerViewModel">A view model that represents the owner window of the dialog.</param>
-    /// <param name="viewModel">The view model of the new dialog.</param>
-    /// <typeparam name="T">The type of the dialog to show.</typeparam>
-    /// <returns>A nullable value of type <see cref="bool"/> that signifies how a window was closed by the user.</returns>
-    /// <exception cref="InvalidOperationException">No view is registered with specified owner view model as data context.</exception>
-    public static bool? ShowDialog<T>(this IDialogService service, INotifyPropertyChanged ownerViewModel, IModalDialogViewModel viewModel) =>
-        service.AsSync().ShowDialog<T>(ownerViewModel, viewModel);
-
-    /// <summary>
     /// Shows a modal dialog in a synchronous way.
     /// </summary>
     /// <param name="window">The window to show.</param>
@@ -62,14 +50,8 @@ public static class DialogServiceExtensions
     /// <param name="defaultResult">Specifies the value of the button selected by default. Default value is true.</param>
     /// <returns>A value that specifies which message box button is clicked by the user. True=OK/Yes, False=No, Null=Cancel</returns>
     /// <exception cref="ViewNotRegisteredException">No view is registered with specified owner view model as data context.</exception>
-    public static bool? ShowMessageBox(
-        this IDialogService service,
-        INotifyPropertyChanged? ownerViewModel,
-        string text,
-        string title = "",
-        MessageBoxButton button = MessageBoxButton.Ok,
-        MessageBoxImage icon = MessageBoxImage.None,
-        bool? defaultResult = true)
+    public static bool? ShowMessageBox(this IDialogService service, INotifyPropertyChanged? ownerViewModel, string text, string title = "",
+        MessageBoxButton button = MessageBoxButton.Ok, MessageBoxImage icon = MessageBoxImage.None, bool? defaultResult = true)
     {
         var settings = new MessageBoxSettings
         {
@@ -92,10 +74,7 @@ public static class DialogServiceExtensions
     /// <param name="settings">The settings for the message box dialog.</param>
     /// <returns>A value that specifies which message box button is clicked by the user. True=OK/Yes, False=No, Null=Cancel</returns>
     /// <exception cref="ViewNotRegisteredException">No view is registered with specified owner view model as data context.</exception>
-    public static bool? ShowMessageBox(
-        this IDialogService service,
-        INotifyPropertyChanged? ownerViewModel,
-        MessageBoxSettings? settings = null)
+    public static bool? ShowMessageBox(this IDialogService service, INotifyPropertyChanged? ownerViewModel, MessageBoxSettings? settings = null)
     {
         return (bool?)service.DialogManager.AsSync().ShowFrameworkDialog(
             ownerViewModel,
@@ -110,14 +89,11 @@ public static class DialogServiceExtensions
     /// <param name="settings">The settings for the open file dialog.</param>
     /// <returns>The file selected by the user, or null if the user cancelled.</returns>
     /// <exception cref="ViewNotRegisteredException">No view is registered with specified owner view model as data context.</exception>
-    public static IDialogStorageFile? ShowOpenFileDialog(
-        this IDialogService service,
-        INotifyPropertyChanged? ownerViewModel,
-        OpenFileDialogSettings? settings = null)
+    public static IDialogStorageFile? ShowOpenFileDialog(this IDialogService service, INotifyPropertyChanged? ownerViewModel, OpenFileDialogSettings? settings = null)
     {
         settings ??= new();
         settings.AllowMultiple ??= false;
-        return PickerResults.TakeFirstAndDisposeRest(service.ShowOpenFilesDialog(ownerViewModel, settings));
+        return service.ShowOpenFilesDialog(ownerViewModel, settings).TakeFirstAndDisposeRest();
     }
 
     /// <summary>
@@ -128,10 +104,7 @@ public static class DialogServiceExtensions
     /// <param name="settings">The settings for the open file dialog.</param>
     /// <returns>The list of files selected by the user, or empty if the user cancelled.</returns>
     /// <exception cref="ViewNotRegisteredException">No view is registered with specified owner view model as data context.</exception>
-    public static IReadOnlyList<IDialogStorageFile> ShowOpenFilesDialog(
-        this IDialogService service,
-        INotifyPropertyChanged? ownerViewModel,
-        OpenFileDialogSettings? settings = null)
+    public static IReadOnlyList<IDialogStorageFile> ShowOpenFilesDialog(this IDialogService service, INotifyPropertyChanged? ownerViewModel, OpenFileDialogSettings? settings = null)
     {
         settings ??= new();
         settings.AllowMultiple ??= true;
@@ -149,10 +122,7 @@ public static class DialogServiceExtensions
     /// <param name="settings">The settings for the save file dialog.</param>
     /// <returns>The file selected by the user, or null if the user cancelled.</returns>
     /// <exception cref="ViewNotRegisteredException">No view is registered with specified owner view model as data context.</exception>
-    public static IDialogStorageFile? ShowSaveFileDialog(
-        this IDialogService service,
-        INotifyPropertyChanged? ownerViewModel,
-        SaveFileDialogSettings? settings = null)
+    public static IDialogStorageFile? ShowSaveFileDialog(this IDialogService service, INotifyPropertyChanged? ownerViewModel, SaveFileDialogSettings? settings = null)
     {
         settings ??= new();
         settings.SelectedFileType = null;
@@ -169,13 +139,8 @@ public static class DialogServiceExtensions
     /// <param name="settings">The settings for the folder picker.</param>
     /// <returns>The selected folders, or an empty list if the user cancelled.</returns>
     /// <exception cref="ViewNotRegisteredException">No view is registered with specified owner view model as data context.</exception>
-    public static IReadOnlyList<IDialogStorageFolder> ShowOpenFoldersDialog(
-        this IDialogService service,
-        INotifyPropertyChanged? ownerViewModel,
-        OpenFolderDialogSettings? settings = null) =>
-        (IReadOnlyList<IDialogStorageFolder>?)service.DialogManager.AsSync().ShowFrameworkDialog(
-            ownerViewModel,
-            settings ?? new OpenFolderDialogSettings()) ?? [];
+    public static IReadOnlyList<IDialogStorageFolder> ShowOpenFoldersDialog(this IDialogService service, INotifyPropertyChanged? ownerViewModel, OpenFolderDialogSettings? settings = null) =>
+        (IReadOnlyList<IDialogStorageFolder>?)service.DialogManager.AsSync().ShowFrameworkDialog(ownerViewModel, settings ?? new OpenFolderDialogSettings()) ?? [];
 
     /// <summary>
     /// Displays the FolderBrowserDialog.
@@ -185,11 +150,10 @@ public static class DialogServiceExtensions
     /// <param name="settings">The settings for the folder browser dialog.</param>
     /// <returns>The folder selected by the user, or null if the user cancelled.</returns>
     /// <exception cref="ViewNotRegisteredException">No view is registered with specified owner view model as data context.</exception>
-    public static IDialogStorageFolder? ShowOpenFolderDialog(
-        this IDialogService service,
-        INotifyPropertyChanged? ownerViewModel,
-        OpenFolderDialogSettings? settings = null)
+    public static IDialogStorageFolder? ShowOpenFolderDialog(this IDialogService service, INotifyPropertyChanged? ownerViewModel, OpenFolderDialogSettings? settings = null)
     {
-        return PickerResults.TakeFirstAndDisposeRest(service.ShowOpenFoldersDialog(ownerViewModel, settings));
+        settings ??= new();
+        settings.AllowMultiple ??= false;
+        return service.ShowOpenFoldersDialog(ownerViewModel, settings).TakeFirstAndDisposeRest();
     }
 }

@@ -9,21 +9,13 @@
         Title="MvvmDialogs WPF Gallery" Width="680" Height="490"
         MinWidth="360" MinHeight="320" WindowStartupLocation="CenterScreen">
     <DockPanel Margin="12,8,12,12">
-        <Grid DockPanel.Dock="Top" Margin="12,0,0,8">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <TextBlock FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap"
-                       Text="MvvmDialogs Gallery for WPF" VerticalAlignment="Center" />
-            <Button Grid.Column="1" Margin="12,0,0,0" Padding="10,4" VerticalAlignment="Center"
-                    Content="New window" Command="{Binding NewWindowCommand}" />
-        </Grid>
+        <TextBlock DockPanel.Dock="Top" Margin="12,0,0,8" FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap"
+                   Text="MvvmDialogs Gallery for WPF" />
         <TabControl>
             <TabItem Header="Dialogs">
                 <views:DialogsTabView DataContext="{Binding Dialogs}" />
             </TabItem>
-            <TabItem Header="File Dialogs">
+            <TabItem Header="File dialogs">
                 <views:FileDialogsTabView DataContext="{Binding FileDialogs}" />
             </TabItem>
             <TabItem Header="Prompts">

@@ -1,0 +1,10 @@
+global using System;
+global using System.Collections.Generic;
+global using System.ComponentModel;
+global using System.Linq;
+global using System.Threading;
+global using System.Threading.Tasks;
+global using HanumanInstitute.MvvmDialogs;
+global using HanumanInstitute.MvvmDialogs.FrameworkDialogs;
+global using Moq;
+global using Xunit;

@@ -16,7 +16,8 @@ public abstract class CollectionViewBase<T> : ICollectionView<T>, IList, IDispos
     private T? _current;
     private int _count;
     private bool _publishingItems;
-    private bool _selectionNeedsSync;
+    private int? _feedbackPosition;
+    private T? _feedbackItem;
 
     /// <summary>
     /// Gets the items in display order.
@@ -32,14 +33,14 @@ public abstract class CollectionViewBase<T> : ICollectionView<T>, IList, IDispos
     /// <inheritdoc />
     public int CurrentPosition
     {
-        get => _position;
+        get => _feedbackPosition ?? _position;
         set => Select(Math.Max(-1, Math.Min(value, Count - 1)));
     }
 
     /// <inheritdoc />
     public T? CurrentItem
     {
-        get => _current;
+        get => _feedbackPosition.HasValue ? _feedbackItem : _current;
         set => Select(value is null ? -1 : FindPosition(Items, value));
     }
 
@@ -232,8 +233,9 @@ public abstract class CollectionViewBase<T> : ICollectionView<T>, IList, IDispos
             _publishingItems = wasPublishing;
             if (!wasPublishing)
             {
-                resync = _selectionNeedsSync;
-                _selectionNeedsSync = false;
+                resync = _feedbackPosition.HasValue;
+                _feedbackPosition = null;
+                _feedbackItem = default;
             }
         }
         if (!wasPublishing)
@@ -286,12 +288,17 @@ public abstract class CollectionViewBase<T> : ICollectionView<T>, IList, IDispos
         return -1;
     }
 
-    // Ignore selection feedback until the control has processed the collection change.
+    // Two-way bindings read back their write while the selector is still resetting.
+    // Echo that temporary selection until the control can accept the reconciled one.
     private void Select(int position)
     {
         if (_publishingItems)
         {
-            _selectionNeedsSync |= position != _position;
+            if (position != _position || _feedbackPosition.HasValue)
+            {
+                _feedbackPosition = position;
+                _feedbackItem = ItemAt(position);
+            }
             return;
         }
         var oldPosition = _position;
@@ -304,8 +311,11 @@ public abstract class CollectionViewBase<T> : ICollectionView<T>, IList, IDispos
     private void SetSelection(int position)
     {
         _position = position;
-        _current = position >= 0 ? Items[position] : default;
+        _current = ItemAt(position);
     }
+
+    // A negative position represents a cleared selection.
+    private T? ItemAt(int position) => position >= 0 ? Items[position] : default;
 
     // Reapply the reconciled selection after any temporary control selection.
     private void NotifySelection(int oldPosition, T? oldItem, bool resync)

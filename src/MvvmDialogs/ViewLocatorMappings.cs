@@ -8,6 +8,8 @@ namespace HanumanInstitute.MvvmDialogs;
 
 /// <summary>
 /// Resolves view types using the naming convention and optional embedded ViewLocator.json rules.
+/// A navigation model from another assembly, such as the library's NavigationManager, maps by default to the Views namespace
+/// named after the configuration assembly, such as MyApp.Views.NavigationManagerView. A rule for its namespace replaces that default.
 /// </summary>
 /// <param name="configurationAssembly">The assembly that embeds the rules. Null uses the naming convention alone.</param>
 public class ViewLocatorMappings(Assembly? configurationAssembly)
@@ -19,16 +21,15 @@ public class ViewLocatorMappings(Assembly? configurationAssembly)
     /// </summary>
     /// <param name="modelType">The runtime type of the ViewModel.</param>
     /// <param name="platformView">The framework view type for the active mode.</param>
-    /// <param name="additionalPlatformView">An alternate supported framework view type.</param>
     /// <param name="useWindowFallback">Whether to try the Window suffix after the View suffix.</param>
     /// <returns>The matching view type, or null if no supported view matches.</returns>
     /// <exception cref="ArgumentNullException">The model type is null.</exception>
     /// <exception cref="FormatException">The embedded configuration contains invalid JSON or rules.</exception>
     /// <exception cref="TypeLoadException">A matching rule names an assembly that cannot be loaded.</exception>
     /// <exception cref="InvalidOperationException">More than one configured view matches the model.</exception>
-    public Type? FindView(Type modelType, Type platformView, Type? additionalPlatformView = null, bool useWindowFallback = false) =>
-        FindView(modelType, DesktopViewNamingConvention.GetViewName(modelType.CheckNotNull().FullName!),
-            platformView, additionalPlatformView, useWindowFallback);
+    public Type? FindView(Type modelType, Type platformView, bool useWindowFallback = false) =>
+        FindView(modelType, ViewNamingConvention.GetViewName(modelType.CheckNotNull().FullName!),
+            platformView, useWindowFallback);
 
     /// <summary>
     /// Resolves a view using a supplied name and any embedded rules.
@@ -36,32 +37,26 @@ public class ViewLocatorMappings(Assembly? configurationAssembly)
     /// <param name="modelType">The runtime type of the ViewModel.</param>
     /// <param name="conventionalName">The fully qualified view name to look for.</param>
     /// <param name="platformView">The framework view type for the active mode.</param>
-    /// <param name="additionalPlatformView">An alternate supported framework view type.</param>
     /// <param name="useWindowFallback">Whether to try the Window suffix when the name follows the default convention.</param>
     /// <returns>The matching view type, or null if no supported view matches.</returns>
     /// <exception cref="ArgumentNullException">The model type is null.</exception>
     /// <exception cref="FormatException">The embedded configuration contains invalid JSON or rules.</exception>
     /// <exception cref="TypeLoadException">A matching rule names an assembly that cannot be loaded.</exception>
     /// <exception cref="InvalidOperationException">More than one configured view matches the model.</exception>
-    public Type? FindView(Type modelType, string conventionalName, Type platformView, Type? additionalPlatformView = null, bool useWindowFallback = false)
+    public Type? FindView(Type modelType, string conventionalName, Type platformView, bool useWindowFallback = false)
     {
         var modelAssembly = modelType.CheckNotNull().Assembly;
         var modelFullName = modelType.FullName!;
-        var customName = conventionalName != DesktopViewNamingConvention.GetViewName(modelFullName);
+        var customName = conventionalName != ViewNamingConvention.GetViewName(modelFullName);
         var windowFallback = useWindowFallback && !customName;
-        var conventionWindowName = windowFallback ? DesktopViewNamingConvention.GetWindowName(modelFullName) : null;
+        var conventionWindowName = windowFallback ? ViewNamingConvention.GetWindowName(modelFullName) : null;
         var conventionalView = FindCandidate(modelAssembly, conventionalName, conventionWindowName);
-        if (configurationAssembly is null)
+        if (configurationAssembly is null || modelType.Namespace is not { } modelNamespace)
         {
             return conventionalView;
         }
 
         var rules = s_rules.GetValue(configurationAssembly, ReadRules);
-        if (rules.Count == 0 || modelType.Namespace is not { } modelNamespace)
-        {
-            return conventionalView;
-        }
-
         var modelName = modelFullName.Substring(modelNamespace.Length + 1);
         var modelAssemblyName = modelAssembly.GetName().Name;
         Type? selected = null;
@@ -93,7 +88,22 @@ public class ViewLocatorMappings(Assembly? configurationAssembly)
             selected = view;
         }
 
-        return selected ?? conventionalView;
+        return selected ?? conventionalView ?? FindInAppViews();
+
+        // A navigation model lives in the library, so its conventional view is in the app's Views namespace.
+        Type? FindInAppViews()
+        {
+            if (customName || modelAssembly == configurationAssembly || !typeof(INavigationHistory).IsAssignableFrom(modelType) ||
+                rules.Any(x => x.GetViewPrefix(modelNamespace) is not null))
+            {
+                return null;
+            }
+            var viewPrefix = configurationAssembly.GetName().Name + ".Views.";
+            return FindCandidate(
+                configurationAssembly,
+                viewPrefix + ViewNamingConvention.GetViewName(modelName),
+                windowFallback ? viewPrefix + ViewNamingConvention.GetWindowName(modelName) : null);
+        }
 
         // Applies the same display-mode check to conventional and configured candidates.
         Type? FindCandidate(Assembly assembly, string name, string? fallbackName)
@@ -117,7 +127,7 @@ public class ViewLocatorMappings(Assembly? configurationAssembly)
         // Checks whether a type can act as a view in the active display mode.
         bool IsSupportedView(Type? view) =>
             view is not null && view != modelType &&
-            (platformView.IsAssignableFrom(view) || additionalPlatformView?.IsAssignableFrom(view) == true || typeof(IView).IsAssignableFrom(view));
+            (platformView.IsAssignableFrom(view) || typeof(IView).IsAssignableFrom(view));
     }
 
     // Loads a named assembly using the configuration owner's load context.

@@ -1,8 +1,11 @@
 using Uno.UI.Hosting;
 
-namespace UnoWorkspace;
+namespace MvvmDialogs.Samples.Workspace;
 
-internal class Program
+/// <summary>
+/// Starts the Workspace demo on the Uno desktop host.
+/// </summary>
+public class Program
 {
     [STAThread]
     public static void Main(string[] args)

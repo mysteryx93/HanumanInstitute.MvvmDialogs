@@ -1,17 +1,15 @@
 namespace HanumanInstitute.MvvmDialogs;
 
 /// <summary>
-/// Animates a navigation surface's page change.
-/// The surface calls the commit callback once at the visual handoff.
+/// Lets a navigation host animate a page change.
 /// </summary>
 public interface INavigationTransition
 {
     /// <summary>
-    /// Plays the transition around the page change.
+    /// Animates the page change. Call <see cref="NavigationTransitionContext.SwitchPage"/> once at the page switch.
     /// </summary>
-    /// <param name="commit">Presents the destination and returns whether it became current.</param>
-    /// <param name="forward">True when opening a page, or false when returning to a previous page.</param>
-    /// <param name="cancellationToken">Cancels the transition before the handoff.</param>
+    /// <param name="context">The page switch, direction and optional animation.</param>
+    /// <param name="cancellationToken">Signals cancellation of the page change or its animation.</param>
     /// <returns>A task that completes after the transition.</returns>
-    Task TransitionAsync(Func<bool> commit, bool forward, CancellationToken cancellationToken);
+    Task TransitionAsync(NavigationTransitionContext context, CancellationToken cancellationToken);
 }

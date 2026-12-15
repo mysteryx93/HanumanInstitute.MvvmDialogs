@@ -7,17 +7,15 @@ namespace HanumanInstitute.MvvmDialogs.Maui.Api;
 
 internal static partial class NativeSavePicker
 {
-    /// <summary>
-    /// Creates a writable document using Android's system picker.
-    /// </summary>
-    /// <param name="owner">The page in the activity presenting the picker.</param>
-    /// <param name="settings">The save dialog settings.</param>
-    /// <param name="name">The initial filename.</param>
-    /// <param name="mimeType">The MIME type registered by the factory, if available.</param>
-    /// <param name="token">Cancellation when the dialog owner closes.</param>
-    /// <returns>The selected document, or null on dismissal.</returns>
-    /// <exception cref="InvalidOperationException">The owner's activity cannot launch a document picker.</exception>
-    /// <exception cref="OperationCanceledException">The dialog owner closes.</exception>
+    // Creates a writable document using Android's system picker.
+    // The page in the activity presenting the picker.
+    // The save dialog settings.
+    // The initial filename.
+    // The MIME type registered by the factory, if available.
+    // Cancellation when the dialog owner closes.
+    // The selected document, or null on dismissal.
+    // The owner's activity cannot launch a document picker.
+    // The dialog owner closes.
     internal static async Task<IDialogStorageFile?> ShowAsync(
         Page owner, SaveFileDialogSettings settings, string name, string? mimeType, CancellationToken token)
     {

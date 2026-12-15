@@ -1,122 +1,91 @@
 ---
 name: mvvm-dialogs
-description: Use when working in .NET with HanumanInstitute.MvvmDialogs (Avalonia, WPF, WinUI, MAUI, Uno). Enforces the hard boundary between ViewModels and Views — empty code-behind, correct IDialogService usage, ViewLocator registration, and unit-testable dialog creation.
+description: Use when building or testing .NET apps with HanumanInstitute.MvvmDialogs. Covers dialog creation, view mapping, navigation, results and file pickers.
 ---
 
-# MvvmDialogs Skill
+# MvvmDialogs
 
-This library exists to keep a hard wall between View logic and backend logic. The primary enforcement mechanism is empty View code-behind.
+Keep View code-behind empty apart from framework initialization. Bind commands
+and state. ViewModels implement `INotifyPropertyChanged` and use the shared
+`IDialogService` for dialogs and navigation. Keep platform types and registration
+in the UI project. Avoid event handlers in Views, ReactiveUI Interactions and
+manual window management.
 
-## Non-negotiable rules
+For platform setup and capabilities, use the [library documentation](https://github.com/mysteryx93/HanumanInstitute.MvvmDialogs)
+matching the installed package version. For unreleased features, use the
+guides in `docs/` from the same source revision.
 
-1. Views must have empty code-behind.  
-   No event handlers, no dialog logic, no Interaction requests, no state management in the View. If a View needs code, the design is wrong.
+## Wire the application
 
-2. All dialog and window lifetime lives on the ViewModel side through `IDialogService`.
+The locator maps models to views. Configure `viewModelFactory` to resolve every
+model requested through `CreateViewModel<T>()`. Creation fails if the factory
+is missing or returns null.
 
-3. Never `new` a dialog ViewModel.  
-   Always create it with:
-   ```csharp
-   var vm = dialogService.CreateViewModel<TViewModel>();
-   ```
-   This routes through the configured `viewModelFactory` and keeps the code unit-testable.
-
-4. Never reference UI types from ViewModels.  
-   ViewModels may only depend on `HanumanInstitute.MvvmDialogs` (the shared package). Platform packages stay in the UI layer.
-
-## Correct basic usage
+This Avalonia desktop example uses the Quickstart types and an existing
+`IServiceCollection`.
 
 ```csharp
-public class ParentViewModel : INotifyPropertyChanged
-{
-    private readonly IDialogService _dialogService;
+var locator = new StrongViewLocator();
+locator.RegisterWindow<MainViewModel, MainWindow>();
+locator.RegisterWindow<AddNameViewModel, AddNameWindow>();
 
-    public ParentViewModel(IDialogService dialogService)
-    {
-        _dialogService = dialogService;
-    }
-
-    private async Task ShowSomethingAsync()
-    {
-        var vm = _dialogService.CreateViewModel<ChildViewModel>();
-        // optionally configure vm here
-
-        bool? result = await _dialogService.ShowDialogAsync(this, vm);
-
-        if (result == true)
-        {
-            // use data from vm
-        }
-    }
-}
+services.AddTransient<MainViewModel>();
+services.AddTransient<AddNameViewModel>();
+services.AddSingleton<IDialogService>(provider => new DialogService(
+    new DialogManager(viewLocator: locator),
+    viewModelFactory: provider.GetService));
 ```
 
-- `Show(...)` → non-modal
-- `ShowDialogAsync(...)` → modal (or navigation page depending on platform)
+Prefer `StrongViewLocator` or `GeneratedViewLocator` for trimmed apps.
+Register explicit mappings during composition or in the locator constructor.
 
-Prefer strongly-typed extension methods for your own dialogs:
+- WPF and Avalonia windows use `RegisterWindow<TModel, TWindow>()`.
+  Avalonia supports `Register<TModel, TView, TWindow>()` for both display modes.
+- WinUI, Uno and MAUI use `Register<TModel, TView>()` for pages and dialog
+  content. The manager creates windows. Map `NavigationManager` for a custom
+  layout or navigation window.
+- Godot support is experimental and unreleased. Use the checkout's
+  `docs/godot.md` for scene bindings, overlays and dialog factories.
+
+## Show and close
+
+Create child dialogs with `CreateViewModel<T>()` and pass the calling ViewModel
+as owner. Prefer a typed `IDialogService` extension for reusable dialogs.
 
 ```csharp
 public static class DialogExtensions
 {
-    public static async Task<PresetItem?> ShowLoadPresetAsync(
-        this IDialogService dialog, INotifyPropertyChanged owner)
+    public static async Task<string?> ShowAddNameAsync(
+        this IDialogService dialogs, INotifyPropertyChanged owner)
     {
-        var vm = dialog.CreateViewModel<SelectPresetViewModel>();
-        vm.Load();
-        var ok = await dialog.ShowDialogAsync(owner, vm);
-        return ok == true ? vm.SelectedItem : null;
+        var child = dialogs.CreateViewModel<AddNameViewModel>();
+        var accepted = await dialogs.ShowDialogAsync(owner, child);
+
+        return accepted == true ? child.Name.Trim() : null;
     }
 }
 ```
 
-## View registration (StrongViewLocator)
+- `Show` starts non-modal presentation. Await `ShowAsync` to observe
+  presentation, transition completion and failures.
+- `ShowDialogAsync` waits for a modal window or page to close. Its model
+  implements `IModalDialogViewModel`. Set `DialogResult` before raising
+  `ICloseable.RequestClose`. Acceptance returns `true`, explicit cancellation
+  `false` and dismissal without a result `null`. Closing the owner or host
+  while the result is pending throws `OperationCanceledException`.
+- In page navigation, pass `this` to stay in the owner's window. An ownerless
+  page uses the main window. Use `NavigationAction.NewWindow` for a
+  separate window where supported.
+- Use `IViewClosing` for a close veto. Set `e.Cancel = true` in `OnClosing`
+  to request `OnClosingAsync`. Clear it there to approve closure.
 
-Registrations belong in the locator constructor (required since recent versions):
+## Framework dialogs and tests
 
-```csharp
-public class AppViewLocator : StrongViewLocator
-{
-    public AppViewLocator()
-    {
-        RegisterWindow<MainViewModel, MainWindow>();
-        RegisterWindow<EditViewModel, EditWindow>();
-        // Avalonia navigation + window:
-        // Register<EditViewModel, EditView, EditWindow>();
-    }
-}
-```
+Use service methods such as `ShowMessageBoxAsync` and `ShowOpenFileDialogAsync`.
+Handle cancelled selections. Dispose write streams to finish saving and
+dispose each returned storage item after use, including multi-select results.
 
-Then:
-
-```csharp
-var dialogService = new DialogService(
-    new DialogManager(viewLocator: new AppViewLocator()));
-```
-
-Prefer `StrongViewLocator` or the source generator over the reflection-based `ViewLocatorBase` for trimming and clarity.
-
-## Closing and result
-
-Dialog ViewModels that return a result should implement `IModalDialogViewModel` (or raise the close request appropriately).  
-The `bool?` returned by `ShowDialogAsync` is the dialog result. Additional data lives on the ViewModel itself.
-
-## File / folder / message dialogs
-
-Always go through the service abstractions (`ShowOpenFileDialogAsync`, `ShowSaveFileDialogAsync`, `ShowMessageBoxAsync`, etc.).  
-Do not call platform-specific picker APIs from ViewModels.
-
-Dispose every `IDialogStorageFile` / `IDialogStorageFolder` you receive.
-
-## What agents must not do
-
-- Put any logic in View code-behind
-- Call `new SomeDialogViewModel()`
-- Reference Avalonia/WPF/WinUI types from ViewModels
-- Use ReactiveUI Interactions or similar request patterns
-- Implement custom dialog lifetime outside `IDialogService`
-- Leave Views with code just because it is “convenient”
-
-## Goal
-
-When this skill is active, generated code must keep every View’s code-behind empty and route all dialog and window concerns through `IDialogService`. That is the boundary.
+To test a caller, mock `IDialogService` creation and presentation. Check
+what the caller does with the result. To test a typed extension, use a real
+`DialogService` with a controlled `viewModelFactory` and mock `IDialogManager`.
+Verify the owner, child and returned data without opening a window.

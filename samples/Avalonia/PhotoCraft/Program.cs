@@ -2,13 +2,17 @@ using ReactiveUI.Avalonia;
 
 namespace AvaloniaPhotoCraft;
 
-// Starts the PhotoCraft launcher on Avalonia desktop.
-internal static class Program
+/// <summary>
+/// Starts the PhotoCraft launcher on Avalonia desktop.
+/// </summary>
+public static class Program
 {
     [STAThread]
     private static void Main(string[] args) => BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
 
-    // Configures PhotoCraft for desktop and the XAML previewer.
+    /// <summary>
+    /// Configures PhotoCraft for desktop and the XAML previewer.
+    /// </summary>
     public static AppBuilder BuildAvaloniaApp() =>
         AppBuilder.Configure<App>().UsePlatformDetect().UseReactiveUI(_ => { });
 }

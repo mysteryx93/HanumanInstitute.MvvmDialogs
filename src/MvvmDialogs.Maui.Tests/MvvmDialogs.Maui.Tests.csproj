@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(DefaultTargetFramework)</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>HanumanInstitute.MvvmDialogs.Maui.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Moq" />
+    <ProjectReference Include="../MvvmDialogs.Maui/MvvmDialogs.Maui.csproj" />
+    <ProjectReference Include="../MvvmDialogs.Maui.Toolkit/MvvmDialogs.Maui.Toolkit.csproj" />
+    <ProjectReference Include="../MvvmDialogs.Tests/MvvmDialogs.Tests.csproj" />
+  </ItemGroup>
+</Project>

@@ -3,7 +3,6 @@ namespace HanumanInstitute.MvvmDialogs.Wpf;
 /// <summary>
 /// Class wrapping an instance of WPF <see cref="Window"/> within <see cref="IView"/>.
 /// </summary>
-/// <seealso cref="IView" />
 public class ViewWrapper : IView, IViewSync
 {
     /// <summary>
@@ -39,7 +38,7 @@ public class ViewWrapper : IView, IViewSync
     public object RefObj => Ref;
 
     /// <summary>
-    /// Returns a IWin32Window class that can be used for API calls.
+    /// Captures the window's current native handle for Windows Forms dialog ownership.
     /// </summary>
     public IWin32Window Win32Window => new Win32Window(Ref);
 
@@ -167,7 +166,7 @@ public class ViewWrapper : IView, IViewSync
     }
 
     /// <inheritdoc />
-    public void Activate() => Ref.Activate();
+    public bool Activate() => Ref.Activate();
 
     /// <inheritdoc />
     public void Close() => Ref.Close();

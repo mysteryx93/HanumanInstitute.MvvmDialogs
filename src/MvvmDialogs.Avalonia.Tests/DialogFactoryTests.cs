@@ -7,9 +7,12 @@ namespace HanumanInstitute.MvvmDialogs.Avalonia.Tests;
 /// <summary>
 /// Exercises the public dialog factory with the storage provider registered by the host.
 /// </summary>
+[Trait("Category", "Integration")]
 public class DialogFactoryTests
 {
-    [Theory]
+    private readonly DialogFactory _factory = new();
+
+    [Theory(Explicit = true)]
     [InlineData(null, false)]
     [InlineData(false, false)]
     [InlineData(true, true)]
@@ -17,7 +20,6 @@ public class DialogFactoryTests
         RunPickerAsync(async (owner, provider) =>
         {
             const string title = "Choose a folder";
-            var factory = new DialogFactory();
             var settings = new OpenFolderDialogSettings
             {
                 Title = title,
@@ -26,7 +28,7 @@ public class DialogFactoryTests
             provider.Setup(x => x.OpenFolderPickerAsync(It.IsAny<FolderPickerOpenOptions>()))
                 .ReturnsAsync(Array.Empty<IStorageFolder>());
 
-            await factory.ShowDialogAsync(owner, settings);
+            await _factory.ShowDialogAsync(owner, settings);
 
             provider.Verify(
                 storage => storage.OpenFolderPickerAsync(
@@ -34,24 +36,25 @@ public class DialogFactoryTests
                 Times.Once);
         });
 
-    [Theory]
+    [Theory(Explicit = true)]
     [InlineData(false, false)]
     [InlineData(false, true)]
     [InlineData(true, false)]
+    [InlineData(true, true)]
     public Task ShowDialogAsync_SuggestedFolder_DisposesOnlyAcquiredFolder(bool borrowed, bool pickerFails) =>
         RunPickerAsync(async (owner, provider) =>
         {
             var folder = new Mock<IStorageFolder>();
-            provider.Setup(x => x.TryGetFolderFromPathAsync(It.IsAny<Uri>())).ReturnsAsync(folder.Object);
+            var path = new Uri("file:///picker/start");
+            provider.Setup(x => x.TryGetFolderFromPathAsync(path)).ReturnsAsync(folder.Object);
             using IDialogStorageFolder start = borrowed
                 ? folder.Object.ToDialog()
-                : new DesktopDialogStorageFolder(Environment.CurrentDirectory);
+                : Mock.Of<IDialogStorageFolder>(x => x.Path == path);
             var settings = new OpenFolderDialogSettings
             {
                 SuggestedStartLocation = start
             };
             var failure = new InvalidOperationException("Picker failed.");
-            var factory = new DialogFactory();
             provider.Setup(x => x.OpenFolderPickerAsync(It.IsAny<FolderPickerOpenOptions>()))
                 .Returns((FolderPickerOpenOptions options) =>
                 {
@@ -62,79 +65,62 @@ public class DialogFactoryTests
                         : Task.FromResult<IReadOnlyList<IStorageFolder>>([]);
                 });
 
-            var result = await Record.ExceptionAsync(() => factory.ShowDialogAsync(owner, settings));
+            var result = await Record.ExceptionAsync(() => _factory.ShowDialogAsync(owner, settings));
 
             Assert.Same(pickerFails ? failure : null, result);
             provider.Verify(x => x.OpenFolderPickerAsync(It.IsAny<FolderPickerOpenOptions>()), Times.Once);
             folder.Verify(x => x.Dispose(), borrowed ? Times.Never() : Times.Once());
         });
 
-    [Fact]
-    public Task ShowDialogAsync_OpenFileSelection_PreservesPickerOptionsAndResult() =>
+    [Fact(Explicit = true)]
+    public Task ShowDialogAsync_CustomFileTypes_MergesOverridesWithDefaults() =>
         RunPickerAsync(async (owner, provider) =>
         {
-            const string name = "example.pickerprobe";
-            var calls = new List<FilePickerOpenOptions>();
-            var source = Mock.Of<IStorageFile>();
-            var report = new FileFilter("Report", "pickerprobe");
             var settings = new OpenFileDialogSettings
             {
-                SuggestedFileName = name,
-                Filters = [new("Text", ".TXT"), report, new("All files", "*")]
+                SuggestedFileName = "example.pickerprobe",
+                Filters = [new("Text", ".TXT"), new("Report", "pickerprobe"), new("All files", "*")]
             };
+            _factory.RegisterFileTypes(
+                new(".PickerProbe", "application/vnd.example.picker-probe", "com.example.picker-probe"),
+                new("txt", mimeType: "application/vnd.example.text"));
+            var calls = CaptureOpenOptions(provider);
+
+            await _factory.ShowDialogAsync(owner, settings);
+
+            var options = Assert.Single(calls);
+            Assert.Equal("example.pickerprobe", options.SuggestedFileName);
+            var filters = options.FileTypeFilter;
+            Assert.Equal("application/vnd.example.text", Assert.Single(filters[0].MimeTypes));
+            Assert.Equal("public.plain-text", Assert.Single(filters[0].AppleUniformTypeIdentifiers));
+            Assert.Equal("application/vnd.example.picker-probe", Assert.Single(filters[1].MimeTypes));
+            Assert.Equal("com.example.picker-probe", Assert.Single(filters[1].AppleUniformTypeIdentifiers));
+            Assert.Same(FilePickerFileTypes.All, filters[2]);
+        });
+
+    [Fact(Explicit = true)]
+    public Task ShowDialogAsync_OpenFiltersChanged_ReportsDisplayedFilter() =>
+        RunPickerAsync(async (owner, provider) =>
+        {
+            var source = Mock.Of<IStorageFile>();
+            var report = new FileFilter("Report", "pdf");
+            var settings = new OpenFileDialogSettings { Filters = [new("Text", "txt"), report] };
             provider.Setup(x => x.OpenFilePickerWithResultAsync(It.IsAny<FilePickerOpenOptions>()))
-                .Callback<FilePickerOpenOptions>(calls.Add)
                 .ReturnsAsync((FilePickerOpenOptions options) =>
                 {
                     settings.Filters.RemoveAt(0);
-                    return new OpenFilePickerResult
-                    {
-                        Files = [source],
-                        SelectedFileType = options.FileTypeFilter[1]
-                    };
+                    return new OpenFilePickerResult { Files = [source], SelectedFileType = options.FileTypeFilter[1] };
                 });
-            var factory = new DialogFactory();
-            factory.RegisterFileTypes(
-                new(".PickerProbe", "application/vnd.example.picker-probe", "com.example.picker-probe"),
-                new("txt", mimeType: "application/vnd.example.text"));
 
-            var result = await factory.ShowDialogAsync(owner, settings);
+            var result = await _factory.ShowDialogAsync(owner, settings);
 
-            var options = Assert.Single(calls);
-            var filters = options.FileTypeFilter;
-            Assert.Equal(name, options.SuggestedFileName);
-            Assert.Equal(
-                new[]
-                {
-                    "application/vnd.example.text"
-                },
-                filters[0].MimeTypes);
-            Assert.Equal(
-                new[]
-                {
-                    "public.plain-text"
-                },
-                filters[0].AppleUniformTypeIdentifiers);
-            Assert.Equal(
-                new[]
-                {
-                    "application/vnd.example.picker-probe"
-                },
-                filters[1].MimeTypes);
-            Assert.Equal(
-                new[]
-                {
-                    "com.example.picker-probe"
-                },
-                filters[1].AppleUniformTypeIdentifiers);
-            Assert.Same(FilePickerFileTypes.All, filters[2]);
             using var selected = Assert.IsType<AvaloniaDialogStorageFile>(
                 Assert.Single(Assert.IsAssignableFrom<IReadOnlyList<IDialogStorageFile>>(result)));
             Assert.Same(source, selected.Source);
             Assert.Same(report, settings.SelectedFileType);
         });
 
-    [Fact]
+    [Fact(Explicit = true)]
     public Task ShowDialogAsync_DuplicateAllFilesFilters_LeavesSelectedTypeUnknown() =>
         RunPickerAsync(async (owner, provider) =>
         {
@@ -145,7 +131,6 @@ public class DialogFactoryTests
                 Filters = [all, other],
                 SuggestedFileType = other
             };
-            var factory = new DialogFactory();
             provider.Setup(x => x.OpenFilePickerWithResultAsync(It.IsAny<FilePickerOpenOptions>()))
                 .ReturnsAsync(
                     new OpenFilePickerResult
@@ -154,31 +139,30 @@ public class DialogFactoryTests
                         SelectedFileType = FilePickerFileTypes.All
                     });
 
-            var result = await factory.ShowDialogAsync(owner, settings);
+            var result = await _factory.ShowDialogAsync(owner, settings);
 
             using var selected = Assert.Single(Assert.IsAssignableFrom<IReadOnlyList<IDialogStorageFile>>(result));
             Assert.Null(settings.SelectedFileType);
         });
 
-    [Fact]
+    [Fact(Explicit = true)]
     public async Task ShowDialogAsync_CoveredOwnerConfirmingClose_UsesForegroundProvider()
     {
         await using var ui = new HeadlessSession(typeof(PickerAppBuilder));
         await ui.Run(async () =>
         {
             var window = new Window();
-            var factory = new DialogFactory();
             var settings = new OpenFolderDialogSettings();
-            Task<object> picker = null;
-            var navigation = new NavigationManager(owner =>
+            var picker = new TaskCompletionSource<Task<object>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var navigation = new NavigationManager
             {
-                picker = factory.ShowDialogAsync(owner, settings);
-                return Task.FromResult(false);
-            });
-            var editor = new FirstViewModel();
-            var foreground = new SecondViewModel();
+                DialogManager = new DialogManager()
+            };
+            ConfirmingViewModel editor = null, foreground = null;
+            editor = new ConfirmingViewModel(() => ConfirmAsync(editor));
+            foreground = new ConfirmingViewModel(() => ConfirmAsync(foreground));
             var definition = new ViewDefinition(typeof(UserControl), static () => new UserControl());
-            navigation.Launch(window);
+            navigation.AttachView(window);
             navigation.Show(editor, definition);
             navigation.Show(foreground, definition);
             window.Content = navigation.CurrentView;
@@ -189,16 +173,23 @@ public class DialogFactoryTests
 
             navigation.Close(editor);
 
-            Assert.Empty(Assert.IsAssignableFrom<IReadOnlyList<IDialogStorageFolder>>(await picker));
+            var shown = await picker.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+            Assert.Empty(Assert.IsAssignableFrom<IReadOnlyList<IDialogStorageFolder>>(await shown));
             provider.Verify(x => x.OpenFolderPickerAsync(It.IsAny<FolderPickerOpenOptions>()), Times.Once);
+
+            // The covered editor's page declines after opening a picker over its own view.
+            Task<bool> ConfirmAsync(ConfirmingViewModel model)
+            {
+                picker.TrySetResult(_factory.ShowDialogAsync(navigation.Stack.FindOpenView(model), settings));
+                return Task.FromResult(false);
+            }
         });
     }
 
-    [Fact]
+    [Fact(Explicit = true)]
     public Task ShowDialogAsync_SaveFiltersChanged_ReportsDisplayedFilter() =>
         RunPickerAsync(async (owner, provider) =>
         {
-            var factory = new DialogFactory();
             var text = new FileFilter("Text", "txt");
             var settings = new SaveFileDialogSettings
             {
@@ -216,44 +207,36 @@ public class DialogFactoryTests
                     };
                 });
 
-            var result = await factory.ShowDialogAsync(owner, settings);
+            var result = await _factory.ShowDialogAsync(owner, settings);
 
             using var selected = Assert.IsType<AvaloniaDialogStorageFile>(result);
             Assert.Same(file, selected.Source);
             Assert.Same(text, settings.SelectedFileType);
         });
 
-    [Fact]
+    [Fact(Explicit = true)]
     public Task ShowDialogAsync_SeparateFactories_KeepIndependentFileTypes() =>
         RunPickerAsync(async (owner, provider) =>
         {
-            var mimeTypes = new List<string>();
-            provider.Setup(x => x.OpenFilePickerWithResultAsync(It.IsAny<FilePickerOpenOptions>()))
-                .Callback<FilePickerOpenOptions>(x =>
-                    mimeTypes.Add(Assert.Single(Assert.Single(x.FileTypeFilter).MimeTypes)))
-                .ReturnsAsync(
-                    new OpenFilePickerResult
-                    {
-                        Files = []
-                    });
-            var customFactory = new DialogFactory();
-            var defaultFactory = new DialogFactory();
-            customFactory.RegisterFileTypes(new FileTypeRegistration("txt", mimeType: "application/vnd.example.text"));
-            var settings = new OpenFileDialogSettings
-            {
-                Filters = [new("Text", "txt")]
-            };
+            var calls = CaptureOpenOptions(provider);
+            _factory.RegisterFileTypes(new FileTypeRegistration("txt", mimeType: "application/vnd.example.text"));
+            var settings = new OpenFileDialogSettings { Filters = [new("Text", "txt")] };
 
-            await customFactory.ShowDialogAsync(owner, settings);
-            await defaultFactory.ShowDialogAsync(owner, settings);
+            await _factory.ShowDialogAsync(owner, settings);
+            await new DialogFactory().ShowDialogAsync(owner, settings);
 
-            Assert.Equal(
-                new[]
-                {
-                    "application/vnd.example.text", "text/plain"
-                },
-                mimeTypes);
+            Assert.Equal(["application/vnd.example.text", "text/plain"],
+                calls.Select(x => Assert.Single(Assert.Single(x.FileTypeFilter).MimeTypes)));
         });
+
+    private static List<FilePickerOpenOptions> CaptureOpenOptions(Mock<IStorageProvider> provider)
+    {
+        var calls = new List<FilePickerOpenOptions>();
+        provider.Setup(x => x.OpenFilePickerWithResultAsync(It.IsAny<FilePickerOpenOptions>()))
+            .Callback<FilePickerOpenOptions>(calls.Add)
+            .ReturnsAsync(new OpenFilePickerResult { Files = [] });
+        return calls;
+    }
 
     // Gives each picker test its own provider through Avalonia's host configuration.
     private static async Task RunPickerAsync(Func<IView, Mock<IStorageProvider>, Task> test)

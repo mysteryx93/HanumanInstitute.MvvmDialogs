@@ -25,6 +25,7 @@ public class DialogService : DialogServiceBase
     {
     }
 
-        protected override Type? GetViewType(IView? view) =>
-        view is ViewWrapper page ? page.ViewType : base.GetViewType(view);
+    /// <inheritdoc />
+    protected override Type? GetViewType(IView? view) =>
+        view is ViewNavigationWrapper page ? page.ViewType : base.GetViewType(view);
 }

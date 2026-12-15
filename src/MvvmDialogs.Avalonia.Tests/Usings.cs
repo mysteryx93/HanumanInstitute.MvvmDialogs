@@ -15,6 +15,7 @@ global using HanumanInstitute.MvvmDialogs.Avalonia;
 global using HanumanInstitute.MvvmDialogs.Avalonia.Navigation;
 global using HanumanInstitute.MvvmDialogs.Avalonia.Tests.Views;
 global using HanumanInstitute.MvvmDialogs.FrameworkDialogs;
+global using HanumanInstitute.MvvmDialogs.Tests;
 global using Moq;
 global using ReactiveUI;
 global using Xunit;

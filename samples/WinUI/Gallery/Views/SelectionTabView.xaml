@@ -1,7 +1,11 @@
 <UserControl x:Class="MvvmDialogs.Samples.Views.SelectionTabView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:samples="using:MvvmDialogs.Samples">
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:samples="using:MvvmDialogs.Samples"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=samples:SelectionViewModel, IsDesignTimeCreatable=False}">
     <Grid Padding="12,8" RowSpacing="8">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -14,12 +18,13 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBox PlaceholderText="Country name or code" AutomationProperties.Name="Search countries"
-                     Text="{Binding Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                     Text="{Binding Path=Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
             <ComboBox Grid.Column="1" MinWidth="112" AutomationProperties.Name="Sort countries"
-                      ItemsSource="{Binding SortOrders}" SelectedItem="{Binding SortOrders.CurrentItem, Mode=TwoWay}" />
+                      ItemsSource="{Binding Path=SortOrders}" SelectedItem="{Binding Path=SortOrders.CurrentItem, Mode=TwoWay}" />
         </Grid>
-        <ListView Grid.Row="1" ItemsSource="{Binding Countries}" SelectionMode="Single"
-                  AutomationProperties.Name="Countries" SelectedItem="{Binding Countries.CurrentItem, Mode=TwoWay}">
+        <ListView Grid.Row="1" ItemsSource="{Binding Path=Countries}" SelectionMode="Single"
+                  BorderBrush="{ThemeResource ControlStrongStrokeColorDefaultBrush}" BorderThickness="1"
+                  AutomationProperties.Name="Countries" SelectedItem="{Binding Path=Countries.CurrentItem, Mode=TwoWay}">
             <ListView.ItemTemplate>
                 <DataTemplate>
                     <samples:CountryView />
@@ -27,10 +32,10 @@
             </ListView.ItemTemplate>
         </ListView>
         <StackPanel Grid.Row="2" Spacing="8">
-            <TextBlock Text="{Binding SelectionStatus}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Path=SelectionStatus}" TextWrapping="Wrap" />
             <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button Content="Remove selected" Command="{Binding RemoveSelectedCommand}" />
-                <Button Content="Reset list" Command="{Binding ResetListCommand}" />
+                <Button Content="Remove selected" Command="{Binding Path=RemoveSelectedCommand}" />
+                <Button Content="Reset list" Command="{Binding Path=ResetListCommand}" />
             </StackPanel>
         </StackPanel>
     </Grid>

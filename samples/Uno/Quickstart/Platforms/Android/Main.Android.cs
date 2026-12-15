@@ -10,7 +10,7 @@ using Android.Views;
 using Android.Widget;
 using Uno.UI.Hosting;
 
-namespace UnoQuickstart.Droid;
+namespace MvvmDialogs.Samples.Quickstart.Droid;
 
 [global::Android.App.ApplicationAttribute(
     Label = "@string/ApplicationName",

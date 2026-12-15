@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net10.0</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('Windows'))">$(TargetFrameworks);$(DefaultTargetFramework)-windows10.0.19041.0</TargetFrameworks>
+    <AssemblyName Condition="'$(TargetFramework)' == 'net10.0'">MvvmDialogs.Uno.Tests</AssemblyName>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>HanumanInstitute.MvvmDialogs.WinUI.Tests</RootNamespace>
+  </PropertyGroup>
+  <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
+    <WindowsPackageType>None</WindowsPackageType>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <Compile Remove="Windows/**/*.cs" Condition="!$([MSBuild]::IsOSPlatform('Windows'))" />
+    <PackageReference Include="Uno.WinUI.Composition.Skia" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
+    <PackageReference Include="Uno.WinUI.Runtime.Win32" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
+    <PackageReference Include="Uno.WinUI.Runtime.X11" Condition="$([MSBuild]::IsOSPlatform('Linux'))" />
+    <PackageReference Include="Uno.WinUI.Runtime.MacOS" Condition="$([MSBuild]::IsOSPlatform('OSX'))" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' != 'net10.0'">
+    <Compile Remove="Uno/**/*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <ProjectReference Include="../MvvmDialogs.WinUI/MvvmDialogs.WinUI.csproj" />
+    <ProjectReference Include="../MvvmDialogs.Tests/MvvmDialogs.Tests.csproj" />
+  </ItemGroup>
+</Project>

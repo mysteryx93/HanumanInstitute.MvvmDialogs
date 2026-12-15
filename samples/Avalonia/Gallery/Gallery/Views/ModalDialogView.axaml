@@ -1,0 +1,21 @@
+<UserControl x:Class="AvaloniaGallery.Views.ModalDialogView" xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:design="using:AvaloniaGallery"
+             d:DataContext="{x:Static design:DesignData.ModalDialog}"
+             xmlns:vm="using:AvaloniaGallery.ViewModels"
+             x:DataType="vm:ModalDialogViewModel">
+    <ScrollViewer>
+        <StackPanel Classes="dialog-content">
+            <TextBlock Text="{Binding Title}" Classes="dialog-title" />
+            <TextBox Text="{Binding Text}" PlaceholderText="Value" AutomationProperties.Name="Value"
+                     Width="200" HorizontalAlignment="Left" />
+            <WrapPanel Classes="control-row">
+                <Button Content="Accept" Command="{Binding AcceptCommand}" IsDefault="True" />
+                <Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
+                <Button Content="Close owner" Command="{Binding CloseOwnerCommand}" IsVisible="{Binding HasOwner}" />
+            </WrapPanel>
+            <CheckBox Content="Ask before closing" IsChecked="{Binding ConfirmClose}" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

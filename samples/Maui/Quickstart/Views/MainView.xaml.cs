@@ -1,6 +1,6 @@
 namespace MauiQuickstart.Views;
 
-public partial class MainView : Window
+public partial class MainView : ContentView
 {
     public MainView() => InitializeComponent();
 }

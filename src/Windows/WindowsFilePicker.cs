@@ -20,7 +20,7 @@ internal static class WindowsFilePicker
         if (settings.AllowMultiple == true)
         {
             var files = await picker.PickMultipleFilesAsync();
-            return files.Select(file => (IDialogStorageFile)new DesktopDialogStorageFile(file.Path)).ToArray();
+            return files.Select(x => (IDialogStorageFile)new DesktopDialogStorageFile(x.Path)).ToArray();
         }
         var file = await picker.PickSingleFileAsync();
         return file == null
@@ -68,7 +68,7 @@ internal static class WindowsFilePicker
         if (settings.AllowMultiple != false)
         {
             var folders = await picker.PickMultipleFoldersAsync();
-            return folders.Select(folder => (IDialogStorageFolder)new DesktopDialogStorageFolder(folder.Path)).ToArray();
+            return folders.Select(x => (IDialogStorageFolder)new DesktopDialogStorageFolder(x.Path)).ToArray();
         }
         var folder = await picker.PickSingleFolderAsync();
         return folder == null
@@ -92,7 +92,7 @@ internal static class WindowsFilePicker
             {
                 continue;
             }
-            var types = extensions.Select(ext => ext == "*" ? "*" : "." + ext.TrimStart('.')).ToList();
+            var types = extensions.Select(x => x == "*" ? "*" : "." + x.TrimStart('.')).ToList();
             var name = filter.AddPickerChoice(choices, types);
             if (i == suggested)
             {

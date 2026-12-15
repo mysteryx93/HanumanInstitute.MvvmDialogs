@@ -10,7 +10,7 @@ public class App : Application
     {
         if (!Design.IsDesignMode)
         {
-            var dialogs = Composition.Configure().GetService<IDialogService>()!;
+            var dialogs = Composition.Get<IDialogService>();
             dialogs.Show(null, dialogs.CreateViewModel<MainViewModel>());
         }
 

@@ -1,27 +1,16 @@
-using Microsoft.Extensions.DependencyInjection;
 using MvvmDialogs.Samples.Workspace.ViewModels;
 using ReactiveUI.Builder;
-using WpfWorkspace.Views;
 
 namespace WpfWorkspace;
 
 public partial class App : Application
 {
-        protected override void OnStartup(StartupEventArgs e)
+    protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         RxAppBuilder.CreateReactiveUIBuilder().WithWpf().BuildApp();
-        var locator = new StrongViewLocator();
-        locator.RegisterWindow<MainViewModel, MainWindow>();
-        var services = new ServiceCollection()
-            .AddSingleton<IDialogService>(provider => new DialogService(new DialogManager(locator), provider.GetService))
-            .AddTransient<MainViewModel>()
-            .AddTransient<DocumentViewModel>()
-            .AddTransient<PanelAViewModel>()
-            .AddTransient<PanelBViewModel>()
-            .BuildServiceProvider();
-        Exit += (_, _) => services.Dispose();
-        var dialogs = services.GetRequiredService<IDialogService>();
+        Exit += (_, _) => Composition.Services.Dispose();
+        var dialogs = Composition.Get<IDialogService>();
         dialogs.Show(null, dialogs.CreateViewModel<MainViewModel>());
     }
 }

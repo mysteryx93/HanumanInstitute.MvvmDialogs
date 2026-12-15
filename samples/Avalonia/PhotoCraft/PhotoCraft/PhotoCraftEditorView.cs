@@ -2,8 +2,10 @@ using IView = HanumanInstitute.MvvmDialogs.IView;
 
 namespace MvvmDialogs.Samples.PhotoCraft;
 
-// Presents a document in the shared PhotoCraft process through the MvvmDialogs view lifecycle.
-internal class PhotoCraftEditorView : IView
+/// <summary>
+/// Presents a document in the shared PhotoCraft process through the MvvmDialogs view lifecycle.
+/// </summary>
+public class PhotoCraftEditorView : IView
 {
     private PhotoCraftEditorViewModel _editor = null!;
     private bool _closing;
@@ -35,12 +37,14 @@ internal class PhotoCraftEditorView : IView
         public Task ShowDialogAsync(IView owner) =>
         throw new NotSupportedException("PhotoCraft is a modeless desktop editor.");
 
-        public void Activate()
+        public bool Activate()
     {
-        if (IsVisible && !_closing)
+        if (!IsVisible || _closing)
         {
-            _ = FocusAsync();
+            return false;
         }
+        _ = FocusAsync();
+        return true;
     }
 
         public void Close()

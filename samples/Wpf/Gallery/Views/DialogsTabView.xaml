@@ -9,21 +9,20 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="18">
             <WrapPanel>
-                <Button Content="Open modal" Command="{Binding ModalCommand}" />
-                <Button Content="Modal (sync)" Command="{Binding SyncCommand}" />
-                <Button Content="Open child" Command="{Binding OpenCommand}" />
+                <Button Content="Open modal" Command="{Binding OpenModalCommand}" />
+                <Button Content="Open modal (sync)" Command="{Binding OpenModalSyncCommand}" />
+                <Button Content="Show" Command="{Binding ShowChildCommand}" />
+                <Button Content="Show async" Command="{Binding ShowChildAndWaitCommand}" />
+                <Button Content="New window" Command="{Binding NewWindowCommand}" />
             </WrapPanel>
-            <WrapPanel Margin="0,12,0,8">
+            <WrapPanel Margin="0,4,0,0">
                 <ComboBox IsEnabled="{Binding HasChild}" ItemsSource="{Binding Children}"
                           SelectedItem="{Binding Children.CurrentItem, Mode=TwoWay}" Width="160"
-                          IsSynchronizedWithCurrentItem="False"
-                          DisplayMemberPath="Title" AutomationProperties.Name="Non-modal window" Margin="0,0,8,0" />
-                <Button IsEnabled="{Binding HasChild}" Content="Activate" Command="{Binding ActivateCommand}"
-                        Margin="0,0,8,0" VerticalAlignment="Center" />
-                <Button IsEnabled="{Binding HasChild}" Content="Close" Command="{Binding CloseCommand}"
-                        Margin="0,0,8,0" VerticalAlignment="Center" />
-                <Button Content="Close all &amp; quit" Command="{Binding CloseAllAndQuitCommand}"
-                        Margin="0" VerticalAlignment="Center" />
+                          IsSynchronizedWithCurrentItem="False" DisplayMemberPath="Title"
+                          AutomationProperties.Name="Open children" Margin="0,0,8,8" />
+                <Button IsEnabled="{Binding HasChild}" Content="Activate" Command="{Binding ActivateChildCommand}" />
+                <Button IsEnabled="{Binding HasChild}" Content="Close" Command="{Binding CloseChildCommand}" />
+                <Button Content="Close all" Command="{Binding CloseAllCommand}" />
             </WrapPanel>
             <TextBlock Style="{StaticResource ResultText}" Text="{Binding Message}" />
         </StackPanel>

@@ -8,9 +8,6 @@ public abstract class GeneratedViewLocatorBase : StrongViewLocator
     private static readonly GeneratedViewRegistry s_desktopViews = new();
     private static readonly GeneratedViewRegistry s_navigationViews = new();
 
-    /// <inheritdoc />
-    public override bool ForceSinglePageNavigation { get; set; }
-
     /// <summary>
     /// Registers a mapping emitted by the view locator generator for the specified display mode.
     /// </summary>
@@ -42,6 +39,12 @@ public abstract class GeneratedViewLocatorBase : StrongViewLocator
     }
 
     /// <inheritdoc />
+    /// <remarks>Per-instance registrations come before the generated desktop window.</remarks>
+    public override ViewDefinition? LocateNavigationWindow(INavigationHistory navigation) =>
+        base.LocateNavigationWindow(navigation) ??
+        (s_desktopViews.Locate(navigation.GetType()) is { } window && window.TypeDerivesFrom<Window>() ? window : null);
+
+    /// <inheritdoc />
     public override ViewDefinition Locate(object viewModel)
     {
         var type = viewModel.GetType();
@@ -49,7 +52,7 @@ public abstract class GeneratedViewLocatorBase : StrongViewLocator
         return FindView(viewModel) ??
                throw GeneratedViewRegistry.MissingMapping(
                    type,
-                   DesktopViewNamingConvention.GetViewName(type.FullName!),
+                   ViewNamingConvention.GetViewName(type.FullName!),
                    navigation ? " in navigation mode" : " in desktop mode");
     }
 
@@ -65,7 +68,7 @@ public abstract class GeneratedViewLocatorBase : StrongViewLocator
         {
             return (Control)view.Create();
         }
-        var viewName = data is null ? string.Empty : DesktopViewNamingConvention.GetViewName(data.GetType().FullName!);
+        var viewName = data is null ? string.Empty : ViewNamingConvention.GetViewName(data.GetType().FullName!);
         return new TextBlock
         {
             Text = "Not Found: " + viewName

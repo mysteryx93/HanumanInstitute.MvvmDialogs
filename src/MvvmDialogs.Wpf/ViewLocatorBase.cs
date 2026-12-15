@@ -21,9 +21,12 @@ public class ViewLocatorBase : IViewLocator
     /// <param name="configurationAssembly">The assembly that embeds ViewLocator.json, or null for convention lookup only.</param>
     public ViewLocatorBase(Assembly? configurationAssembly) => _mappings = new(configurationAssembly);
 
-    // Returns the view type name for specified view model type. By default, it replaces 'ViewModel' with 'View'.
-    // The view model to get the view type for.
-    // The view type name.
+    /// <summary>
+    /// Returns the view type name for specified view model type.
+    /// By default, it replaces 'ViewModel' with 'View'.
+    /// </summary>
+    /// <param name="viewModel">The view model to get the view type for.</param>
+    /// <returns>The view type name.</returns>
     protected virtual string GetViewName(object viewModel) => ViewNamingConvention.GetViewName(viewModel.GetType().FullName!);
 
     /// <summary>
@@ -49,10 +52,12 @@ public class ViewLocatorBase : IViewLocator
         return new(viewType, () => CreateViewInstance(viewType));
     }
 
-    // The method used to create the view instance from its Type.
-    // Uses Activator.CreateInstance(Type) by default.
-    // The type to create a view for.
-    // The created view.
+    /// <summary>
+    /// The method used to create the view instance from its Type.
+    /// Uses Activator.CreateInstance(Type) by default.
+    /// </summary>
+    /// <param name="viewType">The type to create a view for.</param>
+    /// <returns>The created view.</returns>
     protected virtual object CreateViewInstance(Type viewType) => Activator.CreateInstance(viewType)!;
 
     /// <inheritdoc />

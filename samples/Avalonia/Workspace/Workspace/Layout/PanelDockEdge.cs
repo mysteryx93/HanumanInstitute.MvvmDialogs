@@ -1,7 +1,9 @@
 namespace MvvmDialogs.Samples.Workspace.Layout;
 
-// Identifies the workspace edge occupied by a docked panel.
-internal enum PanelDockEdge
+/// <summary>
+/// Identifies the workspace edge occupied by a docked panel.
+/// </summary>
+public enum PanelDockEdge
 {
     Left,
     Top,

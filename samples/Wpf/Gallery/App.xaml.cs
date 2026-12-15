@@ -5,11 +5,11 @@ namespace WpfGallery;
 
 public partial class App : Application
 {
-        protected override void OnStartup(StartupEventArgs e)
+    protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         RxAppBuilder.CreateReactiveUIBuilder().WithWpf().BuildApp();
-        var dialogs = Composition.Configure().GetService<IDialogService>()!;
+        var dialogs = Composition.Get<IDialogService>();
         dialogs.Show(null, dialogs.CreateViewModel<MainViewModel>());
     }
 }

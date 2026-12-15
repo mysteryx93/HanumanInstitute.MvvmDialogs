@@ -6,17 +6,13 @@
              xmlns:vm="using:AvaloniaGallery.ViewModels" xmlns:views="using:AvaloniaGallery.Views"
              x:DataType="vm:MainViewModel">
     <DockPanel Margin="12">
-        <Grid DockPanel.Dock="Top" Margin="12,0,0,8" ColumnDefinitions="*,Auto">
-            <TextBlock Text="MvvmDialogs Gallery for Avalonia" FontSize="24" TextWrapping="Wrap"
-                       FontWeight="SemiBold" VerticalAlignment="Center" AutomationProperties.HeadingLevel="1" />
-            <Button Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center"
-                    Content="New window" Command="{Binding NewWindowCommand}" IsVisible="{Binding Dialogs.IsWindowed}" />
-        </Grid>
+        <TextBlock DockPanel.Dock="Top" Margin="12,0,0,8" Text="MvvmDialogs Gallery for Avalonia" FontSize="24" TextWrapping="Wrap"
+                   FontWeight="SemiBold" VerticalAlignment="Center" AutomationProperties.HeadingLevel="1" />
         <TabControl>
             <TabItem Header="Dialogs">
                 <views:DialogsTabView DataContext="{Binding Dialogs}" />
             </TabItem>
-            <TabItem Header="File Dialogs">
+            <TabItem Header="File dialogs">
                 <views:FileDialogsTabView DataContext="{Binding FileDialogs}" />
             </TabItem>
             <TabItem Header="Prompts">

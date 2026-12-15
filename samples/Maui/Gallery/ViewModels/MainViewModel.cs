@@ -1,9 +1,11 @@
 using MvvmDialogs.Samples;
-using ReactiveUI.Primitives;
 
 namespace MauiGallery.ViewModels;
 
-public class MainViewModel : ReactiveObject
+/// <summary>
+/// The gallery's main page, which hosts the tabs.
+/// </summary>
+public partial class MainViewModel : ReactiveObject, IAppPage
 {
     private readonly IDialogService _dialogs;
 
@@ -18,13 +20,11 @@ public class MainViewModel : ReactiveObject
         Prompts.Owner = this;
     }
 
+    public string Title => "Gallery";
+
     public DialogsTabViewModel Dialogs { get; }
     public FileDialogsTabViewModel FileDialogs { get; }
     public PromptsTabViewModel Prompts { get; }
 
     public SelectionViewModel Selection { get; } = new();
-
-    public ReactiveCommand<RxVoid, RxVoid> NewWindowCommand => field ??= ReactiveCommand.Create(NewWindow);
-
-    private void NewWindow() => _dialogs.Show(null, _dialogs.CreateViewModel<MainViewModel>());
 }

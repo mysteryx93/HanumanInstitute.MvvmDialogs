@@ -2,11 +2,15 @@ using System.Runtime.CompilerServices;
 
 namespace HanumanInstitute.MvvmDialogs.Maui.Toolkit;
 
-// Presents Toolkit popups and delegates every other request down the MAUI factory chain.
-internal class ToolkitDialogFactory(IDialogFactory chain) : DialogFactory(chain)
+/// <summary>
+/// Presents Toolkit popups and delegates other requests to the MAUI factory chain.
+/// </summary>
+/// <param name="chain">The next dialog factory.</param>
+public class ToolkitDialogFactory(IDialogFactory chain) : DialogFactory(chain)
 {
     private readonly ConditionalWeakTable<Window, SemaphoreSlim> _popupSlots = new();
 
+    /// <inheritdoc />
     public override async Task<object?> ShowDialogAsync<TSettings>(IView? owner, TSettings settings) =>
         settings switch
         {
@@ -26,13 +30,11 @@ internal class ToolkitDialogFactory(IDialogFactory chain) : DialogFactory(chain)
         await slot.WaitAsync(token);
         try
         {
-            var manager = GetDialogManager();
             var model = settings.ViewModel;
             var definition = LocateView(model, owner);
             var popup = new ToolkitPopupView(page, settings.Options, token);
             popup.Initialize(model, definition);
-            using var registration = manager.RegisterView(model, popup, owner);
-            await popup.ShowDialogAsync(owner);
+            await ShowRegisteredDialogAsync(owner, popup);
             return popup.Result;
         }
         finally

@@ -11,12 +11,11 @@ public class App : Application
     {
         if (!Design.IsDesignMode)
         {
-            var services = Composition.Configure();
             if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             {
-                desktop.Exit += (_, _) => services.Dispose();
+                desktop.Exit += (_, _) => Composition.Services.Dispose();
             }
-            var dialogs = services.GetRequiredService<IDialogService>();
+            var dialogs = Composition.Get<IDialogService>();
             dialogs.Show(null, dialogs.CreateViewModel<MainViewModel>());
         }
         base.OnFrameworkInitializationCompleted();

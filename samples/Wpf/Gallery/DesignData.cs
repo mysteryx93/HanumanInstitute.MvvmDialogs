@@ -1,41 +1,31 @@
-using Splat;
 using WpfGallery.ViewModels;
 
 namespace WpfGallery;
 
+/// <summary>
+/// Provides the view models shown by the designer.
+/// </summary>
 public static class DesignData
 {
-    private static readonly IDependencyResolver s_services = Composition.Configure();
+    // A design class passes the design tabs below to the constructor.
+    public static MainViewModel Main { get; } = new MainViewModelDesign();
 
-    public static MainViewModel Main
+    // The view models with a few values filled.
+    public static DialogsTabViewModel Dialogs => Composition.Get<DialogsTabViewModel>(x =>
     {
-        get
-        {
-            var model = s_services.GetService<MainViewModel>()!;
-            var child = s_services.GetService<ChildViewModel>()!;
-            child.Title = "Child 1";
-            model.Dialogs.TrackChild(child);
-            model.Dialogs.Message = "Modal: Accepted";
-            model.FileDialogs.Message = "Selected: notes.txt · Filter: Text files";
-            model.Prompts.ShowIcon = true;
-            model.Prompts.Message = "Second: No · First: Yes";
-            return model;
-        }
-    }
+        x.TrackChild(Child);
+        x.Message = "Accepted: Example value";
+    });
 
-    public static DialogsTabViewModel Dialogs => Main.Dialogs;
-    public static FileDialogsTabViewModel FileDialogs => Main.FileDialogs;
-    public static PromptsTabViewModel Prompts => Main.Prompts;
+    public static FileDialogsTabViewModel FileDialogs => Composition.Get<FileDialogsTabViewModel>(x => x.Message = "Selected: notes.txt · Filter: Text files");
 
-    public static ModalDialogViewModel ModalDialog => s_services.GetService<ModalDialogViewModel>()!;
-
-    public static ChildViewModel Child
+    public static PromptsTabViewModel Prompts => Composition.Get<PromptsTabViewModel>(x =>
     {
-        get
-        {
-            var model = s_services.GetService<ChildViewModel>()!;
-            model.Title = "Child 1";
-            return model;
-        }
-    }
+        x.ShowIcon = true;
+        x.DialogManager.AllowConcurrentDialogs = true;
+        x.Message = "Second: No → First: Yes";
+    });
+
+    public static ChildViewModel Child => Composition.Get<ChildViewModel>(x => x.Title = "Child 1");
+    public static ModalDialogViewModel ModalDialog => Composition.Get<ModalDialogViewModel>(x => x.Text = "Example value");
 }

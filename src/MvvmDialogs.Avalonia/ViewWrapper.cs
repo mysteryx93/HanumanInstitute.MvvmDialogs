@@ -32,6 +32,11 @@ public class ViewWrapper : IView
     public Window Ref { get; internal set; } = null!;
 
     /// <summary>
+    /// Gets or sets the logger that receives failures of Closed handlers.
+    /// </summary>
+    public Microsoft.Extensions.Logging.ILogger? Logger { get; set; }
+
+    /// <summary>
     /// Gets the Window reference held by this class.
     /// </summary>
     public object RefObj => Ref;
@@ -131,6 +136,7 @@ public class ViewWrapper : IView
             }
             catch (Exception error)
             {
+                Logger?.ClosedHandlerFailed(error, Ref.GetType());
                 Dispatcher.UIThread.Post(ExceptionDispatchInfo.Capture(error).Throw);
             }
         }
@@ -167,7 +173,11 @@ public class ViewWrapper : IView
     }
 
     /// <inheritdoc />
-    public void Activate() => Ref.Activate();
+    public bool Activate()
+    {
+        Ref.Activate();
+        return true;
+    }
 
     /// <inheritdoc />
     public void Close() => Ref.Close();

@@ -4,6 +4,9 @@ using ReactiveUI.Primitives.Signals;
 
 namespace WpfGallery.ViewModels;
 
+/// <summary>
+/// A child view that shows how long it has been open, and opens a modal dialog or its own children.
+/// </summary>
 public partial class ChildViewModel(IDialogService dialogs)
     : ReactiveObject, ICloseable, IViewLoaded, IViewClosing, IViewClosed
 {
@@ -11,54 +14,80 @@ public partial class ChildViewModel(IDialogService dialogs)
     private long _openedAt;
     private int _nextChild;
 
-    public string OpenDuration => _clock == null ? string.Empty : $"Open for {Stopwatch.GetElapsedTime(_openedAt):hh\\:mm\\:ss}";
+    public event EventHandler? RequestClose;
+
+    public event EventHandler? Closed;
 
     [Reactive]
     public partial string Title { get; set; } = string.Empty;
 
+    public string OpenDuration => _clock == null ? string.Empty : $"Open for {Stopwatch.GetElapsedTime(_openedAt):hh\\:mm\\:ss}";
+
+    /// <summary>
+    /// Gets the progress of the last presentation or the result of the last modal.
+    /// </summary>
+    [Reactive]
+    public partial string? Status { get; private set; }
+
     [Reactive]
     public partial bool ConfirmClose { get; set; }
 
-    /// <summary>
-    /// Reports how the modal opened by this view ended.
-    /// </summary>
-    [Reactive]
-    public partial string? OwnedDialogResult { get; set; }
+    // Shows a nested child window.
+    [ReactiveCommand]
+    private void ShowChild() => dialogs.Show(this, CreateChild());
 
-    // Opens a modal owned by this page or window.
+    // Shows a nested child window and waits for its presentation.
+    [ReactiveCommand]
+    private async Task ShowChildAndWaitAsync()
+    {
+        var child = CreateChild();
+        try
+        {
+            await child.PresentAsync(this);
+        }
+        catch (OperationCanceledException)
+        {
+            Status = "Presentation canceled.";
+        }
+    }
+
+    // Creates a numbered nested child.
+    private ChildViewModel CreateChild()
+    {
+        var child = dialogs.CreateViewModel<ChildViewModel>();
+        child.Title = $"{Title}.{++_nextChild}";
+        return child;
+    }
+
+    // Opens a modal owned by this window.
     [ReactiveCommand]
     private async Task OpenModalAsync()
     {
         var modal = dialogs.CreateViewModel<ModalDialogViewModel>();
         modal.Owner = this;
-        OwnedDialogResult = null;
         try
         {
-            var result = await dialogs.ShowDialogAsync(this, modal);
-            OwnedDialogResult = result == true ? "Modal accepted." :
-                result == false ? "Modal cancelled." :
-                "Modal dismissed.";
+            Status = modal.DescribeResult(await dialogs.ShowDialogAsync(this, modal));
         }
         catch (OperationCanceledException)
         {
-            OwnedDialogResult = "Modal interrupted.";
+            Status = "The owner closed.";
         }
     }
 
     [ReactiveCommand]
-    private void OpenChild()
-    {
-        var child = dialogs.CreateViewModel<ChildViewModel>();
-        child.Title = $"{Title}.{++_nextChild}";
-        dialogs.Show(this, child);
-    }
-
-    public event EventHandler? RequestClose;
-
-    public event EventHandler? Closed;
-
-    [ReactiveCommand]
     private void Close() => RequestClose?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>
+    /// Shows this child and updates its status when presentation completes.
+    /// </summary>
+    /// <param name="owner">The view model that owns this child.</param>
+    public async Task PresentAsync(INotifyPropertyChanged owner)
+    {
+        Status = "Presenting…";
+        await dialogs.ShowAsync(owner, this);
+        Status = "Presentation complete.";
+    }
 
     public void OnLoaded()
     {
@@ -73,10 +102,8 @@ public partial class ChildViewModel(IDialogService dialogs)
 
     public void OnClosing(CancelEventArgs e) => e.Cancel = ConfirmClose;
 
-    public async Task OnClosingAsync(CancelEventArgs e)
-    {
+    public async Task OnClosingAsync(CancelEventArgs e) =>
         e.Cancel = await dialogs.ShowMessageBoxAsync(this, $"Close {Title}?", "Confirm close", MessageBoxButton.YesNo, defaultResult: false) != true;
-    }
 
     public void OnClosed()
     {

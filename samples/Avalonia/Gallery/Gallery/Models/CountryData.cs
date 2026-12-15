@@ -26,8 +26,10 @@ using System.Collections.Generic;
 
 namespace MvvmDialogs.Samples;
 
-// Provides the gallery's offline list of countries and territories.
-internal static class CountryData
+/// <summary>
+/// Provides the gallery's offline list of countries and territories.
+/// </summary>
+public static class CountryData
 {
     private static readonly CountryViewModel[] s_countries =
     [
@@ -283,5 +285,8 @@ internal static class CountryData
         new("Zimbabwe", "ZW"),
     ];
 
-    internal static IReadOnlyList<CountryViewModel> All { get; } = Array.AsReadOnly(s_countries);
+    /// <summary>
+    /// Gets the countries and territories.
+    /// </summary>
+    public static IReadOnlyList<CountryViewModel> All { get; } = Array.AsReadOnly(s_countries);
 }

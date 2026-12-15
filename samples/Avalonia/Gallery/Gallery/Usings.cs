@@ -10,4 +10,3 @@ global using ReactiveUI.SourceGenerators;
 global using System;
 global using System.ComponentModel;
 global using System.Threading.Tasks;
-global using RxCommandVoid = ReactiveUI.ReactiveCommand<ReactiveUI.Primitives.RxVoid, ReactiveUI.Primitives.RxVoid>;

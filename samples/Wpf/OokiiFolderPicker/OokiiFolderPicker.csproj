@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="Ookii.Dialogs.Wpf" />
     <ProjectReference Include="../../../src/MvvmDialogs.Wpf/MvvmDialogs.Wpf.csproj" />
   </ItemGroup>

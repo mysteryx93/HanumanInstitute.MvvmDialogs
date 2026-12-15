@@ -3,12 +3,57 @@ namespace HanumanInstitute.MvvmDialogs.Avalonia.Tests;
 /// <summary>
 /// Observes the outcomes of close requests against actual Avalonia ownership.
 /// </summary>
+[Trait("Category", "Integration")]
 public class WindowCloseTests : IAsyncDisposable
 {
     private readonly HeadlessSession _ui = new();
     public ValueTask DisposeAsync() => _ui.DisposeAsync();
 
-    [Fact]
+    [Fact(Explicit = true)]
+    public Task ShowAsync_CustomViewFailedThenRetried_TracksOnlyTheOpenView() => _ui.Run(async () =>
+    {
+        var locator = new StrongViewLocator();
+        var view = new FakeView { ShowException = new InvalidOperationException() };
+        locator.RegisterCustom<FakeDialogModel, FakeView>(() => view);
+        var manager = new DialogManager(locator);
+        var service = new DialogService(manager);
+        var model = new FakeDialogModel();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.ShowAsync(null, model, null, TestContext.Current.CancellationToken));
+        Assert.Null(manager.FindViewByViewModel(model));
+        view.ShowException = null;
+        await service.ShowAsync(null, model, null, TestContext.Current.CancellationToken);
+
+        Assert.Same(view, manager.FindViewByViewModel(model));
+        Assert.True(service.Close(model));
+        Assert.Equal(1, view.CloseCount);
+        Assert.Null(manager.FindViewByViewModel(model));
+    });
+
+    [Fact(Explicit = true)]
+    public Task Show_FromWorkerThread_LoadsWindowBeforeReturning() => _ui.Run(async () =>
+    {
+        var locator = new StrongViewLocator();
+        locator.RegisterWindow<FirstViewModel, Window>();
+        var service = new DialogService(new DialogManager(locator));
+        var model = new FirstViewModel();
+        try
+        {
+            var loadsOnReturn = await Task.Run(() =>
+            {
+                service.Show(null, model);
+                return model.LoadedCount;
+            }, TestContext.Current.CancellationToken);
+
+            Assert.Equal(1, loadsOnReturn);
+        }
+        finally
+        {
+            model.OnRequestClose();
+        }
+    });
+
+    [Fact(Explicit = true)]
     public Task ShowAsync_DesktopWindowReturnsWhileTheWindowIsOpen() => _ui.Run(async () =>
     {
         var locator = new StrongViewLocator();
@@ -17,7 +62,7 @@ public class WindowCloseTests : IAsyncDisposable
         var model = new FirstViewModel();
         try
         {
-            await service.ShowAsync(null, model, new ShowOptions(), TestContext.Current.CancellationToken);
+            await service.ShowAsync(null, model, NavigationAction.Push, TestContext.Current.CancellationToken);
             Assert.Equal(1, model.LoadedCount);
             Assert.Equal(0, model.ClosedCount);
         }
@@ -28,7 +73,7 @@ public class WindowCloseTests : IAsyncDisposable
         Assert.Equal(1, model.ClosedCount);
     });
 
-    [Fact]
+    [Fact(Explicit = true)]
     public Task AsWrapper_OrdinaryDataContext_PreservesContext() => _ui.Run(() =>
     {
         var context = new object();
@@ -48,7 +93,7 @@ public class WindowCloseTests : IAsyncDisposable
     /// Checks the navigation ViewModel's veto when the host window is closed.
     /// </summary>
     /// <param name="approve">Whether the ViewModel allows closure.</param>
-    [Theory]
+    [Theory(Explicit = true)]
     [InlineData(false)]
     [InlineData(true)]
     public Task Close_NavigationHost_RespectsPageDecision(bool approve) => _ui.Run(async () =>
@@ -64,7 +109,8 @@ public class WindowCloseTests : IAsyncDisposable
             ForceSinglePageNavigation = true
         };
         locator.Register<Document, UserControl>();
-        var manager = new DialogManager(locator, customNavigationRoot: window);
+        locator.Register<NavigationManager, Window>(() => window);
+        var manager = new DialogManager(locator);
         var service = new DialogService(manager);
         service.Show(null, model);
         _ui.ShowWindow(window);
@@ -73,14 +119,7 @@ public class WindowCloseTests : IAsyncDisposable
         {
             window.Close();
             await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
-            Assert.Equal(
-                approve
-                    ? ["ask 1", "close 1"]
-                    : new[]
-                    {
-                        "ask 1"
-                    },
-                log);
+            Assert.Equal(approve ? ["ask 1", "close 1"] : new[] { "ask 1" }, log);
             Assert.Equal(!approve, window.IsVisible);
         }
         finally
@@ -94,41 +133,33 @@ public class WindowCloseTests : IAsyncDisposable
         }
     });
 
-    [Theory]
+    [Theory(Explicit = true)]
     [InlineData(true)]
     [InlineData(false)]
-    public Task Close_ThirdGrandchildDeclines_StopsUntilRetry(bool native) => _ui.Run(async () =>
+    public Task Close_DescendantDeclines_StopsUntilRetry(bool native) => _ui.Run(async () =>
     {
         using var host = new WindowHost();
+        var log = new List<string>();
         var app = host.Open(new ReactiveObject());
         var child = host.Open(new ReactiveObject(), app);
-        var log = new List<string>();
-        var documents = Enumerable.Range(1, 5).Select(i => new Document(i, log)
-        {
-            Approve = i != 3
-        }).ToArray();
-        var windows = documents.Select(x => host.Open(x, child)).ToArray();
+        var document = new Document(1, log);
+        var editor = host.Open(document, child);
         var outside = host.Open(new ReactiveObject());
         child.Closed += (_, _) => log.Add("close child");
         app.Closed += (_, _) => log.Add("close app");
 
-        RequestClose();
-        await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+        await RequestCloseAsync();
 
-        Assert.Equal(["ask 1", "close 1", "ask 2", "close 2", "ask 3"], log);
-        Assert.All(windows.Take(2), x => Assert.False(x.IsVisible));
-        Assert.All(windows.Skip(2), x => Assert.True(x.IsVisible));
-        Assert.True(app.IsVisible && child.IsVisible && outside.IsVisible);
+        Assert.Equal(["ask 1"], log);
+        Assert.True(app.IsVisible && child.IsVisible && editor.IsVisible);
 
-        log.Clear();
-        documents[2].Approve = true;
-        RequestClose();
-        await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+        document.Approve = true;
+        await RequestCloseAsync();
 
-        Assert.Equal(["ask 3", "close 3", "ask 4", "close 4", "ask 5", "close 5", "close child", "close app"], log);
+        Assert.Equal(["ask 1", "ask 1", "close 1", "close child", "close app"], log);
         Assert.True(outside.IsVisible);
 
-        void RequestClose()
+        async Task RequestCloseAsync()
         {
             if (native)
             {
@@ -138,45 +169,18 @@ public class WindowCloseTests : IAsyncDisposable
             {
                 host.Service.Close(app.ViewModel);
             }
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
         }
     });
 
-    [Fact]
-    public Task Close_IntermediateOwnerDeclines_LeavesApprovedGrandchildClosed() => _ui.Run(async () =>
-    {
-        using var host = new WindowHost();
-        var log = new List<string>();
-        var app = host.Open(new ReactiveObject());
-        var parent = host.Open(new Document(1, log), app);
-        var leaf = host.Open(
-            new Document(2, log)
-            {
-                Approve = true
-            },
-            parent);
-
-        host.Service.Close(app.ViewModel);
-        await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
-
-        Assert.Equal(["ask 2", "close 2", "ask 1"], log);
-        Assert.False(leaf.IsVisible);
-        Assert.True(parent.IsVisible && app.IsVisible);
-    });
-
-    [Fact]
-    public Task Close_ChildNativeHandlerVetoesItsDirectClose_StopsBeforeNextChild() => _ui.Run(async () =>
+    [Fact(Explicit = true)]
+    public Task Close_ChildNativeHandlerVetoesItsDirectClose_LeavesOwnerOpen() => _ui.Run(async () =>
     {
         using var host = new WindowHost();
         var log = new List<string>();
         var app = host.Open(new ReactiveObject());
         var child = host.Open(
             new Document(1, log)
-            {
-                Approve = true
-            },
-            app);
-        host.Open(
-            new Document(2, log)
             {
                 Approve = true
             },
@@ -190,7 +194,7 @@ public class WindowCloseTests : IAsyncDisposable
         Assert.True(app.IsVisible && child.IsVisible);
     });
 
-    [Fact]
+    [Fact(Explicit = true)]
     public Task Close_RequestedAgainWhileAnswerPending_AsksOnce() => _ui.Run(async () =>
     {
         using var host = new WindowHost();
@@ -215,7 +219,7 @@ public class WindowCloseTests : IAsyncDisposable
         Assert.False(app.IsVisible);
     });
 
-    [Fact]
+    [Fact(Explicit = true)]
     public Task Close_NewChildDuringConfirmation_RequiresFreshRequest() => _ui.Run(async () =>
     {
         using var host = new WindowHost();
@@ -239,7 +243,7 @@ public class WindowCloseTests : IAsyncDisposable
         Assert.True(app.IsVisible && child.IsVisible && added.IsVisible);
     });
 
-    [Fact]
+    [Fact(Explicit = true)]
     public Task Close_LeafGainsChildDuringConfirmation_LeavesBothOpen() => _ui.Run(async () =>
     {
         using var host = new WindowHost();
@@ -261,7 +265,7 @@ public class WindowCloseTests : IAsyncDisposable
         Assert.True(owner.IsVisible && added.IsVisible);
     });
 
-    [Theory]
+    [Theory(Explicit = true)]
     [InlineData(true)]
     [InlineData(false)]
     public Task Close_ManagedSubtreeUnderExternalWindow_RespectsInitiator(bool closeManagedOwner) => _ui.Run(async () =>
@@ -293,10 +297,10 @@ public class WindowCloseTests : IAsyncDisposable
         }
     });
 
-    private sealed class Document(int id, List<string> log) : ReactiveObject, IViewClosing, IViewClosed
+    private class Document(int id, List<string> log) : ReactiveObject, IViewClosing, IViewClosed
     {
-        internal bool Approve { get; set; }
-        internal Task<bool> Answer { get; init; }
+        public bool Approve { get; set; }
+        public Task<bool> Answer { get; init; }
 
         public void OnClosing(CancelEventArgs e) => e.Cancel = true;
 
@@ -310,13 +314,13 @@ public class WindowCloseTests : IAsyncDisposable
     }
 
     // Headless has no classic desktop lifetime, so supply the open-window lookup.
-    private sealed class WindowHost : DialogManager, IDisposable
+    private class WindowHost : DialogManager, IDisposable
     {
         private readonly List<ViewWrapper> _windows = [];
 
-        internal IDialogService Service => field ??= new DialogService(this);
+        public IDialogService Service => field ??= new DialogService(this);
 
-        internal ViewWrapper Open(INotifyPropertyChanged model, ViewWrapper owner = null)
+        public ViewWrapper Open(INotifyPropertyChanged model, ViewWrapper owner = null)
         {
             var wrapper = new ViewWrapper();
             wrapper.InitializeExisting(

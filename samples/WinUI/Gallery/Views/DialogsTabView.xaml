@@ -1,13 +1,22 @@
 <UserControl x:Class="MvvmDialogs.Samples.Views.DialogsTabView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:controls="using:MvvmDialogs.Samples.Controls"
+             xmlns:vm="using:MvvmDialogs.Samples.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:DialogsTabViewModel, IsDesignTimeCreatable=False}">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="18" Spacing="12">
             <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button Content="Open modal page" Command="{Binding ModalCommand}" />
-                <Button Content="Open child" Command="{Binding OpenCommand}" />
+                <Button Content="Open modal" Command="{Binding Path=OpenModalCommand}" />
+                <Button Content="Show" Command="{Binding Path=ShowChildCommand}" />
+                <Button Content="Show async" Command="{Binding Path=ShowChildAndWaitCommand}" />
+                <Button Content="New window" Command="{Binding Path=NewWindowCommand}" Visibility="{Binding Path=CanOpenWindow}" />
             </StackPanel>
-            <TextBlock Style="{StaticResource GalleryResultText}" Text="{Binding Message}" />
+            <Button Content="Sibling pages" Command="{Binding Path=ShowSiblingPagesCommand}" />
+            <controls:GalleryResultText Content="{Binding Path=Message}" />
         </StackPanel>
     </ScrollViewer>
 </UserControl>

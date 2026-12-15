@@ -5,6 +5,6 @@
         d:DataContext="{x:Static design:DesignData.Child}"
         xmlns:local="using:AvaloniaGallery.Views" xmlns:vm="using:AvaloniaGallery.ViewModels"
         x:DataType="vm:ChildViewModel" Title="{Binding Title}"
-        Width="430" Height="240" MinWidth="320" MinHeight="180" WindowStartupLocation="CenterOwner">
+        Width="430" SizeToContent="Height" MinWidth="320" WindowStartupLocation="CenterOwner">
     <local:ChildView />
 </Window>

@@ -1,13 +1,22 @@
-using System.Collections.Generic;
 using HanumanInstitute.MvvmDialogs.Collections;
+using MvvmDialogs.Samples;
+using ReactiveUI.Primitives;
 
 namespace MauiGallery.ViewModels;
 
+/// <summary>
+/// The Prompts tab, which shows message boxes and other prompts.
+/// </summary>
 public partial class PromptsTabViewModel(IDialogService dialogs) : ReactiveObject
 {
-    internal INotifyPropertyChanged Owner { get; set; } = null!;
+    /// <summary>
+    /// Gets or sets the main view model, which owns the dialogs that this tab opens.
+    /// </summary>
+    public INotifyPropertyChanged Owner { get; set; } = null!;
     [Reactive]
     public partial string Message { get; set; } = string.Empty;
+
+    public IDialogManager DialogManager => dialogs.DialogManager;
 
     public ICollectionView<MessageBoxButton> ButtonSets { get; } =
         new CollectionView<MessageBoxButton>(Enum.GetValues<MessageBoxButton>())
@@ -20,37 +29,27 @@ public partial class PromptsTabViewModel(IDialogService dialogs) : ReactiveObjec
     [Reactive]
     public partial bool PassOwner { get; set; } = true;
 
-    [ReactiveCommand]
+    /// <summary>
+    /// Shows a message box with the selected buttons.
+    /// </summary>
+    public ReactiveCommand<RxVoid, RxVoid> MessageCommand => field ??= ReactiveCommand.CreateFromTask(MessageAsync);
+
+    /// <summary>
+    /// Requests two message boxes and reports their results in completion order.
+    /// </summary>
+    public ReactiveCommand<RxVoid, RxVoid> ShowTwoCommand => field ??= ReactiveCommand.CreateFromTask(ShowTwoAsync);
+
+    // Shows one message box and reports its result.
     private async Task MessageAsync()
     {
         var settings = CreateMessageBox("Message box", "Keep this draft?");
         var dialogOwner = PassOwner ? Owner : null;
         var result = await dialogs.ShowMessageBoxAsync(dialogOwner, settings);
-        Message = Describe(result, settings.Button);
+        Message = MessageBoxDemo.Describe(result, settings.Button);
     }
 
-    [ReactiveCommand]
-    private async Task ShowTwoInTurnAsync()
-    {
-        var dialogOwner = PassOwner ? Owner : null;
-        var prompts = new[]
-        {
-            ShowPromptAsync("First", CreateMessageBox("First request", "Keep the first draft?")),
-            ShowPromptAsync("Second", CreateMessageBox("Second request", "Keep the second draft?"))
-        };
-        var results = new List<string>(prompts.Length);
-        await foreach (var completed in Task.WhenEach(prompts))
-        {
-            results.Add(await completed);
-            Message = string.Join(" · ", results);
-        }
-
-        async Task<string> ShowPromptAsync(string label, MessageBoxSettings settings)
-        {
-            var result = await dialogs.ShowMessageBoxAsync(dialogOwner, settings);
-            return $"{label}: {Describe(result, settings.Button)}";
-        }
-    }
+    private Task ShowTwoAsync() =>
+        MessageBoxDemo.ShowTwoAsync(dialogs, PassOwner ? Owner : null, CreateMessageBox, result => Message = result);
 
     private MessageBoxSettings CreateMessageBox(string title, string question) => new()
     {
@@ -58,9 +57,4 @@ public partial class PromptsTabViewModel(IDialogService dialogs) : ReactiveObjec
         Content = question,
         Button = Buttons
     };
-
-    private static string Describe(bool? result, MessageBoxButton buttons) =>
-        result == true ? (buttons is MessageBoxButton.Ok or MessageBoxButton.OkCancel ? "OK" : "Yes") :
-        result == false ? "No" :
-        buttons is MessageBoxButton.OkCancel or MessageBoxButton.YesNoCancel ? "Cancel" : "Dismissed";
 }

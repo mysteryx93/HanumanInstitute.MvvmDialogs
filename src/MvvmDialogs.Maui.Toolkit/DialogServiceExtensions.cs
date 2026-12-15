@@ -15,10 +15,8 @@ public static class DialogServiceExtensions
     /// <returns>The model's result on request to close, or null on native dismissal.</returns>
     /// <exception cref="OperationCanceledException">The owner or its window closed while the popup was pending.</exception>
     public static async Task<bool?> ShowPopupAsync(
-        this IDialogService service,
-        INotifyPropertyChanged ownerViewModel,
-        IModalDialogViewModel viewModel,
-        IPopupOptions? options = null)
+        this IDialogService service, INotifyPropertyChanged ownerViewModel,
+        IModalDialogViewModel viewModel, IPopupOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(ownerViewModel);
         ArgumentNullException.ThrowIfNull(viewModel);

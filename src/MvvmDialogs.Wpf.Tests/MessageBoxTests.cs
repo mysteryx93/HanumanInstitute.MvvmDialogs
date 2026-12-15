@@ -1,73 +1,84 @@
 namespace HanumanInstitute.MvvmDialogs.Wpf.Tests;
 
-/// <summary>
-/// Checks how the dialog manager forwards message-box owners to the WPF factory.
-/// </summary>
 public class MessageBoxTests
 {
-    /// <summary>
-    /// Desktop notifications bypass the fallback owner while explicit owners reach the factory.
-    /// </summary>
     [Theory]
-    [InlineData(false, false)]
     [InlineData(true, false)]
     [InlineData(false, true)]
-    public async Task ShowMessageBoxAsync_UsesFallbackOnlyForOrdinaryOwnerlessCalls(
-        bool defaultDesktopOnly,
-        bool serviceNotification)
+    public void ShowMessageBox_DesktopNotification_SkipsMainWindow(bool desktop, bool notification)
     {
-        var factory = new RecordingFactory
+        var factory = new FakeMessageBoxFactory
+        {
+            MessageBoxDefaultDesktopOnly = desktop,
+            MessageBoxServiceNotification = notification
+        };
+        var manager = new FakeOwnerLookupManager(new FakeForwardingFactory(factory));
+
+        var result = new DialogService(manager).ShowMessageBox(null, "Notification");
+
+        Assert.True(result);
+        Assert.Null(factory.Owner);
+        Assert.False(manager.LookedForMainWindow);
+    }
+
+    [Fact]
+    public void ShowMessageBox_ChainedFactory_PreservesOwnerOptionsAndNegativeAnswer()
+    {
+        var factory = new FakeSyncDialogFactory { Result = false };
+        var manager = new FakeOwnerLookupManager(new FakeForwardingFactory(factory));
+        var service = new DialogService(manager);
+
+        var result = service.ShowMessageBox(manager.OwnerModel, "Save edits?", "Editor",
+            FrameworkDialogs.MessageBoxButton.YesNoCancel, FrameworkDialogs.MessageBoxImage.Warning, null);
+
+        Assert.False(result);
+        Assert.Same(manager.OwnerView, factory.Owner);
+        var settings = Assert.IsType<FrameworkDialogs.MessageBoxSettings>(factory.Settings);
+        Assert.Equal("Save edits?", settings.Content);
+        Assert.Equal("Editor", settings.Title);
+        Assert.Equal(FrameworkDialogs.MessageBoxButton.YesNoCancel, settings.Button);
+        Assert.Equal(FrameworkDialogs.MessageBoxImage.Warning, settings.Icon);
+        Assert.Null(settings.DefaultValue);
+    }
+
+    [Theory]
+    [InlineData(false, false, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public async Task ShowMessageBoxAsync_NoOwner_UsesFallbackForOrdinaryPrompts(
+        bool defaultDesktopOnly, bool serviceNotification, bool usesFallback)
+    {
+        var factory = new FakeMessageBoxFactory
         {
             MessageBoxDefaultDesktopOnly = defaultDesktopOnly,
             MessageBoxServiceNotification = serviceNotification
         };
-        var manager = new RecordingManager(new ForwardingFactory(factory));
+        var manager = new FakeOwnerLookupManager(new FakeForwardingFactory(factory));
         var service = new DialogService(manager);
 
-        await service.ShowMessageBoxAsync(null, "Notification");
+        var result = await service.ShowMessageBoxAsync(null, "Notification");
 
-        Assert.Equal(defaultDesktopOnly || serviceNotification ? 0 : 1, manager.FallbackRequests);
+        Assert.True(result);
         Assert.Null(factory.Owner);
-
-        await service.ShowMessageBoxAsync(new OwnerViewModel(), "Owned prompt");
-
-        Assert.Same(manager.ExplicitOwner, factory.Owner);
+        Assert.Equal(usesFallback, manager.LookedForMainWindow);
     }
 
-    private class RecordingFactory : DialogFactory
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task ShowMessageBoxAsync_WithOwner_ForwardsOwnerEvenForDesktopNotifications(
+        bool defaultDesktopOnly, bool serviceNotification)
     {
-        public ViewWrapper? Owner { get; private set; }
-
-        public override Task<object?> ShowDialogAsync<TSettings>(ViewWrapper? owner, TSettings settings)
+        var factory = new FakeMessageBoxFactory
         {
-            Owner = owner;
-            return Task.FromResult<object?>(true);
-        }
-    }
+            MessageBoxDefaultDesktopOnly = defaultDesktopOnly,
+            MessageBoxServiceNotification = serviceNotification
+        };
+        var manager = new FakeOwnerLookupManager(new FakeForwardingFactory(factory));
+        var service = new DialogService(manager);
 
-    private class ForwardingFactory(IDialogFactory chain) : DialogFactoryBase(chain);
+        await service.ShowMessageBoxAsync(manager.OwnerModel, "Owned prompt");
 
-    private class RecordingManager(IDialogFactory factory)
-        : DialogManager(dialogFactory: factory, dispatcher: Dispatcher.CurrentDispatcher)
-    {
-        public ViewWrapper ExplicitOwner { get; } = new();
-        public int FallbackRequests { get; private set; }
-
-        protected override bool IsDesignMode => false;
-
-        public override IView? GetMainWindow()
-        {
-            FallbackRequests++;
-            return null;
-        }
-
-        public override IView? GetDummyWindow() => null;
-
-        public override IView? FindViewByViewModel(INotifyPropertyChanged viewModel) => ExplicitOwner;
-    }
-
-    private class OwnerViewModel : INotifyPropertyChanged
-    {
-        public event PropertyChangedEventHandler? PropertyChanged { add { } remove { } }
+        Assert.Same(manager.OwnerView, factory.Owner);
     }
 }

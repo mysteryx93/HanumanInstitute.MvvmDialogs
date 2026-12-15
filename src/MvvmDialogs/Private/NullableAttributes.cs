@@ -13,7 +13,7 @@ namespace System.Diagnostics.CodeAnalysis;
 /// Specifies that an output will not be null even if the corresponding type allows it.
 /// </summary>
 [AttributeUsage(AttributeTargets.Field | AttributeTargets.Parameter | AttributeTargets.Property | AttributeTargets.ReturnValue)]
-internal sealed class NotNullAttribute : Attribute
+internal class NotNullAttribute : Attribute
 {
 }
 
@@ -21,7 +21,7 @@ internal sealed class NotNullAttribute : Attribute
 /// Specifies that the output will be non-null if the named parameter is non-null.
 /// </summary>
 [AttributeUsage(AttributeTargets.Parameter | AttributeTargets.Property | AttributeTargets.ReturnValue, AllowMultiple = true)]
-internal sealed class NotNullIfNotNullAttribute : Attribute
+internal class NotNullIfNotNullAttribute : Attribute
 {
     /// <summary>
     /// Initializes the attribute with the associated parameter name.

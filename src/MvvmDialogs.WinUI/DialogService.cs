@@ -1,10 +1,6 @@
 using HanumanInstitute.MvvmDialogs.WinUI.Navigation;
 
-#if MVVMDIALOGS_UNO
-namespace HanumanInstitute.MvvmDialogs.Uno;
-#else
 namespace HanumanInstitute.MvvmDialogs.WinUI;
-#endif
 
 /// <summary>
 /// Opens WinUI dialogs from view models through the shared dialog service.
@@ -29,6 +25,7 @@ public class DialogService : DialogServiceBase
     {
     }
 
-        protected override Type? GetViewType(IView? view) =>
-        view is ViewWrapper page ? page.ViewType : base.GetViewType(view);
+    /// <inheritdoc />
+    protected override Type? GetViewType(IView? view) =>
+        view is ViewNavigationWrapper page ? page.ViewType : base.GetViewType(view);
 }

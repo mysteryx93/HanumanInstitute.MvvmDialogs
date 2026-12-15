@@ -13,7 +13,6 @@ global using System.Windows.Media;
 global using System.Windows.Threading;
 global using HanumanInstitute.MvvmDialogs.FileSystem;
 global using HanumanInstitute.MvvmDialogs.FrameworkDialogs;
-global using HanumanInstitute.MvvmDialogs.Private;
 global using Microsoft.Extensions.Logging;
 global using Application = System.Windows.Application;
 global using Control = System.Windows.Controls.Control;

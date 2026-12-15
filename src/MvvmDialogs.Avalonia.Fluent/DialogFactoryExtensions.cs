@@ -5,7 +5,7 @@
 namespace HanumanInstitute.MvvmDialogs.Avalonia;
 
 /// <summary>
-/// Provides extensions to IDialogFactory.
+/// Provides extensions to <see cref="IDialogFactory"/>.
 /// </summary>
 public static class DialogFactoryExtensions
 {

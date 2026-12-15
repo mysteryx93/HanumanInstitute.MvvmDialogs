@@ -1,9 +1,11 @@
 using Uno.UI.Hosting;
 
-namespace UnoPhotoCraft;
+namespace MvvmDialogs.Samples.PhotoCraft;
 
-// Starts the Uno desktop host on the current operating system.
-internal static class Program
+/// <summary>
+/// Starts the PhotoCraft demo on the Uno desktop host.
+/// </summary>
+public static class Program
 {
     [STAThread]
     private static void Main()

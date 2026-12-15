@@ -118,7 +118,7 @@ internal static class ViewLocatorConfiguration
         // Whether to use the desktop window suffix.
         // The view type name relative to its namespace.
         internal string GetViewName(string modelName, bool window = false) =>
-            DesktopViewNamingConvention.ReplaceSuffix(modelName, suffixViewModel, window ? suffixWindow : suffixView);
+            ViewNamingConvention.ReplaceSuffix(modelName, suffixViewModel, window ? suffixWindow : suffixView);
 
         // Names the view assembly, with the configuration assembly as the default.
         internal string? ViewAssembly { get; } = viewAssembly;

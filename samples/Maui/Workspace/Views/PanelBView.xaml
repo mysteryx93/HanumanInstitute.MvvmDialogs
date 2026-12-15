@@ -1,0 +1,8 @@
+<ContentView x:Class="MauiWorkspace.Views.PanelBView"
+             xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:maui="clr-namespace:MvvmDialogs.Samples.Maui"
+             xmlns:vm="clr-namespace:MvvmDialogs.Samples.Workspace.ViewModels"
+             x:DataType="vm:PanelBViewModel">
+    <maui:LabeledCheckBox Text="Ask for confirmation" IsChecked="{Binding AskForConfirmation}" />
+</ContentView>

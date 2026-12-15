@@ -21,6 +21,7 @@ public class NavigationDialogPresenter(Task frameworkReady, CancellationToken wi
     public async Task ShowCustomDialogAsync(IView view, IView owner)
     {
         using var lifetime = new DialogLifetime(owner, windowLifetime);
+        lifetime.Token.ThrowIfCancellationRequested();
         var shown = view.ShowDialogAsync(owner);
         try
         {
@@ -61,7 +62,24 @@ public class NavigationDialogPresenter(Task frameworkReady, CancellationToken wi
             try
             {
                 token.ThrowIfCancellationRequested();
-                return await factory.ShowDialogAsync(owner, settings);
+                var result = await factory.ShowDialogAsync(owner, settings);
+                // The caller stopped waiting when the owner closed. No one will receive the selection.
+                if (token.IsCancellationRequested)
+                {
+                    if (result is IDialogStorageItem item)
+                    {
+                        item.Dispose();
+                    }
+                    else if (result is IReadOnlyList<IDialogStorageItem> items)
+                    {
+                        foreach (var selection in items)
+                        {
+                            selection.Dispose();
+                        }
+                    }
+                    token.ThrowIfCancellationRequested();
+                }
+                return result;
             }
             finally
             {

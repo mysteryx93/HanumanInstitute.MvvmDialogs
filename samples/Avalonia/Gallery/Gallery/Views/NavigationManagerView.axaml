@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:nav="using:HanumanInstitute.MvvmDialogs.Avalonia.Navigation"
+             xmlns:controls="using:AvaloniaGallery.Controls"
+             xmlns:samples="using:MvvmDialogs.Samples.Controls"
+             x:Class="AvaloniaGallery.Views.NavigationManagerView"
+             x:DataType="nav:NavigationManager">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.breadcrumb-page">
+            <Setter Property="Opacity" Value="0.7" />
+        </Style>
+        <Style Selector="TextBlock.current-page">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+    </UserControl.Styles>
+    <Grid RowDefinitions="*,Auto">
+        <nav:NavigationPresenter Grid.Row="0" />
+        <!-- Overlays the page's upper-right corner. -->
+        <controls:BackToButton Grid.Row="0" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12,8"
+                            NavigationHistory="{Binding}" IsEnabled="{Binding CanGoBack}" />
+        <!-- Shows the history in navigation order. -->
+        <ItemsControl x:Name="Breadcrumb" Grid.Row="1" Margin="12,6"
+                      ItemsSource="{Binding History, Converter={x:Static controls:NavigationBreadcrumb.Items}}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <WrapPanel />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="samples:BreadcrumbItem">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding Separator}" IsVisible="{Binding !!Separator}" Margin="6,0" Opacity="0.6" />
+                        <TextBlock Text="{Binding Title}" Classes="breadcrumb-page" Classes.current-page="{Binding IsCurrent}" />
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </Grid>
+</UserControl>

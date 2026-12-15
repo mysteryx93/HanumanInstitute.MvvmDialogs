@@ -1,58 +1,63 @@
 using HanumanInstitute.MvvmDialogs.Collections;
+using MvvmDialogs.Samples;
 
 namespace AvaloniaGallery.ViewModels;
 
+/// <summary>
+/// The Dialogs tab, which opens a modal dialog and child views, and lists the children that are open.
+/// </summary>
 public partial class DialogsTabViewModel : ReactiveObject
 {
     private readonly IDialogService _dialogs;
-
-    internal MainViewModel Owner { get; set; } = null!;
+    private readonly CollectionView<ChildViewModel> _children = new();
+    private int _nextChild;
 
     public DialogsTabViewModel(IDialogService dialogs)
     {
         _dialogs = dialogs;
-        IsWindowed = (dialogs.DialogManager as DialogManager)?.NavigationManager == null;
+        var manager = dialogs.DialogManager as DialogManager;
+        IsWindowed = manager?.UsesNavigation != true;
+        // Desktop navigation opens each ownerless page in its own window.
+        CanOpenWindow = IsWindowed || manager?.OpensWindows == true;
     }
 
-    private int _nextChild;
+    /// <summary>
+    /// Gets or sets the main view model, which owns the dialogs that this tab opens.
+    /// </summary>
+    public MainViewModel Owner { get; set; } = null!;
 
+    /// <summary>
+    /// Gets whether children open in their own windows, which the child list tracks.
+    /// </summary>
     public bool IsWindowed { get; }
+
+    public bool CanOpenWindow { get; }
 
     [Reactive]
     public partial string Message { get; set; } = string.Empty;
-
-    private readonly CollectionView<ChildViewModel> _children = new();
 
     public ICollectionView<ChildViewModel> Children => _children;
 
     public bool HasChild => Children.Count > 0;
 
-    // Requests closure of the gallery and its owned windows.
     [ReactiveCommand]
-    private void CloseAllAndQuit() => _dialogs.Close(Owner);
-
-    [ReactiveCommand]
-    private async Task ShowEntryAsync()
+    private async Task OpenModalAsync()
     {
-        var dialog = _dialogs.CreateViewModel<EntryViewModel>();
+        var modal = _dialogs.CreateViewModel<ModalDialogViewModel>();
         try
         {
-            var result = await _dialogs.ShowDialogAsync(Owner, dialog);
-            Message = result == true ? $"Accepted: {dialog.Text}" : result == false ? "Cancelled." : "Dismissed.";
+            Message = modal.DescribeResult(await _dialogs.ShowDialogAsync(Owner, modal));
         }
         catch (OperationCanceledException)
         {
-            Message = "The dialog's owner closed.";
+            Message = "The owner closed.";
         }
     }
 
+    // Shows a child without waiting for its presentation.
     [ReactiveCommand]
-    private void OpenChild()
+    private void ShowChild()
     {
-        if (!IsWindowed && HasChild)
-        {
-            return;
-        }
         var child = CreateTrackedChild();
         try
         {
@@ -68,12 +73,8 @@ public partial class DialogsTabViewModel : ReactiveObject
 
     // Shows a child and reports when its presentation has finished.
     [ReactiveCommand]
-    private async Task ShowChildAsync()
+    private async Task ShowChildAndWaitAsync()
     {
-        if (!IsWindowed && HasChild)
-        {
-            return;
-        }
         var child = CreateTrackedChild();
         Message = "Presenting…";
         try
@@ -94,14 +95,13 @@ public partial class DialogsTabViewModel : ReactiveObject
         }
     }
 
-    // Creates and tracks the child before its view starts loading.
-    private ChildViewModel CreateTrackedChild()
-    {
-        var child = _dialogs.CreateViewModel<ChildViewModel>();
-        child.Title = $"Child {++_nextChild}";
-        TrackChild(child);
-        return child;
-    }
+    // Start the sibling pages in this gallery's window.
+    [ReactiveCommand]
+    private void ShowSiblingPages() => _dialogs.Show(Owner, new SiblingPageViewModel(_dialogs));
+
+    // Shows a gallery without an owner, which opens it in a new window.
+    [ReactiveCommand]
+    private void NewWindow() => _dialogs.Show(null, _dialogs.CreateViewModel<MainViewModel>(), NavigationAction.NewWindow);
 
     [ReactiveCommand]
     private void ActivateChild()
@@ -116,18 +116,33 @@ public partial class DialogsTabViewModel : ReactiveObject
     [ReactiveCommand]
     private void CloseChild()
     {
-        var child = Children.CurrentItem;
-        if (child != null)
+        if (Children.CurrentItem is { } child)
         {
             _dialogs.Close(child);
         }
     }
 
+    // Requests closure of the gallery and its owned windows.
+    [ReactiveCommand]
+    private void CloseAll() => _dialogs.Close(Owner);
+
+    // Creates and tracks the child before its view starts loading.
+    private ChildViewModel CreateTrackedChild()
+    {
+        var child = _dialogs.CreateViewModel<ChildViewModel>();
+        child.Title = $"Child {++_nextChild}";
+        TrackChild(child);
+        return child;
+    }
+
     // Releases the child regardless of which side closed it.
     private void ChildClosed(object? sender, EventArgs e) => ReleaseChild((ChildViewModel)sender!);
 
-    // Tracks a child while it appears in the gallery's child selector.
-    internal void TrackChild(ChildViewModel child)
+    /// <summary>
+    /// Tracks a child while it appears in the gallery's child selector.
+    /// </summary>
+    /// <param name="child">The child to track.</param>
+    public void TrackChild(ChildViewModel child)
     {
         child.Closed += ChildClosed;
         _children.Add(child);
@@ -135,7 +150,7 @@ public partial class DialogsTabViewModel : ReactiveObject
         this.RaisePropertyChanged(nameof(HasChild));
     }
 
-    // Detaches the close handler and removes the child from the window list.
+    // Detaches the close handler and removes the child from the selector.
     private void ReleaseChild(ChildViewModel child)
     {
         child.Closed -= ChildClosed;

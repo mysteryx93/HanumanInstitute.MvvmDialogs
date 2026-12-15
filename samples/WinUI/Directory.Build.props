@@ -10,6 +10,7 @@
     <PlatformTarget Condition="'$(PlatformTarget)' == 'AnyCPU' Or '$(PlatformTarget)' == ''">x64</PlatformTarget>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="$(MSBuildThisFileDirectory)StartupWindow.cs" Link="StartupWindow.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Controls/TabClose.cs" Link="Controls\TabClose.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Controls/WindowSize.cs" Link="Controls\WindowSize.cs" />
   </ItemGroup>
 </Project>

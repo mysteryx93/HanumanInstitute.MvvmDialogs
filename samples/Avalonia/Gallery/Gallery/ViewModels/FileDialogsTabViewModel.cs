@@ -9,23 +9,23 @@ using ReactiveUI.Binding;
 
 namespace AvaloniaGallery.ViewModels;
 
+/// <summary>
+/// The File dialogs tab, which opens and saves files and selects folders.
+/// </summary>
 public partial class FileDialogsTabViewModel : ReactiveObject
 {
     private const string BrowserSampleLine = "MvvmDialogs Avalonia Gallery sample.";
     private readonly IDialogService _dialogs;
 
-    internal MainViewModel Owner { get; set; } = null!;
+    /// <summary>
+    /// Gets or sets the main view model, which owns the dialogs that this tab opens.
+    /// </summary>
+    public MainViewModel Owner { get; set; } = null!;
 
     public FileDialogsTabViewModel(IDialogService dialogs)
     {
         _dialogs = dialogs;
-        OpenFile = ReactiveCommand.CreateFromTask(() => RunAsync(OpenFileAsync));
-        SaveFile = ReactiveCommand.CreateFromTask(() => RunAsync(SaveFileAsync));
-        SelectFolder = ReactiveCommand.CreateFromTask(() => RunAsync(OpenFolderAsync));
-        Bookmark = ReactiveCommand.CreateFromTask(() => RunBookmarkAsync(PickBookmarkAsync));
-        ShowBookmarkSize = ReactiveCommand.CreateFromTask(
-            () => RunBookmarkAsync(ShowBookmarkSizeAsync),
-            this.WhenAnyValue(x => x.BookmarkName, (string? x) => x != null));
+        _hasBookmark = this.WhenAnyValue(x => x.BookmarkName, (string? x) => x != null);
     }
 
     private static readonly FileFilter s_text = new("Text files", "txt");
@@ -34,6 +34,8 @@ public partial class FileDialogsTabViewModel : ReactiveObject
     private static readonly FileFilter s_vapourSynth = new("VapourSynth Script", "vpy");
     private static readonly FileFilter s_allFiles = new("All Files", "*");
 
+    // Enables reading the bookmark once a file is bookmarked.
+    private readonly IObservable<bool> _hasBookmark;
     private bool _closed;
     private string? _bookmarkToken;
 
@@ -41,7 +43,7 @@ public partial class FileDialogsTabViewModel : ReactiveObject
     public partial string Message { get; set; } = string.Empty;
 
     [Reactive]
-    public partial string? BookmarkName { get; internal set; }
+    public partial string? BookmarkName { get; set; }
 
     [Reactive]
     public partial bool IsBookmarkBusy { get; private set; }
@@ -52,15 +54,22 @@ public partial class FileDialogsTabViewModel : ReactiveObject
     [Reactive]
     public partial bool StartInDocuments { get; set; }
 
-    public RxCommandVoid OpenFile { get; }
-
     public string SaveButtonText => OperatingSystem.IsBrowser() ? "Save sample text" : "Choose save location";
 
-    public RxCommandVoid SaveFile { get; }
+    [ReactiveCommand]
+    private Task OpenAsync() => RunAsync(OpenFileAsync);
 
-    public RxCommandVoid SelectFolder { get; }
-    public RxCommandVoid Bookmark { get; }
-    public RxCommandVoid ShowBookmarkSize { get; }
+    [ReactiveCommand]
+    private Task SaveAsync() => RunAsync(SaveFileAsync);
+
+    [ReactiveCommand]
+    private Task FolderAsync() => RunAsync(OpenFolderAsync);
+
+    [ReactiveCommand]
+    private Task BookmarkAsync() => RunBookmarkAsync(PickBookmarkAsync);
+
+    [ReactiveCommand(CanExecute = nameof(_hasBookmark))]
+    private Task ReadBookmarkAsync() => RunBookmarkAsync(ShowBookmarkSizeAsync);
 
     public async void OnClosed()
     {

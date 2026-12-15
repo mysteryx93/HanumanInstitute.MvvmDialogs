@@ -28,7 +28,7 @@ internal class ViewRegistration : IDisposable
             }
             if (viewModel is IActivable activable)
             {
-                void ActivateHandler(object? sender, EventArgs e) => dispatch(dialog.Activate);
+                void ActivateHandler(object? sender, EventArgs e) => dispatch(() => dialog.Activate());
                 registration.Add(() => activable.RequestActivate -= ActivateHandler);
                 activable.RequestActivate += ActivateHandler;
             }

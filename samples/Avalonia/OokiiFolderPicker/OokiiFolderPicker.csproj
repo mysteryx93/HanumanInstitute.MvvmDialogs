@@ -8,6 +8,7 @@
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Avalonia.Themes.Fluent" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="Ookii.Dialogs.WinForms" />
     <ProjectReference Include="../../../src/MvvmDialogs.Avalonia/MvvmDialogs.Avalonia.csproj" />
   </ItemGroup>

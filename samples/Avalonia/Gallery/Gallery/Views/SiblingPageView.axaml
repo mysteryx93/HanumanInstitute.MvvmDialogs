@@ -1,0 +1,21 @@
+<UserControl x:Class="MvvmDialogs.Samples.SiblingPageView"
+             xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:samples="using:MvvmDialogs.Samples"
+             xmlns:nav="using:HanumanInstitute.MvvmDialogs.Avalonia.Navigation"
+             x:DataType="samples:SiblingPageViewModel" nav:PageNavigation.CacheMode="NoCache">
+    <ScrollViewer>
+        <StackPanel Classes="dialog-content">
+            <TextBlock Text="{Binding Title}" Classes="dialog-title" />
+            <WrapPanel Classes="control-row">
+                <Button Content="Inbox" Command="{Binding ShowPageCommand}" CommandParameter="Inbox" />
+                <Button Content="Drafts" Command="{Binding ShowPageCommand}" CommandParameter="Drafts" />
+                <Button Content="Sent" Command="{Binding ShowPageCommand}" CommandParameter="Sent" />
+            </WrapPanel>
+            <TextBox Text="{Binding Note, Mode=TwoWay}" PlaceholderText="Leave a note in this folder"
+                     AutomationProperties.Name="Folder note" />
+            <TextBlock TextWrapping="Wrap" Text="Each folder in history keeps its view model and note. Revisit a folder to move it to the end of the list." />
+            <CheckBox Content="Replace current page" IsChecked="{Binding ReplaceCurrent}" />
+            <TextBlock TextWrapping="Wrap" Text="Push keeps this folder in Back history. Replace removes it and its note when you switch folders." />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -33,6 +33,21 @@
     <Project Path="samples/Avalonia/Gallery/Gallery/Gallery.csproj" />
     <Project Path="samples/Avalonia/Gallery/Gallery.Tests/Gallery.Tests.csproj" />
   </Folder>
+  <Folder Name="/samples/Godot/">
+    <Project Path="samples/Godot/CardDuel/CardDuel.csproj" />
+    <Project Path="samples/Godot/CardDuel/Models/CardDuel.Models.csproj" />
+    <Project Path="samples/Godot/CardDuel.Tests/CardDuel.Tests.csproj" />
+    <Project Path="samples/Godot/GameConcept/GameConcept.csproj" />
+    <Project Path="samples/Godot/GameConcept/Models/GameConcept.Models.csproj" />
+    <Project Path="samples/Godot/GameConcept.Tests/GameConcept.Tests.csproj" />
+    <Project Path="samples/Godot/Quickstart/GodotQuickstart.csproj" />
+    <Project Path="samples/Godot/Combat/Combat.csproj" />
+    <Project Path="samples/Godot/Combat/Models/Combat.Models.csproj" />
+    <Project Path="samples/Godot/Combat.Tests/Combat.Tests.csproj" />
+    <Project Path="samples/Godot/FootballOnline/FootballOnline.csproj" />
+    <Project Path="samples/Godot/FootballOnline/Models/FootballOnline.Models.csproj" />
+    <Project Path="samples/Godot/FootballOnline.Tests/FootballOnline.Tests.csproj" />
+  </Folder>
   <Folder Name="/samples/Maui/">
     <Project Path="samples/Maui/PhotoCraft/PhotoCraft.csproj" />
     <Project Path="samples/Maui/Workspace/Workspace.csproj" />
@@ -74,16 +89,23 @@
     <Project Path="src/MvvmDialogs.Avalonia.DialogHost/MvvmDialogs.Avalonia.DialogHost.csproj" />
     <Project Path="src/MvvmDialogs.Avalonia.Fluent/MvvmDialogs.Avalonia.Fluent.csproj" />
     <Project Path="src/MvvmDialogs.Avalonia.MessageBox/MvvmDialogs.Avalonia.MessageBox.csproj" />
-    <Project Path="src/MvvmDialogs.Avalonia.Tests/MvvmDialogs.Avalonia.Tests.csproj" />
     <Project Path="src/MvvmDialogs.Avalonia/MvvmDialogs.Avalonia.csproj" />
     <Project Path="src/MvvmDialogs.Generators/MvvmDialogs.Generators.csproj" />
-    <Project Path="src/MvvmDialogs.Generators.Tests/MvvmDialogs.Generators.Tests.csproj" />
+    <Project Path="src/MvvmDialogs.Godot/MvvmDialogs.Godot.csproj" />
+    <Project Path="src/MvvmDialogs.Godot.Generators/MvvmDialogs.Godot.Generators.csproj" />
     <Project Path="src/MvvmDialogs.Maui/MvvmDialogs.Maui.csproj" />
     <Project Path="src/MvvmDialogs.Maui.Toolkit/MvvmDialogs.Maui.Toolkit.csproj" />
-    <Project Path="src/MvvmDialogs.Uno/MvvmDialogs.Uno.csproj" />
     <Project Path="src/MvvmDialogs.WinUI/MvvmDialogs.WinUI.csproj" />
-    <Project Path="src/MvvmDialogs.Wpf.Tests/MvvmDialogs.Wpf.Tests.csproj" />
     <Project Path="src/MvvmDialogs.Wpf/MvvmDialogs.Wpf.csproj" />
     <Project Path="src/MvvmDialogs/MvvmDialogs.csproj" />
+  </Folder>
+  <Folder Name="/src/Tests/">
+    <Project Path="src/MvvmDialogs.Avalonia.Tests/MvvmDialogs.Avalonia.Tests.csproj" />
+    <Project Path="src/MvvmDialogs.Generators.Tests/MvvmDialogs.Generators.Tests.csproj" />
+    <Project Path="src/MvvmDialogs.Godot.Tests/MvvmDialogs.Godot.Tests.csproj" />
+    <Project Path="src/MvvmDialogs.Maui.Tests/MvvmDialogs.Maui.Tests.csproj" />
+    <Project Path="src/MvvmDialogs.Tests/MvvmDialogs.Tests.csproj" />
+    <Project Path="src/MvvmDialogs.WinUI.Tests/MvvmDialogs.WinUI.Tests.csproj" />
+    <Project Path="src/MvvmDialogs.Wpf.Tests/MvvmDialogs.Wpf.Tests.csproj" />
   </Folder>
 </Solution>

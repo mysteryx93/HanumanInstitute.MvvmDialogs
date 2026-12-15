@@ -2,10 +2,10 @@
 namespace HanumanInstitute.MvvmDialogs;
 
 /// <summary>
-/// Tracks views and their event registrations by navigation root on the UI thread.
+/// Tracks views and their event registrations by window navigation on the UI thread.
 /// </summary>
-/// <typeparam name="TRoot">The navigation root type.</typeparam>
-public class NavigationViewRegistry<TRoot> where TRoot : class
+/// <typeparam name="TNavigation">The navigation type, one per window.</typeparam>
+public class NavigationViewRegistry<TNavigation> where TNavigation : class
 {
     private readonly List<Entry> _entries = [];
 
@@ -19,34 +19,34 @@ public class NavigationViewRegistry<TRoot> where TRoot : class
         _entries.FindLast(x => ReferenceEquals(x.View.ViewModel, model) && isOpen(x.View))?.View;
 
     /// <summary>
-    /// Finds the root associated with a registered view.
+    /// Finds the navigation associated with a registered view.
     /// </summary>
     /// <param name="view">The registered view.</param>
-    /// <returns>The associated root, or null.</returns>
-    public TRoot? FindRoot(IView view) => _entries.Find(x => ReferenceEquals(x.View, view))?.Root;
+    /// <returns>The associated navigation, or null.</returns>
+    public TNavigation? FindNavigation(IView view) => _entries.Find(x => ReferenceEquals(x.View, view))?.Navigation;
 
     /// <summary>
     /// Reserves a view and subscribes to its events. Invoke the supplied unregister callback when the view closes.
     /// </summary>
-    /// <param name="root">The navigation root that owns the view.</param>
+    /// <param name="navigation">The navigation that owns the view.</param>
     /// <param name="model">The ViewModel instance associated with the view.</param>
     /// <param name="view">The view to register.</param>
     /// <param name="subscribe">Subscribes to events and returns a disposable registration.</param>
     /// <returns>The registration returned by the subscription callback.</returns>
-    /// <exception cref="InvalidOperationException">The view is registered or the model belongs to a different root.</exception>
-    public IDisposable Register(TRoot root, INotifyPropertyChanged model, IView view, Func<Action, IDisposable> subscribe)
+    /// <exception cref="InvalidOperationException">The view is registered or the model belongs to a different navigation.</exception>
+    public IDisposable Register(TNavigation navigation, INotifyPropertyChanged model, IView view, Func<Action, IDisposable> subscribe)
     {
-        if (_entries.Any(x => !ReferenceEquals(x.Root, root) && ReferenceEquals(x.View.ViewModel, model)))
+        if (_entries.Any(x => !ReferenceEquals(x.Navigation, navigation) && ReferenceEquals(x.View.ViewModel, model)))
         {
             throw new InvalidOperationException("The view model is already registered in another window.");
         }
 
-        if (FindRoot(view) != null)
+        if (FindNavigation(view) != null)
         {
             throw new InvalidOperationException("The view is already registered.");
         }
 
-        var entry = new Entry(root, view);
+        var entry = new Entry(navigation, view);
         _entries.Add(entry);
         try
         {
@@ -71,14 +71,14 @@ public class NavigationViewRegistry<TRoot> where TRoot : class
     }
 
     /// <summary>
-    /// Removes a root's entries and disposes their registrations.
+    /// Removes a navigation's entries and disposes their registrations.
     /// </summary>
-    /// <param name="root">The root to release.</param>
+    /// <param name="navigation">The navigation to release.</param>
     /// <exception cref="AggregateException">One or more registrations failed to dispose.</exception>
-    public void ReleaseRoot(TRoot root)
+    public void ReleaseNavigation(TNavigation navigation)
     {
-        var entries = _entries.FindAll(x => ReferenceEquals(x.Root, root));
-        _entries.RemoveAll(x => ReferenceEquals(x.Root, root));
+        var entries = _entries.FindAll(x => ReferenceEquals(x.Navigation, navigation));
+        _entries.RemoveAll(x => ReferenceEquals(x.Navigation, navigation));
 
         List<Exception>? errors = null;
         foreach (var item in entries)
@@ -98,10 +98,10 @@ public class NavigationViewRegistry<TRoot> where TRoot : class
         }
     }
 
-    // Holds the root while the event registration is being acquired.
-    private class Entry(TRoot root, IView view)
+    // Holds the navigation while the event registration is being acquired.
+    private class Entry(TNavigation navigation, IView view)
     {
-        internal TRoot Root { get; } = root;
+        internal TNavigation Navigation { get; } = navigation;
         internal IView View { get; } = view;
         internal IDisposable? Registration { get; set; }
     }

@@ -1,6 +1,6 @@
 using Microsoft.UI.Xaml.Controls;
 
-namespace WinUIGallery.Views;
+namespace MvvmDialogs.Samples.Views;
 
 public partial class FileDialogsTabView : UserControl
 {

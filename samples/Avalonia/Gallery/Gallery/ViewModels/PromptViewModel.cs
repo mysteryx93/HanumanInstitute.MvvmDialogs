@@ -1,5 +1,8 @@
 namespace AvaloniaGallery.ViewModels;
 
+/// <summary>
+/// The content of the Fluent content dialog and task dialog, which collects a text value.
+/// </summary>
 public partial class PromptViewModel : ReactiveObject, IViewClosing
 {
     [Reactive]

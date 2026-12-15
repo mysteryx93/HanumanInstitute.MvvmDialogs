@@ -7,14 +7,16 @@
     <ScrollViewer>
         <StackPanel Classes="tab-content">
             <WrapPanel Classes="control-row">
-                <Button Content="Open modal" Command="{Binding ShowEntryCommand}" />
-                <Button Content="Open non-modal" Command="{Binding OpenChildCommand}" />
-                <Button Content="Show async" Command="{Binding ShowChildCommand}" />
+                <Button Content="Open modal" Command="{Binding OpenModalCommand}" />
+                <Button Content="Show" Command="{Binding ShowChildCommand}" />
+                <Button Content="Show async" Command="{Binding ShowChildAndWaitCommand}" />
+                <Button Content="New window" Command="{Binding NewWindowCommand}" IsVisible="{Binding CanOpenWindow}" />
             </WrapPanel>
+            <Button Content="Sibling pages" Command="{Binding ShowSiblingPagesCommand}" IsVisible="{Binding !IsWindowed}" />
             <WrapPanel Classes="control-row" IsVisible="{Binding IsWindowed}">
                 <ComboBox IsEnabled="{Binding HasChild}" ItemsSource="{Binding Children}"
                           SelectedItem="{Binding Children.CurrentItem, Mode=TwoWay}" Width="160"
-                          PlaceholderText="Select window" AutomationProperties.Name="Non-modal window">
+                          PlaceholderText="Select child" AutomationProperties.Name="Open children">
                     <ComboBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:ChildViewModel">
                             <TextBlock Text="{Binding Title}" />
@@ -23,7 +25,7 @@
                 </ComboBox>
                 <Button IsEnabled="{Binding HasChild}" Content="Activate" Command="{Binding ActivateChildCommand}" />
                 <Button IsEnabled="{Binding HasChild}" Content="Close" Command="{Binding CloseChildCommand}" />
-                <Button Content="Close this window and its children" Command="{Binding CloseAllAndQuitCommand}" />
+                <Button Content="Close all" Command="{Binding CloseAllCommand}" />
             </WrapPanel>
             <TextBlock Classes="result" Text="{Binding Message}" />
         </StackPanel>

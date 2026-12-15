@@ -17,7 +17,7 @@ public class FluentDialogServiceTests
         var owner = Mock.Of<INotifyPropertyChanged>();
         var settings = new TaskDialogSettings();
         var manager = new Mock<IDialogManager>();
-        manager.Setup(x => x.ShowFrameworkDialogAsync(owner, settings, null)).ReturnsAsync(nativeResult);
+        manager.Setup(x => x.ShowFrameworkDialogAsync(owner, settings)).ReturnsAsync(nativeResult);
         var service = Mock.Of<IDialogService>(x => x.DialogManager == manager.Object);
 
         var result = await service.ShowTaskDialogAsync(owner, settings);

@@ -11,13 +11,13 @@
                 <CheckBox Content="Start in Documents" IsChecked="{Binding StartInDocuments}" />
             </WrapPanel>
             <WrapPanel Classes="control-row">
-                <Button Content="Open file" Command="{Binding OpenFile}" />
-                <Button Content="Select folder" Command="{Binding SelectFolder}" />
-                <Button Content="{Binding SaveButtonText}" Command="{Binding SaveFile}" />
+                <Button Content="Open file" Command="{Binding OpenCommand}" />
+                <Button Content="Select folder" Command="{Binding FolderCommand}" />
+                <Button Content="{Binding SaveButtonText}" Command="{Binding SaveCommand}" />
             </WrapPanel>
             <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8" IsEnabled="{Binding !IsBookmarkBusy}">
-                <Button Content="Bookmark a file" Command="{Binding Bookmark}" />
-                <Button Grid.Column="1" Content="Read" Command="{Binding ShowBookmarkSize}"
+                <Button Content="Bookmark a file" Command="{Binding BookmarkCommand}" />
+                <Button Grid.Column="1" Content="Read" Command="{Binding ReadBookmarkCommand}"
                         AutomationProperties.Name="Read bookmarked file size" />
                 <TextBlock Grid.Column="2" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                            Text="{Binding BookmarkName}"

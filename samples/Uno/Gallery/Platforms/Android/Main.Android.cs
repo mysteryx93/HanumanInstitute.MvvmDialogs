@@ -10,7 +10,7 @@ using Android.Views;
 using Android.Widget;
 using Uno.UI.Hosting;
 
-namespace UnoGallery.Droid;
+namespace MvvmDialogs.Samples.Droid;
 
 [global::Android.App.ApplicationAttribute(
     Label = "@string/ApplicationName",

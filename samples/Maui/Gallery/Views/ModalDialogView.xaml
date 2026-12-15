@@ -1,15 +1,16 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:views="clr-namespace:MauiGallery.Views"
+             xmlns:maui="clr-namespace:MvvmDialogs.Samples.Maui"
              x:Class="MauiGallery.Views.ModalDialogView">
     <VerticalStackLayout Padding="24" Spacing="12">
         <Label Text="{Binding Title}" FontSize="24" FontAttributes="Bold" />
-        <views:LabeledCheckBox Text="Confirm close" IsChecked="{Binding ConfirmClose}" />
-        <HorizontalStackLayout Spacing="8">
-            <Button Text="Accept" Command="{Binding AcceptCommand}" />
-            <Button Text="Cancel" Command="{Binding CancelCommand}" />
-        </HorizontalStackLayout>
-        <Button Text="Close owner" Command="{Binding CloseOwnerCommand}"
-                IsVisible="{Binding HasOwner}" HorizontalOptions="Start" />
+        <Entry Text="{Binding Text}" Placeholder="Value" WidthRequest="200" HorizontalOptions="Start"
+               SemanticProperties.Description="Value" />
+        <FlexLayout Wrap="Wrap">
+            <Button Text="Accept" Margin="0,0,8,4" Command="{Binding AcceptCommand}" />
+            <Button Text="Cancel" Margin="0,0,8,4" Command="{Binding CancelCommand}" />
+            <Button Text="Close owner" Margin="0,0,0,4" Command="{Binding CloseOwnerCommand}" IsVisible="{Binding HasOwner}" />
+        </FlexLayout>
+        <maui:LabeledCheckBox Text="Ask before closing" IsChecked="{Binding ConfirmClose}" />
     </VerticalStackLayout>
 </ContentView>

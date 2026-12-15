@@ -1,8 +1,11 @@
 using Uno.UI.Hosting;
 
-namespace UnoGallery;
+namespace MvvmDialogs.Samples;
 
-internal class Program
+/// <summary>
+/// Starts the Gallery demo on the Uno desktop host.
+/// </summary>
+public class Program
 {
     [STAThread]
     public static void Main(string[] args)

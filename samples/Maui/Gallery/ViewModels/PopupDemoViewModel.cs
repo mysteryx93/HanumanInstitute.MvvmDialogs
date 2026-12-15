@@ -1,5 +1,8 @@
 namespace MauiGallery.ViewModels;
 
+/// <summary>
+/// The content of the Toolkit popup, which returns whether the user accepted it.
+/// </summary>
 public partial class PopupDemoViewModel : ReactiveObject, IModalDialogViewModel, ICloseable
 {
     public bool? DialogResult { get; private set; }

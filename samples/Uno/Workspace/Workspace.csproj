@@ -1,26 +1,32 @@
 <Project Sdk="Uno.Sdk/7.0.22">
   <PropertyGroup>
     <AssemblyName>UnoWorkspace</AssemblyName>
-    <RootNamespace>UnoWorkspace</RootNamespace>
+    <RootNamespace>MvvmDialogs.Samples.Workspace</RootNamespace>
   </PropertyGroup>
   <PropertyGroup>
     <ApplicationTitle>MvvmDialogs Uno Workspace</ApplicationTitle>
     <ApplicationId>org.hanumaninstitute.mvvmdialogs.unoworkspace</ApplicationId>
   </PropertyGroup>
+  <!-- The app is the WinUI project's; this project adds the Uno Platform targets. -->
+  <ItemGroup>
+    <ApplicationDefinition Include="../../WinUI/Workspace/App.xaml" Link="App.xaml"
+                           SubType="Designer" XamlRuntime="WinUI" Generator="MSBuild:Compile" />
+    <Page Include="../../WinUI/Workspace/**/*.xaml" Exclude="../../WinUI/Workspace/App.xaml;../../WinUI/Workspace/bin/**;../../WinUI/Workspace/obj/**"
+          Link="%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../../WinUI/Workspace/**/*.cs" Exclude="../../WinUI/Workspace/bin/**;../../WinUI/Workspace/obj/**"
+             Link="%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
   <ItemGroup>
     <Compile Include="../../Avalonia/Workspace/Workspace/ViewModels/*.cs"
              Link="ViewModels/%(Filename)%(Extension)" />
     <Compile Include="../../Avalonia/Workspace/Workspace/Layout/*.cs"
              Link="Layout/%(Filename)%(Extension)" />
+    <Compile Include="../../Avalonia/Workspace/Workspace/Controls/PanelHost.Shared.cs"
+             Link="Controls\PanelHost.Shared.cs" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="ReactiveUI" />
+    <PackageReference Include="ReactiveUI.Primitives.Uno" />
     <PackageReference Include="ReactiveUI.SourceGenerators" />
-    <Page Include="../../WinUI/Workspace/Views/*.xaml" Link="Views/%(Filename)%(Extension)" />
-    <Compile Include="../../WinUI/Workspace/Views/*.cs" Link="Views/%(Filename)%(Extension)" />
-    <Compile Include="../../WinUI/Workspace/WorkspaceApplication.cs" Link="WorkspaceApplication.cs" />
-    <ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) != 'windows'"
-                      Include="../../../src/MvvmDialogs.Uno/MvvmDialogs.Uno.csproj" />
-    <ProjectReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'"
-                      Include="../../../src/MvvmDialogs.WinUI/MvvmDialogs.WinUI.csproj" />
+    <ProjectReference Include="../../../src/MvvmDialogs.WinUI/MvvmDialogs.WinUI.csproj" />
   </ItemGroup>
 </Project>

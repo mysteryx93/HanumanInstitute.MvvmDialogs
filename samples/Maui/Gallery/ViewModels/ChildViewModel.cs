@@ -1,92 +1,136 @@
 using System.Diagnostics;
-using Microsoft.Maui.Dispatching;
+using HanumanInstitute.MvvmDialogs.Collections;
+using MvvmDialogs.Samples;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 
 namespace MauiGallery.ViewModels;
 
-public partial class ChildViewModel(IDialogService dialogs)
-    : ReactiveObject, ICloseable, IViewLoaded, IViewClosing, IViewClosed
+/// <summary>
+/// A child view that shows how long it has been open, and opens a modal dialog or its own children.
+/// </summary>
+public partial class ChildViewModel
+    : ReactiveObject, ICloseable, IViewLoaded, IViewClosing, IViewClosed, IAppPage
 {
-    private IDispatcherTimer? _clock;
+    private readonly IDialogService _dialogs;
+    private IDisposable? _clock;
     private long _openedAt;
     private int _nextChild;
 
-    public string OpenDuration => _clock == null ? string.Empty : $"Open for {Stopwatch.GetElapsedTime(_openedAt):hh\\:mm\\:ss}";
+    public ChildViewModel(IDialogService dialogs)
+    {
+        _dialogs = dialogs;
+        if ((dialogs.DialogManager as DialogManager)?.OpensWindows == true)
+        {
+            HistoryOptions.Add(NavigationAction.NewWindow, "New window");
+        }
+    }
+
+    public event EventHandler? RequestClose;
 
     [Reactive]
     public partial string Title { get; set; } = string.Empty;
+
+    public string OpenDuration => _clock == null ? string.Empty : $"Open for {Stopwatch.GetElapsedTime(_openedAt):hh\\:mm\\:ss}";
+
+    /// <summary>
+    /// Gets the progress of the last presentation or the result of the last modal.
+    /// </summary>
+    [Reactive]
+    public partial string? Status { get; private set; }
 
     [Reactive]
     public partial bool ConfirmClose { get; set; }
 
     /// <summary>
-    /// Reports how the modal opened by this view ended.
+    /// Gets the history choices this host supports. Only hosts that open windows offer a new window.
     /// </summary>
-    [Reactive]
-    public partial string? OwnedDialogResult { get; set; }
-
-    // Opens a modal owned by this page or window.
-    [ReactiveCommand]
-    private async Task OpenModalAsync()
+    public ListItemCollectionView<NavigationAction> HistoryOptions { get; } = new()
     {
-        var modal = dialogs.CreateViewModel<ModalDialogViewModel>();
-        modal.Owner = this;
-        OwnedDialogResult = null;
+        { NavigationAction.Push, "Push" },
+        { NavigationAction.Replace, "Replace" },
+        { NavigationAction.Reset, "Reset" }
+    };
+
+    private NavigationAction History => HistoryOptions.CurrentItem?.Value ?? NavigationAction.Push;
+
+    // Shows a nested page with the selected history choice.
+    [ReactiveCommand]
+    private void ShowChild() => _dialogs.Show(this, CreateChild(), History);
+
+    // Shows a nested page and waits for its presentation.
+    [ReactiveCommand]
+    private async Task ShowChildAndWaitAsync()
+    {
+        var child = CreateChild();
         try
         {
-            var result = await dialogs.ShowDialogAsync(this, modal);
-            OwnedDialogResult = result == true ? "Modal accepted." :
-                result == false ? "Modal cancelled." :
-                "Modal dismissed.";
+            await child.PresentAsync(this, History);
         }
         catch (OperationCanceledException)
         {
-            OwnedDialogResult = "Modal interrupted.";
+            Status = "Presentation canceled.";
+        }
+    }
+
+    // Creates a numbered nested child.
+    private ChildViewModel CreateChild()
+    {
+        var child = _dialogs.CreateViewModel<ChildViewModel>();
+        child.Title = $"{Title}.{++_nextChild}";
+        return child;
+    }
+
+    // Opens a modal owned by this page.
+    [ReactiveCommand]
+    private async Task OpenModalAsync()
+    {
+        var modal = _dialogs.CreateViewModel<ModalDialogViewModel>();
+        modal.Owner = this;
+        try
+        {
+            Status = modal.DescribeResult(await _dialogs.ShowDialogAsync(this, modal));
+        }
+        catch (OperationCanceledException)
+        {
+            Status = "The owner closed.";
         }
     }
 
     [ReactiveCommand]
-    private void OpenChild()
-    {
-        var child = dialogs.CreateViewModel<ChildViewModel>();
-        child.Title = $"{Title}.{++_nextChild}";
-        dialogs.Show(this, child);
-    }
-
-    public event EventHandler? RequestClose;
-
-    [ReactiveCommand]
     private void Close() => RequestClose?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>
+    /// Shows this page and updates its status when presentation completes.
+    /// </summary>
+    /// <param name="owner">The view model that owns this child.</param>
+    /// <param name="history">How the navigation history changes, or null for the default.</param>
+    public async Task PresentAsync(INotifyPropertyChanged owner, NavigationAction? history = null)
+    {
+        Status = "Presenting…";
+        await _dialogs.ShowAsync(owner, this, history);
+        Status = "Presentation complete.";
+    }
 
     public void OnLoaded()
     {
         if (_clock == null)
         {
             _openedAt = Stopwatch.GetTimestamp();
-            _clock = Dispatcher.GetForCurrentThread()!.CreateTimer();
-            _clock.Interval = TimeSpan.FromMilliseconds(250);
-            _clock.Tick += ReportDuration;
-            _clock.Start();
+            _clock = Signal.Interval(TimeSpan.FromMilliseconds(250), RxSchedulers.MainThreadScheduler)
+                .Subscribe(_ => this.RaisePropertyChanged(nameof(OpenDuration)));
             this.RaisePropertyChanged(nameof(OpenDuration));
         }
     }
 
     public void OnClosing(CancelEventArgs e) => e.Cancel = ConfirmClose;
 
-    public async Task OnClosingAsync(CancelEventArgs e)
-    {
-        e.Cancel = await dialogs.ShowMessageBoxAsync(this, $"Close {Title}?", "Confirm close", MessageBoxButton.YesNo, defaultResult: false) != true;
-    }
+    public async Task OnClosingAsync(CancelEventArgs e) =>
+        e.Cancel = await _dialogs.ShowMessageBoxAsync(this, $"Close {Title}?", "Confirm close", MessageBoxButton.YesNo, defaultResult: false) != true;
 
     public void OnClosed()
     {
-        if (_clock is { } clock)
-        {
-            clock.Stop();
-            clock.Tick -= ReportDuration;
-        }
+        _clock?.Dispose();
         _clock = null;
     }
-
-    // Updates the duration binding on the UI thread.
-    private void ReportDuration(object? sender, EventArgs args) => this.RaisePropertyChanged(nameof(OpenDuration));
 }

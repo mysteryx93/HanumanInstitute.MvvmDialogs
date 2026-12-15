@@ -3,37 +3,27 @@ using Foundation;
 
 namespace HanumanInstitute.MvvmDialogs.Maui.Api;
 
-/// <summary>
-/// Reads and writes a file under a folder granted by the Apple document picker.
-/// </summary>
+// Reads and writes a file under a folder granted by the Apple document picker.
 internal class AppleDialogStorageFile(AppleStorageLocation location, bool canReplace = false) : IDialogStorageFile
 {
     private readonly object _gate = new();
     private bool _disposed;
     private bool _canReplace = canReplace;
 
-    /// <inheritdoc />
     public string Name => location.Name;
 
-    /// <inheritdoc />
     public Uri Path => location.Path;
 
-    /// <inheritdoc />
     public string? LocalPath => null;
 
-    /// <summary>
-    /// Checks whether the selected folder contains the requested filename.
-    /// </summary>
-    /// <returns>True when the file exists.</returns>
+    // Checks whether the selected folder contains the requested filename.
+    // True when the file exists.
     internal Task<bool> ExistsAsync() => Task.Run(() =>
         Access(() => location.Access(File.Exists)));
 
-    /// <summary>
-    /// Records authorization to replace the existing destination on write.
-    /// </summary>
+    // Records authorization to replace the existing destination on write.
     internal void AllowReplacement() => _canReplace = true;
 
-    /// <inheritdoc />
     public Task<Stream> OpenReadAsync() => Task.Run<Stream>(() =>
     {
         var stream = OpenTemporaryStream();
@@ -55,7 +45,6 @@ internal class AppleDialogStorageFile(AppleStorageLocation location, bool canRep
         }
     });
 
-    /// <inheritdoc />
     public Task<Stream> OpenWriteAsync()
     {
         lock (_gate)
@@ -65,10 +54,8 @@ internal class AppleDialogStorageFile(AppleStorageLocation location, bool canRep
         }
     }
 
-    /// <summary>
-    /// Writes a completed stream while holding the provider's write coordination.
-    /// </summary>
-    /// <param name="source">The temporary stream holding the new content.</param>
+    // Writes a completed stream while holding the provider's write coordination.
+    // The temporary stream holding the new content.
     internal void Commit(Stream source) => Access(() => location.Write(NSFileCoordinatorWritingOptions.ForReplacing, path =>
     {
         var pending = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(path)!, $".{Guid.NewGuid():N}.tmp");
@@ -89,27 +76,22 @@ internal class AppleDialogStorageFile(AppleStorageLocation location, bool canRep
         return true;
     }));
 
-    /// <inheritdoc />
     public Task DeleteAsync() => Task.Run(() => Access(() => location.Write(NSFileCoordinatorWritingOptions.ForDeleting, path =>
     {
         File.Delete(path);
         return true;
     })));
 
-    /// <inheritdoc />
     public Task<IDialogStorageFolder?> GetParentAsync() => Task.FromResult<IDialogStorageFolder?>(location.Parent is { } parent ? new AppleDialogStorageFolder(parent) : null);
 
-    /// <inheritdoc />
     public Task<IDialogStorageItem?> MoveAsync(IDialogStorageFolder destination) => Task.FromResult<IDialogStorageItem?>(null);
 
-    /// <inheritdoc />
     public Task<DesktopDialogStorageItemProperties> GetBasicPropertiesAsync() => Task.Run(() => Access(() => location.Read(path =>
     {
         var info = new FileInfo(path);
         return info.Exists ? new((ulong)info.Length, info.CreationTimeUtc, info.LastWriteTimeUtc) : new DesktopDialogStorageItemProperties();
     })));
 
-    /// <inheritdoc />
     public void Dispose()
     {
         lock (_gate)

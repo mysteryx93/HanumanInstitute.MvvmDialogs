@@ -7,7 +7,7 @@
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
             <Entry Text="{Binding Search, Mode=TwoWay}" Placeholder="Country name or code"
                    SemanticProperties.Description="Search countries" />
-            <Picker Grid.Column="1" x:DataType="{x:Null}" Title="Sort countries" ItemsSource="{Binding SortOrders}"
+            <Picker Grid.Column="1" Title="Sort countries" ItemsSource="{Binding SortOrders}"
                     SelectedItem="{Binding SortOrders.CurrentItem, Mode=TwoWay}" />
         </Grid>
         <CollectionView Grid.Row="1" SelectionMode="Single" ItemsSource="{Binding Countries}"

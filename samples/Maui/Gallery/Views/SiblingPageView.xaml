@@ -1,0 +1,22 @@
+<ContentView x:Class="MvvmDialogs.Samples.SiblingPageView"
+             xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:samples="clr-namespace:MvvmDialogs.Samples"
+             xmlns:maui="clr-namespace:MvvmDialogs.Samples.Maui"
+             xmlns:nav="clr-namespace:HanumanInstitute.MvvmDialogs.Maui.Navigation;assembly=HanumanInstitute.MvvmDialogs.Maui"
+             x:DataType="samples:SiblingPageViewModel" nav:PageNavigation.CacheMode="NoCache">
+    <ScrollView>
+        <VerticalStackLayout Padding="24" Spacing="12">
+            <Label Text="{Binding Title}" FontSize="24" FontAttributes="Bold" />
+            <FlexLayout Wrap="Wrap">
+                <Button Text="Inbox" Margin="0,0,8,4" Command="{Binding ShowPageCommand}" CommandParameter="Inbox" />
+                <Button Text="Drafts" Margin="0,0,8,4" Command="{Binding ShowPageCommand}" CommandParameter="Drafts" />
+                <Button Text="Sent" Margin="0,0,0,4" Command="{Binding ShowPageCommand}" CommandParameter="Sent" />
+            </FlexLayout>
+            <Entry Text="{Binding Note}" Placeholder="Leave a note in this folder" SemanticProperties.Description="Folder note" />
+            <Label Text="Each folder in history keeps its view model and note. Revisit a folder to move it to the end of the list." />
+            <maui:LabeledCheckBox Text="Replace current page" IsChecked="{Binding ReplaceCurrent}" />
+            <Label Text="Push keeps this folder in Back history. Replace removes it and its note when you switch folders." />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentView>

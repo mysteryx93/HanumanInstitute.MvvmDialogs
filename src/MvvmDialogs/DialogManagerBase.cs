@@ -28,15 +28,12 @@ public abstract class DialogManagerBase<T> : IDialogManager
     public bool AllowConcurrentDialogs { get; set; }
 
     /// <inheritdoc />
-    /// <remarks>
-    /// Starts by keeping the current page in history and keeping inactive views.
-    /// A platform with other defaults sets them in its constructor.
-    /// </remarks>
-    public ShowOptions DefaultShowOptions { get; } = new()
-    {
-        History = NavigationHistoryAction.Push,
-        CacheView = NavigationCacheMode.WeakCache
-    };
+    /// <remarks>Starts as Push. A platform with another default sets it in its constructor.</remarks>
+    public NavigationAction DefaultNavigationAction { get; set; } = NavigationAction.Push;
+
+    /// <inheritdoc />
+    /// <remarks>Starts as WeakCache. A platform with another default sets it in its constructor.</remarks>
+    public NavigationCacheMode DefaultCacheMode { get; set; } = NavigationCacheMode.WeakCache;
 
     /// <summary>
     /// Returns whether the code is running in design mode.
@@ -58,108 +55,96 @@ public abstract class DialogManagerBase<T> : IDialogManager
     }
 
     /// <inheritdoc />
-    public void Show(INotifyPropertyChanged? ownerViewModel, INotifyPropertyChanged viewModel) =>
-        Show(ownerViewModel, viewModel, null);
-
-    /// <inheritdoc />
-    public virtual void Show(INotifyPropertyChanged? ownerViewModel, INotifyPropertyChanged viewModel, ShowOptions? options)
+    public virtual void Show(INotifyPropertyChanged? ownerViewModel, INotifyPropertyChanged viewModel, NavigationAction? history = null)
     {
         if (IsDesignMode)
         {
             return;
         }
-        var resolved = ResolveShowOptions(options);
-        Dispatch(() =>
+        DispatchSync(() =>
         {
             var owner = FindViewByViewModelOrThrow(ownerViewModel);
-            ShowView(owner, viewModel, LocateView(viewModel, ownerViewModel), resolved);
-        });
-    }
-
-    /// <inheritdoc />
-    public Task ShowAsync(INotifyPropertyChanged? ownerViewModel, INotifyPropertyChanged viewModel) =>
-        ShowAsync(ownerViewModel, viewModel, null, CancellationToken.None);
-
-    /// <inheritdoc />
-    public Task ShowAsync(INotifyPropertyChanged? ownerViewModel, INotifyPropertyChanged viewModel, ShowOptions? options) =>
-        ShowAsync(ownerViewModel, viewModel, options, CancellationToken.None);
-
-    /// <inheritdoc />
-    public async Task ShowAsync(
-        INotifyPropertyChanged? ownerViewModel, INotifyPropertyChanged viewModel,
-        ShowOptions? options, CancellationToken cancellationToken)
-    {
-        if (IsDesignMode)
-        {
-            return;
-        }
-        var resolved = ResolveShowOptions(options);
-        await await DispatchAsync(() =>
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var owner = FindViewByViewModelOrThrow(ownerViewModel);
-            return ShowViewAsync(owner, viewModel, LocateView(viewModel, ownerViewModel), resolved, cancellationToken);
-        });
-    }
-
-    // Applies the call's overrides, then the manager's defaults.
-    // Unset defaults push to history and use weak caching.
-    private ShowOptions ResolveShowOptions(ShowOptions? request) => new()
-    {
-        History = request?.History ?? DefaultShowOptions.History ?? NavigationHistoryAction.Push,
-        CacheView = request?.CacheView ?? DefaultShowOptions.CacheView ?? NavigationCacheMode.WeakCache
-    };
-
-    /// <summary>
-    /// Shows a located modeless view on the UI thread, without a transition.
-    /// A navigation page follows the same rules as ShowViewAsync.
-    /// </summary>
-    /// <param name="owner">The registered owner, or null.</param>
-    /// <param name="viewModel">The view model to present.</param>
-    /// <param name="definition">The located view.</param>
-    /// <param name="options">The resolved options. Every property has a value.</param>
-    protected virtual void ShowView(IView? owner, INotifyPropertyChanged viewModel, ViewDefinition definition, ShowOptions options)
-    {
-        var view = CreateDialog(viewModel, definition);
-        var registration = RegisterView(viewModel, view, owner);
-        try
-        {
-            if (view is INavigationPresentation page)
+            var presentation = ShowViewAsync(owner, viewModel, LocateView(viewModel, ownerViewModel), history ?? DefaultNavigationAction, CancellationToken.None);
+            if (presentation.IsCompleted)
             {
-                page.Show(options);
+                presentation.GetAwaiter().GetResult();
             }
             else
             {
-                view.Show(owner);
+                ObservePresentation(presentation, viewModel);
             }
+        });
+    }
+
+    // Show returns before a transition ends, so a later failure is logged and surfaces on the UI thread.
+    // Cancellation means the owner or the host closed first, which needs no report.
+    private async void ObservePresentation(Task presentation, INotifyPropertyChanged viewModel)
+    {
+        try
+        {
+            await presentation.ConfigureAwait(true);
+        }
+        catch (OperationCanceledException)
+        {
         }
         catch (Exception error)
         {
-            RollbackFailedShow(view, viewModel, registration, error);
+            Logger?.ShowFailed(error, viewModel.GetType());
             throw;
         }
     }
 
+    /// <inheritdoc />
+    public Task ShowAsync(INotifyPropertyChanged? ownerViewModel, INotifyPropertyChanged viewModel, NavigationAction? history = null) =>
+        ShowAsync(ownerViewModel, viewModel, history, CancellationToken.None);
+
+    /// <inheritdoc />
+    public async Task ShowAsync(
+        INotifyPropertyChanged? ownerViewModel, INotifyPropertyChanged viewModel,
+        NavigationAction? history, CancellationToken cancellationToken)
+    {
+        if (IsDesignMode)
+        {
+            return;
+        }
+        await await DispatchAsync(() =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var owner = FindViewByViewModelOrThrow(ownerViewModel);
+            return ShowViewAsync(owner, viewModel, LocateView(viewModel, ownerViewModel), history ?? DefaultNavigationAction, cancellationToken);
+        });
+    }
+
+    /// <inheritdoc />
+    /// <remarks>Hosts without page navigation, such as desktop windows, return null.</remarks>
+    public virtual INavigationHistory? GetNavigation(INotifyPropertyChanged ownerViewModel) => null;
+
     /// <summary>
     /// Shows a located modeless view on the UI thread. A navigation page awaits its host's transition.
+    /// A request made during another page change starts once that change finishes.
+    /// Show calls it without waiting.
     /// </summary>
     /// <param name="owner">The registered owner, or null.</param>
     /// <param name="viewModel">The view model to present.</param>
     /// <param name="definition">The located view.</param>
-    /// <param name="options">The resolved options. Every property has a value.</param>
+    /// <param name="history">How the destination changes Back history.</param>
     /// <param name="token">Cancels the request.</param>
-    /// <exception cref="InvalidOperationException">Another page change is awaiting its transition.</exception>
     protected virtual async Task ShowViewAsync(
         IView? owner, INotifyPropertyChanged viewModel,
-        ViewDefinition definition, ShowOptions options, CancellationToken token)
+        ViewDefinition definition, NavigationAction history, CancellationToken token)
     {
         var view = CreateDialog(viewModel, definition);
+        // A host that opens windows handles NewWindow before this point; a page here can only navigate in place.
+        if (history == NavigationAction.NewWindow && view is INavigationPresentation)
+        {
+            throw new NotSupportedException("This host can't open another window.");
+        }
         var registration = RegisterView(viewModel, view, owner);
         try
         {
             if (view is INavigationPresentation page)
             {
-                await page.ShowAsync(owner, options, token);
+                await page.ShowAsync(owner, history, token);
             }
             else
             {
@@ -198,8 +183,46 @@ public abstract class DialogManagerBase<T> : IDialogManager
     public ViewDefinition LocateView(INotifyPropertyChanged viewModel, INotifyPropertyChanged? ownerViewModel)
     {
         var viewDef = ViewLocator.Locate(viewModel);
-        Logger?.LogInformation("View: {View}; ViewModel: {ViewModel}; Owner: {OwnerViewModel}", viewDef.ViewType, viewModel.GetType(), ownerViewModel?.GetType());
+        Logger?.ViewLocated(viewDef.ViewType, viewModel.GetType(), ownerViewModel?.GetType());
         return viewDef;
+    }
+
+    /// <summary>
+    /// Resolves the layout view mapped to a window's navigation model, such as NavigationManagerView, which surrounds the pages.
+    /// The navigation becomes its data context.
+    /// </summary>
+    /// <param name="navigation">The navigation of the window.</param>
+    /// <returns>The layout definition, or null when the view locator maps none.</returns>
+    public ViewDefinition? LocateNavigationView(INavigationHistory navigation)
+    {
+        ViewDefinition layout;
+        try
+        {
+            layout = ViewLocator.Locate(navigation);
+        }
+        // View locators report an unmapped model with TypeLoadException.
+        catch (TypeLoadException)
+        {
+            return null;
+        }
+        Logger?.ViewLocated(layout.ViewType, navigation.GetType(), null);
+        return layout;
+    }
+
+    /// <summary>
+    /// Resolves the custom window mapped to a window's navigation model, such as NavigationManagerWindow, where the platform has windows.
+    /// The window displays the layout, or the pages directly.
+    /// </summary>
+    /// <param name="navigation">The navigation of the window.</param>
+    /// <returns>The window definition, or null when the view locator maps none.</returns>
+    public ViewDefinition? LocateNavigationWindow(INavigationHistory navigation)
+    {
+        if ((ViewLocator as INavigationWindowLocator)?.LocateNavigationWindow(navigation) is not { } window)
+        {
+            return null;
+        }
+        Logger?.ViewLocated(window.ViewType, navigation.GetType(), null);
+        return window;
     }
 
     /// <summary>
@@ -233,6 +256,7 @@ public abstract class DialogManagerBase<T> : IDialogManager
         }
         await await DispatchAsync(async () =>
         {
+            ThrowIfModalModelIsOpen(viewModel);
             var viewDef = LocateView(viewModel, ownerViewModel);
 
             var owner = FindViewByViewModelOrThrow(ownerViewModel);
@@ -248,8 +272,20 @@ public abstract class DialogManagerBase<T> : IDialogManager
                 throw;
             }
 
-            Logger?.LogInformation("View: {View}; Result: {Result}", viewDef.ViewType, viewModel.DialogResult);
+            Logger?.ModalClosed(viewDef.ViewType, viewModel.DialogResult);
         });
+    }
+
+    /// <summary>
+    /// Rejects a modal request for a model that already has an open view.
+    /// Call on the UI thread before creating or registering the modal view.
+    /// </summary>
+    protected void ThrowIfModalModelIsOpen(IModalDialogViewModel viewModel)
+    {
+        if (FindViewByViewModel(viewModel) != null)
+        {
+            throw new InvalidOperationException("The view model is already open.");
+        }
     }
 
     /// <summary>
@@ -291,18 +327,44 @@ public abstract class DialogManagerBase<T> : IDialogManager
     protected abstract IView CreateViewWrapper(INotifyPropertyChanged viewModel, ViewDefinition viewDef);
 
     /// <summary>
-    /// Dispatches an action to the UI thread.
+    /// Dispatches an action to the UI thread: runs it at once on the UI thread, or queues it from another thread without waiting.
     /// </summary>
     /// <param name="action">The action to execute on the UI thread.</param>
     protected abstract void Dispatch(Action action);
 
     /// <summary>
-    /// Dispatches an asynchronous action to the UI thread.
+    /// Runs the action on the UI thread and returns its errors to the caller.
+    /// Only the calling worker waits. Page transitions can continue after the action returns.
     /// </summary>
-    /// <param name="action">The action to execute on the UI thread.</param>
+    protected virtual void DispatchSync(Action action) =>
+        DispatchAsync(() =>
+        {
+            action();
+            return true;
+        }).GetAwaiter().GetResult();
+
+    /// <summary>
+    /// Dispatches a function to the UI thread through Dispatch and returns its result.
+    /// </summary>
+    /// <param name="action">The function to execute on the UI thread.</param>
     /// <typeparam name="D">The return type of the dispatched function.</typeparam>
     /// <returns>The result of the function.</returns>
-    protected abstract Task<D> DispatchAsync<D>(Func<D> action);
+    protected Task<D> DispatchAsync<D>(Func<D> action)
+    {
+        var completion = new TaskCompletionSource<D>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Dispatch(() =>
+        {
+            try
+            {
+                completion.SetResult(action());
+            }
+            catch (Exception error)
+            {
+                completion.SetException(error);
+            }
+        });
+        return completion.Task;
+    }
 
     /// <summary>
     /// Awaits a modal view within its host's lifetime.
@@ -312,8 +374,19 @@ public abstract class DialogManagerBase<T> : IDialogManager
     protected virtual Task PresentModalViewAsync(IView view, IView owner) => view.ShowDialogAsync(owner);
 
     /// <inheritdoc />
-    public virtual IDisposable RegisterView(INotifyPropertyChanged viewModel, IView dialog, IView? owner = null) =>
-        SubscribeToViewEvents(viewModel, dialog, forwardLoadedAndClosed: true);
+    public virtual IDisposable RegisterView(INotifyPropertyChanged viewModel, IView dialog, IView? owner = null)
+    {
+        _registeredViews.Add(dialog);
+        return SubscribeToViewEvents(viewModel, dialog, forwardLoadedAndClosed: true, unregister: () => _registeredViews.Remove(dialog));
+    }
+
+    private readonly List<IView> _registeredViews = [];
+
+    /// <summary>
+    /// Finds a registered view that the platform cannot discover through its native windows.
+    /// </summary>
+    protected IView? FindRegisteredView(INotifyPropertyChanged viewModel) =>
+        _registeredViews.FindLast(view => ReferenceEquals(view.ViewModel, viewModel));
 
     /// <summary>
     /// Attaches lifecycle handlers while allowing the platform to handle native closing
@@ -344,8 +417,7 @@ public abstract class DialogManagerBase<T> : IDialogManager
     /// <param name="page">The navigation page.</param>
     /// <param name="unregister">Releases platform tracking when the page closes.</param>
     /// <returns>The registration that detaches the handlers.</returns>
-    protected IDisposable SubscribeToNavigationEvents<TView>(INotifyPropertyChanged viewModel, NavigationPage<TView> page, Action? unregister = null)
-        where TView : class =>
+    protected IDisposable SubscribeToNavigationEvents(INotifyPropertyChanged viewModel, IView page, Action? unregister = null) =>
         ViewRegistration.Attach(viewModel, page, Dispatch, forwardLoadedAndClosed: false, closingHandler: null, unregister);
 
     private readonly CloseCoordinator _closeCoordinator = new();
@@ -358,6 +430,23 @@ public abstract class DialogManagerBase<T> : IDialogManager
     /// <param name="closing">The native closing request to cancel while confirmation runs, or null.</param>
     protected Task CloseBranchAsync(IView owner, CancelEventArgs? closing = null) =>
         _closeCoordinator.CloseAsync(owner, EnumerateCloseBranch(owner), closing);
+
+    /// <summary>
+    /// Handles a native closing event by closing the managed descendants before the owner.
+    /// A failure is logged, then surfaces on the UI thread.
+    /// </summary>
+    /// <param name="owner">The view whose native window is closing.</param>
+    /// <param name="closing">The native closing request.</param>
+    protected async void CloseBranch(IView owner, CancelEventArgs closing)
+    {
+        try
+        {
+            await CloseBranchAsync(owner, closing);
+        }
+        catch (Exception error) when (Logger.LogHandlerFailure(error, "Window closing"))
+        {
+        }
+    }
 
     /// <summary>
     /// Checks whether a view is already participating in a coordinated close.
@@ -403,46 +492,47 @@ public abstract class DialogManagerBase<T> : IDialogManager
         {
             return;
         }
-        var decision = _closeCoordinator.ConfirmClosingAsync(dialog, e);
-        var deferred = !decision.IsCompleted;
-        if (deferred)
-        {
-            e.Cancel = true;
-        }
-        if (!await decision)
-        {
-            e.Cancel = true;
-            return;
-        }
-
-        dialog.ClosingConfirmed = true;
-        if (!deferred)
-        {
-            return;
-        }
-
         try
         {
-            dialog.Close();
+            var decision = _closeCoordinator.ConfirmClosingAsync(dialog, e);
+            var deferred = !decision.IsCompleted;
+            if (deferred)
+            {
+                e.Cancel = true;
+            }
+            if (!await decision)
+            {
+                e.Cancel = true;
+                return;
+            }
+
+            dialog.ClosingConfirmed = true;
+            if (!deferred)
+            {
+                return;
+            }
+
+            try
+            {
+                dialog.Close();
+            }
+            finally
+            {
+                dialog.ClosingConfirmed = false;
+            }
         }
-        finally
+        catch (Exception error) when (Logger.LogHandlerFailure(error, "Window closing"))
         {
-            dialog.ClosingConfirmed = false;
         }
     }
 
-    /// <summary>
-    /// Evaluates the view model's close decision and rejects concurrent requests for that view.
-    /// </summary>
-    /// <param name="dialog">The dialog being handled.</param>
+    /// <inheritdoc />
     public Task<bool> ConfirmViewClosingAsync(IView dialog) => _closeCoordinator.ConfirmClosingAsync(dialog, null);
 
     private readonly SemaphoreSlim _semaphoreShow = new(1);
 
     /// <inheritdoc />
-    public virtual async Task<object?> ShowFrameworkDialogAsync<TSettings>(
-        INotifyPropertyChanged? ownerViewModel, TSettings settings,
-        Func<object?, string>? resultToString = null)
+    public virtual async Task<object?> ShowFrameworkDialogAsync<TSettings>(INotifyPropertyChanged? ownerViewModel, TSettings settings)
         where TSettings : DialogSettingsBase
     {
         if (IsDesignMode)
@@ -451,11 +541,24 @@ public abstract class DialogManagerBase<T> : IDialogManager
         }
 
         var serialize = !AllowConcurrentDialogs;
-        Logger?.LogInformation("Dialog: {Dialog}; Title: {Title}", settings.GetType().Name, settings.Title);
+        Logger?.FrameworkDialogOpening(settings.GetType(), settings.Title);
         var result = await await DispatchAsync(() => PresentFrameworkDialogAsync(ownerViewModel, settings, serialize)).ConfigureAwait(true);
-        Logger?.LogInformation("Dialog: {Dialog}; Result: {Result}", settings.GetType().Name, resultToString != null ? resultToString(result) : result?.ToString());
+        Logger?.FrameworkDialogClosed(settings.GetType(), FormatDialogResult(result));
         return result;
     }
+
+    /// <summary>
+    /// Describes a framework dialog result for the log. Storage items show their name, and collections list their items.
+    /// </summary>
+    /// <param name="result">The dialog result.</param>
+    /// <returns>The text to log, or null for no result.</returns>
+    protected static string? FormatDialogResult(object? result) => result switch
+    {
+        IDialogStorageItem item => item.Name,
+        string text => text,
+        IEnumerable items => "[" + string.Join(", ", items.Cast<object?>().Select(FormatDialogResult)) + "]",
+        _ => result?.ToString()
+    };
 
     /// <summary>
     /// Presents a framework dialog on the UI thread.

@@ -4,6 +4,9 @@ using HanumanInstitute.MvvmDialogs.Avalonia.MessageBox;
 
 namespace AvaloniaGallery.Services;
 
+/// <summary>
+/// Shows message boxes with the presentation that the Prompts tab selects.
+/// </summary>
 public class GalleryPromptFactory : DialogFactoryBase
 {
     private readonly Dictionary<string, IDialogFactory> _messageBoxes;
@@ -11,14 +14,20 @@ public class GalleryPromptFactory : DialogFactoryBase
     private const string Popup = "MsBox Popup";
     private const string Window = "MsBox Window";
 
-    // Selects the Fluent content dialog.
-    internal const string ContentDialog = "Fluent ContentDialog";
+    /// <summary>
+    /// Selects the Fluent content dialog.
+    /// </summary>
+    public const string ContentDialog = "Fluent ContentDialog";
 
-    // Selects the Fluent task dialog.
-    internal const string TaskDialog = "Fluent TaskDialog";
+    /// <summary>
+    /// Selects the Fluent task dialog.
+    /// </summary>
+    public const string TaskDialog = "Fluent TaskDialog";
 
-    // Selects the DialogHost overlay examples.
-    internal const string Overlay = "DialogHost";
+    /// <summary>
+    /// Selects the DialogHost overlay examples.
+    /// </summary>
+    public const string Overlay = "DialogHost";
 
     public GalleryPromptFactory(IDialogFactory standard, bool navigation)
         : base(standard.AddFluent(FluentMessageBoxType.ContentDialog).AddDialogHost())
@@ -45,7 +54,12 @@ public class GalleryPromptFactory : DialogFactoryBase
         _standardMessageBox = _messageBoxes[navigation ? Popup : Window];
     }
 
-    internal static IReadOnlyList<string> GetPresentations(bool navigation) =>
+    /// <summary>
+    /// Gets the presentations that the Prompts tab offers.
+    /// </summary>
+    /// <param name="navigation">Whether the app uses navigation, which leaves out the message box window.</param>
+    /// <returns>The presentation names.</returns>
+    public static IReadOnlyList<string> GetPresentations(bool navigation) =>
         navigation ? [Popup, TaskDialog, ContentDialog, Overlay] : [Window, Popup, TaskDialog, ContentDialog, Overlay];
     public override Task<object?> ShowDialogAsync<TSettings>(IView? owner, TSettings settings)
     {

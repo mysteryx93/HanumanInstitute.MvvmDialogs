@@ -9,11 +9,9 @@ public class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
-        if (!Design.IsDesignMode && ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        if (!Design.IsDesignMode && ApplicationLifetime is IClassicDesktopStyleApplicationLifetime)
         {
-            var services = Composition.Configure();
-            desktop.Exit += (_, _) => services.Dispose();
-            var dialogs = services.GetRequiredService<IDialogService>();
+            var dialogs = Composition.Get<IDialogService>();
             dialogs.Show(null, dialogs.CreateViewModel<MainViewModel>());
         }
 

@@ -5,16 +5,14 @@ namespace HanumanInstitute.MvvmDialogs.Maui.Api;
 
 internal static partial class NativeSavePicker
 {
-    /// <summary>
-    /// Asks for a filename and a writable folder in the owner's window.
-    /// </summary>
-    /// <param name="owner">The page presenting the save dialog.</param>
-    /// <param name="settings">The save dialog settings.</param>
-    /// <param name="name">The initial filename.</param>
-    /// <param name="token">Cancellation when the dialog owner closes.</param>
-    /// <returns>The writable destination, or null on dismissal.</returns>
-    /// <exception cref="InvalidOperationException">The owner's native window is unavailable.</exception>
-    /// <exception cref="OperationCanceledException">The dialog owner closes.</exception>
+    // Asks for a filename and a writable folder in the owner's window.
+    // The page presenting the save dialog.
+    // The save dialog settings.
+    // The initial filename.
+    // Cancellation when the dialog owner closes.
+    // The writable destination, or null on dismissal.
+    // The owner's native window is unavailable.
+    // The dialog owner closes.
     internal static async Task<IDialogStorageFile?> ShowAsync(
         Page owner, SaveFileDialogSettings settings, string name, CancellationToken token)
     {

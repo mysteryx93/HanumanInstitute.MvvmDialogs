@@ -5,23 +5,36 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace HanumanInstitute.MvvmDialogs.WinUI.Navigation;
 
-// Presents this root's popups in its XAML tree, serializing presentations on the UI dispatcher.
-internal class ContentDialogPresenter(
-    DispatcherQueue dispatcher,
+/// <summary>
+/// Presents a window's content dialogs and message boxes in its XAML tree, serializing presentations on the UI dispatcher.
+/// Each open dialog joins the navigation's CancellableActions, so Back dismisses it.
+/// </summary>
+/// <param name="xamlRoot">Completes with the window's XAML root once its pages join the visual tree.</param>
+/// <param name="hostLifetime">Canceled when the window closes.</param>
+/// <param name="navigation">The window's page stack.</param>
+/// <param name="cancellableActions">The navigation's dialogs that Back dismisses.</param>
+public class ContentDialogPresenter(
     Task<XamlRoot> xamlRoot,
     CancellationToken hostLifetime,
-    NavigationStack<ViewWrapper, FrameworkElement> navigation)
+    NavigationStack<ViewNavigationWrapper, FrameworkElement> navigation,
+    CancellableActions cancellableActions)
 {
+    // WinUI opens one content dialog at a time per UI thread, so windows on the same thread share one popup slot.
     private static readonly ConditionalWeakTable<DispatcherQueue, SemaphoreSlim> s_slots = new();
-    private readonly SemaphoreSlim _popupSlot = s_slots.GetValue(dispatcher, static _ => new(1, 1));
+    private SemaphoreSlim? _popupSlot;
     private ContentDialog? _popup;
     private ContentDialog? _closingPopup;
 
-    // Gets whether this root is presenting a content dialog.
-    internal bool IsOpen => _popup != null;
+    /// <summary>
+    /// Gets whether this window is presenting a content dialog.
+    /// </summary>
+    public bool IsOpen => _popup != null;
 
-    // Starts dismissing this window's popup, allowing its normal close confirmation.
-    internal bool Dismiss()
+    /// <summary>
+    /// Starts dismissing this window's content dialog, allowing its normal close confirmation.
+    /// </summary>
+    /// <returns>True when a content dialog was open.</returns>
+    public bool Dismiss()
     {
         if (_popup == null)
         {
@@ -31,8 +44,11 @@ internal class ContentDialogPresenter(
         return true;
     }
 
-    // Dismisses a popup removed by navigation unless WinUI is already processing its close.
-    internal void PageRemoved(ContentDialog popup)
+    /// <summary>
+    /// Dismisses a content dialog removed by navigation, unless WinUI is already processing its close.
+    /// </summary>
+    /// <param name="popup">The removed content dialog.</param>
+    public void PageRemoved(ContentDialog popup)
     {
         if (popup != _closingPopup)
         {
@@ -40,14 +56,34 @@ internal class ContentDialogPresenter(
         }
     }
 
-    // Presents a mapped dialog and awaits both its navigation result and WinUI dismissal.
-    internal async Task ShowPageAsync(ViewWrapper page, ContentDialog popup, IView owner)
+    /// <summary>
+    /// Presents a mapped content dialog and waits for both its navigation result and its WinUI dismissal.
+    /// </summary>
+    /// <param name="page">The dialog's page in the stack.</param>
+    /// <param name="popup">The content dialog.</param>
+    /// <param name="owner">The dialog's owner.</param>
+    /// <returns>A task that completes when the dialog is dismissed.</returns>
+    public async Task ShowPageAsync(ViewNavigationWrapper page, ContentDialog popup, IView owner)
     {
-        await EnterPopupAsync(popup, owner);
+        using var lifetime = new DialogLifetime(owner, hostLifetime);
+        await EnterPopupAsync(popup, owner, lifetime.Token);
         try
         {
+            await cancellableActions.RunAsync(ShowAsync, popup.Hide);
+        }
+        finally
+        {
+            popup.Closing -= Closing;
+            Release();
+        }
+
+        async Task ShowAsync()
+        {
+            // The page must join the stack synchronously so the popup opens only for a registered page.
+            await navigation.WaitForTransitionAsync(lifetime.Token);
+            lifetime.StopObservingOwner();
             popup.Closing += Closing;
-            var result = navigation.Present(page, owner);
+            var result = navigation.ShowDialogAsync(page, owner);
             if (navigation.IsOpen(page))
             {
                 try
@@ -64,11 +100,6 @@ internal class ContentDialogPresenter(
             }
             await result;
         }
-        finally
-        {
-            popup.Closing -= Closing;
-            Release();
-        }
 
         async void Closing(ContentDialog sender, ContentDialogClosingEventArgs args)
         {
@@ -82,6 +113,9 @@ internal class ContentDialogPresenter(
             {
                 args.Cancel = !await navigation.RequestCloseAsync(page);
             }
+            catch (Exception error) when (navigation.Logger.LogHandlerFailure(error, "Popup closing"))
+            {
+            }
             finally
             {
                 _closingPopup = null;
@@ -90,8 +124,14 @@ internal class ContentDialogPresenter(
         }
     }
 
-    // Presents a message box on the owner's root and maps the selected button to its result.
-    internal async Task<bool?> ShowMessageBoxAsync(IView owner, MessageBoxSettings settings, bool rightToLeft)
+    /// <summary>
+    /// Presents a message box in the owner's window and maps the selected button to its result.
+    /// </summary>
+    /// <param name="owner">The message box's owner.</param>
+    /// <param name="settings">The message box settings.</param>
+    /// <param name="rightToLeft">Whether to use right-to-left reading order.</param>
+    /// <returns>The result of the selected button.</returns>
+    public async Task<bool?> ShowMessageBoxAsync(IView owner, MessageBoxSettings settings, bool rightToLeft)
     {
         var yesNo = settings.Button is MessageBoxButton.YesNo or MessageBoxButton.YesNoCancel;
         var cancel = settings.Button is MessageBoxButton.OkCancel or MessageBoxButton.YesNoCancel;
@@ -128,35 +168,36 @@ internal class ContentDialogPresenter(
     // Presents a framework prompt and dismisses it if its owner closes.
     private async Task<ContentDialogResult> ShowPromptAsync(ContentDialog popup, IView owner)
     {
-        await EnterPopupAsync(popup, owner);
+        using var lifetime = new DialogLifetime(owner, hostLifetime);
+        await EnterPopupAsync(popup, owner, lifetime.Token);
         try
         {
-            owner.Closed += OwnerClosed;
-            return await popup.ShowAsync();
+            using var dismiss = lifetime.Token.Register(popup.Hide);
+            return await cancellableActions.RunAsync(async () => await popup.ShowAsync(), popup.Hide);
         }
         finally
         {
-            owner.Closed -= OwnerClosed;
             Release();
         }
-        void OwnerClosed(object? sender, EventArgs args) => popup.Hide();
     }
 
     // Wait for the root and the previous popup. Retiring the owner cancels either wait.
-    private async Task EnterPopupAsync(ContentDialog popup, IView owner)
+    private async Task EnterPopupAsync(ContentDialog popup, IView owner, CancellationToken token)
     {
-        if (_popup != null && (owner is ViewWrapper page
+        if (_popup != null && (owner is ViewNavigationWrapper page
                 ? page.IsConfirming || ReferenceEquals(page.Ref, _popup)
                 : ReferenceEquals(owner.RefObj, _popup)))
         {
             throw new InvalidOperationException("Finish the active content dialog before opening a nested prompt.");
         }
-        using var lifetime = new DialogLifetime(owner, hostLifetime);
-        var root = await xamlRoot.WaitAsync(lifetime.Token);
-        await _popupSlot.WaitAsync(lifetime.Token);
+        var root = await xamlRoot.WaitAsync(token);
+        _popupSlot ??= s_slots.GetValue(
+            DispatcherQueue.GetForCurrentThread() ?? throw new InvalidOperationException("Show content dialogs on the WinUI thread."),
+            static _ => new(1, 1));
+        await _popupSlot.WaitAsync(token);
         try
         {
-            lifetime.Token.ThrowIfCancellationRequested();
+            token.ThrowIfCancellationRequested();
             popup.XamlRoot = root;
             _popup = popup;
         }
@@ -171,6 +212,6 @@ internal class ContentDialogPresenter(
     private void Release()
     {
         _popup = null;
-        _popupSlot.Release();
+        _popupSlot!.Release();
     }
 }

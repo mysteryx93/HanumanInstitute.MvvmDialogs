@@ -1,7 +1,7 @@
 using Foundation;
 using Uno.UI.Runtime.AppleUIKit;
 
-namespace UnoWorkspace.iOS;
+namespace MvvmDialogs.Samples.Workspace.iOS;
 
 [Register("SceneDelegate")]
 public class SceneDelegate : UnoUISceneDelegate

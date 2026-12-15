@@ -13,7 +13,7 @@ public class HeadlessSession(Type appBuilder = null) : IAsyncDisposable
     public HeadlessUnitTestSession Session => field ??= HeadlessUnitTestSession.StartNew(appBuilder ?? typeof(HeadlessAppBuilder));
 
     // Shows a window during Run and registers it for teardown in the same dispatch.
-    internal Window ShowWindow(Window window)
+    public Window ShowWindow(Window window)
     {
         _windows.Push(window);
         window.Show();

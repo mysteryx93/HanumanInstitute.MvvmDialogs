@@ -1,6 +1,6 @@
 namespace MvvmDialogs.Samples.PhotoCraft;
 
-public partial class PhotoCraftWorkspaceView : Window
+public partial class PhotoCraftWorkspaceView : ContentView
 {
     public PhotoCraftWorkspaceView() => InitializeComponent();
 }

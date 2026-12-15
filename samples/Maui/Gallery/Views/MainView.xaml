@@ -1,9 +1,42 @@
-<Window xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-        xmlns:views="clr-namespace:MauiGallery.Views"
-        x:Class="MauiGallery.Views.MainView"
-        Title="MvvmDialogs MAUI Gallery" Width="680" Height="490">
-    <ContentPage>
-        <views:GalleryView />
-    </ContentPage>
-</Window>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:tabView="clr-namespace:Syncfusion.Maui.Toolkit.TabView;assembly=Syncfusion.Maui.Toolkit"
+             xmlns:views="clr-namespace:MauiGallery.Views"
+             xmlns:vm="clr-namespace:MauiGallery.ViewModels"
+             x:Class="MauiGallery.Views.MainView"
+             x:DataType="vm:MainViewModel">
+    <Grid Padding="12" RowDefinitions="Auto,*" RowSpacing="8">
+        <Label Text="MvvmDialogs Gallery for MAUI" FontSize="24" FontAttributes="Bold"
+               Margin="12,0,0,0" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level1" />
+        <tabView:SfTabView Grid.Row="1" TabWidthMode="SizeToContent" SemanticProperties.Description="Gallery sections">
+            <tabView:SfTabView.Items>
+                <tabView:SfTabItem Header="Dialogs">
+                    <tabView:SfTabItem.Content>
+                        <ScrollView Padding="12,8">
+                            <views:DialogsTabView BindingContext="{Binding Dialogs}" />
+                        </ScrollView>
+                    </tabView:SfTabItem.Content>
+                </tabView:SfTabItem>
+                <tabView:SfTabItem Header="File dialogs">
+                    <tabView:SfTabItem.Content>
+                        <ScrollView Padding="12,8">
+                            <views:FileDialogsTabView BindingContext="{Binding FileDialogs}" />
+                        </ScrollView>
+                    </tabView:SfTabItem.Content>
+                </tabView:SfTabItem>
+                <tabView:SfTabItem Header="Prompts">
+                    <tabView:SfTabItem.Content>
+                        <ScrollView Padding="12,8">
+                            <views:PromptsTabView BindingContext="{Binding Prompts}" />
+                        </ScrollView>
+                    </tabView:SfTabItem.Content>
+                </tabView:SfTabItem>
+                <tabView:SfTabItem Header="Selection">
+                    <tabView:SfTabItem.Content>
+                        <views:SelectionTabView BindingContext="{Binding Selection}" />
+                    </tabView:SfTabItem.Content>
+                </tabView:SfTabItem>
+            </tabView:SfTabView.Items>
+        </tabView:SfTabView>
+    </Grid>
+</ContentView>

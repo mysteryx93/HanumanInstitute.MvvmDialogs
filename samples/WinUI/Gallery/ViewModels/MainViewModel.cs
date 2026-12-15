@@ -1,8 +1,10 @@
-using MvvmDialogs.Samples;
 
-namespace WinUIGallery.ViewModels;
+namespace MvvmDialogs.Samples.ViewModels;
 
-public partial class MainViewModel : ObservableObject
+/// <summary>
+/// The gallery's main page, which hosts the tabs.
+/// </summary>
+public partial class MainViewModel : ReactiveObject, IAppPage
 {
     private readonly IDialogService _dialogs;
 
@@ -17,13 +19,11 @@ public partial class MainViewModel : ObservableObject
         Prompts.Owner = this;
     }
 
+    public string Title => "Gallery";
+
     public DialogsTabViewModel Dialogs { get; }
     public FileDialogsTabViewModel FileDialogs { get; }
     public PromptsTabViewModel Prompts { get; }
 
     public SelectionViewModel Selection { get; } = new();
-
-    // Opens an independent gallery window.
-    [RelayCommand]
-    private void NewWindow() => _dialogs.Show(null, _dialogs.CreateViewModel<MainViewModel>());
 }

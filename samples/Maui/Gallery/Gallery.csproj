@@ -6,6 +6,8 @@
   <PropertyGroup>
     <ApplicationTitle>MvvmDialogs MAUI Gallery</ApplicationTitle>
     <ApplicationId>org.hanumaninstitute.mvvmdialogs.mauigallery</ApplicationId>
+    <!-- Recheck first render and single selection in the Selection tab when upgrading MAUI. -->
+    <UseWindowsCollectionView2Handler Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">false</UseWindowsCollectionView2Handler>
     <DefineConstants Condition="'$(BuildMauiNativePickers)' == 'true'">$(DefineConstants);MVVMDIALOGS_NATIVE_PICKERS</DefineConstants>
     <CodesignEntitlements Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">Platforms/MacCatalyst/Entitlements.plist</CodesignEntitlements>
   </PropertyGroup>
@@ -14,11 +16,15 @@
              Link="Models/%(Filename)%(Extension)" />
     <Compile Include="../../Avalonia/Gallery/Gallery/ViewModels/SelectionViewModel.cs"
              Link="ViewModels/SelectionViewModel.cs" />
-    <Compile Include="../TabHost.cs" Link="Views/TabHost.cs" />
-    <Compile Include="../CheckBoxSizing.cs" Link="Views/CheckBoxSizing.cs" />
+    <Compile Include="../../Avalonia/Gallery/Gallery/Services/MessageBoxDemo.cs" Link="Services/MessageBoxDemo.cs" />
+    <Compile Include="../../Avalonia/Gallery/Gallery/ViewModels/IAppPage.cs" Link="ViewModels/IAppPage.cs" />
+    <Compile Include="../../Avalonia/Gallery/Gallery/Controls/BreadcrumbItem.cs" Link="Controls/BreadcrumbItem.cs" />
+    <Compile Include="../../Avalonia/Gallery/Gallery/ViewModels/SiblingPageViewModel.cs" Link="ViewModels/SiblingPageViewModel.cs" />
+    <Compile Include="../Controls/LabeledCheckBox.cs" Link="Controls\LabeledCheckBox.cs" />
     <PackageReference Include="Microsoft.Maui.Controls" />
+    <PackageReference Include="Syncfusion.Maui.Toolkit" />
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
-    <PackageReference Include="ReactiveUI" />
+    <PackageReference Include="ReactiveUI.Maui" />
     <PackageReference Include="ReactiveUI.SourceGenerators" />
     <ProjectReference Include="../../../src/MvvmDialogs.Maui.Toolkit/MvvmDialogs.Maui.Toolkit.csproj" />
     <ProjectReference Include="../../../src/MvvmDialogs.Generators/MvvmDialogs.Generators.csproj"

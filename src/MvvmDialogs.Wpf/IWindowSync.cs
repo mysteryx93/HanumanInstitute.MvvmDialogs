@@ -1,7 +1,7 @@
 namespace HanumanInstitute.MvvmDialogs.Wpf;
 
 /// <summary>
-/// Provides a sync ShowDialog compatibility method to IWindow in WPF.
+/// Provides a sync ShowDialog compatibility method to <see cref="IView"/> in WPF.
 /// </summary>
 public interface IViewSync
 {

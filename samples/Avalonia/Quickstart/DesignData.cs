@@ -2,28 +2,17 @@ using AvaloniaQuickstart.ViewModels;
 
 namespace AvaloniaQuickstart;
 
+/// <summary>
+/// Provides the view models shown by the designer.
+/// </summary>
 public static class DesignData
 {
-    private static readonly ServiceProvider s_services = Composition.Configure();
-
-    public static MainViewModel Main
+    // The view models with a few values filled.
+    public static MainViewModel Main => Composition.Get<MainViewModel>(x =>
     {
-        get
-        {
-            var model = s_services.GetRequiredService<MainViewModel>();
-            model.Names.Add("Ada Lovelace");
-            model.Names.Add("Grace Hopper");
-            return model;
-        }
-    }
+        x.Names.Add("Ada Lovelace");
+        x.Names.Add("Grace Hopper");
+    });
 
-    public static AddNameViewModel AddName
-    {
-        get
-        {
-            var model = s_services.GetRequiredService<AddNameViewModel>();
-            model.Name = "Katherine Johnson";
-            return model;
-        }
-    }
+    public static AddNameViewModel AddName => Composition.Get<AddNameViewModel>(x => x.Name = "Katherine Johnson");
 }

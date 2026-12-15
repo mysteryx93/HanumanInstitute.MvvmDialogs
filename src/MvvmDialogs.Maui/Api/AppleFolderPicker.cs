@@ -5,21 +5,17 @@ using UniformTypeIdentifiers;
 
 namespace HanumanInstitute.MvvmDialogs.Maui.Api;
 
-/// <summary>
-/// Presents UIKit's document picker in folder selection mode.
-/// </summary>
+// Presents UIKit's document picker in folder selection mode.
 internal static class AppleFolderPicker
 {
-    /// <summary>
-    /// Gets security-scoped folders from UIKit in the owner's window.
-    /// </summary>
-    /// <param name="owner">The page presenting the folder picker.</param>
-    /// <param name="startLocation">The initial folder, when the provider supplies a file URL.</param>
-    /// <param name="allowMultiple">Whether multiple folders can be selected.</param>
-    /// <param name="token">Cancellation when the dialog owner closes.</param>
-    /// <returns>The selected folders, or an empty array on dismissal.</returns>
-    /// <exception cref="InvalidOperationException">The owner's native window is unavailable.</exception>
-    /// <exception cref="OperationCanceledException">The dialog owner closes.</exception>
+    // Gets security-scoped folders from UIKit in the owner's window.
+    // The page presenting the folder picker.
+    // The initial folder, when the provider supplies a file URL.
+    // Whether multiple folders can be selected.
+    // Cancellation when the dialog owner closes.
+    // The selected folders, or an empty array on dismissal.
+    // The owner's native window is unavailable.
+    // The dialog owner closes.
     internal static async Task<NSUrl[]> PickAsync(Page owner, Uri? startLocation, bool allowMultiple, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();

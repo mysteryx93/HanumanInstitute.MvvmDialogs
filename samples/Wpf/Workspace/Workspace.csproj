@@ -11,6 +11,8 @@
              Link="ViewModels/%(Filename)%(Extension)" />
     <Compile Include="../../Avalonia/Workspace/Workspace/Layout/*.cs"
              Link="Layout/%(Filename)%(Extension)" />
+    <Compile Include="../../Avalonia/Workspace/Workspace/Controls/PanelHost.Shared.cs"
+             Link="Controls\PanelHost.Shared.cs" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="ReactiveUI.Wpf" />
     <PackageReference Include="ReactiveUI.SourceGenerators" />

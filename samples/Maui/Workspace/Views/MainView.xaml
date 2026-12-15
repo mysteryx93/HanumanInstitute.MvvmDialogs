@@ -1,0 +1,51 @@
+<ContentView x:Class="MauiWorkspace.Views.MainView"
+             xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:md="clr-namespace:HanumanInstitute.MvvmDialogs.Maui;assembly=HanumanInstitute.MvvmDialogs.Maui"
+             xmlns:vm="clr-namespace:MvvmDialogs.Samples.Workspace.ViewModels"
+             xmlns:controls="clr-namespace:MvvmDialogs.Samples.Workspace.Controls"
+             xmlns:tabView="clr-namespace:Syncfusion.Maui.Toolkit.TabView;assembly=Syncfusion.Maui.Toolkit"
+             x:DataType="vm:MainViewModel">
+    <Grid RowDefinitions="Auto,*">
+        <FlexLayout Wrap="Wrap" AlignItems="Center" Margin="8,6">
+            <Button Text="New document" Command="{Binding OpenDocumentCommand}" Margin="0,0,6,4" />
+            <Button Text="Open Panel A" Command="{Binding OpenPanelACommand}" Margin="0,0,6,4" />
+            <Button Text="Open Panel B" Command="{Binding OpenPanelBCommand}" Margin="0,0,6,4" />
+        </FlexLayout>
+        <controls:PanelHost Grid.Row="1">
+            <controls:PanelHost.Documents>
+                <Grid IsClippedToBounds="True">
+                    <tabView:SfTabView ItemsSource="{Binding Documents}"
+                                       SelectedIndex="{Binding Documents.CurrentPosition, Mode=TwoWay}"
+                                       TabWidthMode="SizeToContent" SemanticProperties.Description="Documents">
+                        <tabView:SfTabView.HeaderItemTemplate>
+                            <DataTemplate x:DataType="vm:DocumentViewModel">
+                                <Grid ColumnDefinitions="Auto,Auto">
+                                    <Label Text="{Binding Title}" Margin="12,0,4,0" VerticalTextAlignment="Center" />
+                                    <Button Grid.Column="1" Text="×" Command="{Binding CloseDocumentCommand}"
+                                            WidthRequest="44" HeightRequest="44" Padding="0" FontSize="18"
+                                            BackgroundColor="Transparent"
+                                            TextColor="{AppThemeBinding Light=#25364A, Dark=#F0F4FA}"
+                                            SemanticProperties.Description="{Binding Title, StringFormat='Close {0}'}" />
+                                </Grid>
+                            </DataTemplate>
+                        </tabView:SfTabView.HeaderItemTemplate>
+                        <tabView:SfTabView.ContentItemTemplate>
+                            <DataTemplate>
+                                <md:ViewLocatorPresenter ViewLocator="{StaticResource ViewLocator}" />
+                            </DataTemplate>
+                        </tabView:SfTabView.ContentItemTemplate>
+                    </tabView:SfTabView>
+                    <Label Text="No documents open" HorizontalOptions="Center" VerticalOptions="Center"
+                           IsVisible="False" InputTransparent="True">
+                        <Label.Triggers>
+                            <DataTrigger TargetType="Label" Binding="{Binding Documents.Count, FallbackValue=0}" Value="0">
+                                <Setter Property="IsVisible" Value="True" />
+                            </DataTrigger>
+                        </Label.Triggers>
+                    </Label>
+                </Grid>
+            </controls:PanelHost.Documents>
+        </controls:PanelHost>
+    </Grid>
+</ContentView>

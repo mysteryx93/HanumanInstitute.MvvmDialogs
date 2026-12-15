@@ -18,7 +18,7 @@
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
     <!-- Compile the same naming rules used by the runtime view locators. -->
     <Compile Include="../MvvmDialogs/ViewLocatorConfiguration.cs" Link="ViewLocatorConfiguration.cs" />
-    <Compile Include="../MvvmDialogs/DesktopViewNamingConvention.cs" Link="DesktopViewNamingConvention.cs" />
+    <Compile Include="../MvvmDialogs/ViewNamingConvention.cs" Link="ViewNamingConvention.cs" />
     <None Include="../icon_64x64.png" Pack="true" PackagePath="/" />
   </ItemGroup>
 

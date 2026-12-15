@@ -1,30 +1,30 @@
 using System.Diagnostics;
-using HanumanInstitute.MvvmDialogs.Avalonia.Navigation;
+using HanumanInstitute.MvvmDialogs.Collections;
+using MvvmDialogs.Samples;
 using ReactiveUI.Primitives.Signals;
 
 namespace AvaloniaGallery.ViewModels;
 
+/// <summary>
+/// A child view that shows how long it has been open, and opens a modal dialog or its own children.
+/// </summary>
 public partial class ChildViewModel : ReactiveObject,
     ICloseable, IViewLoaded, IViewClosing, IViewClosed, IAppPage
 {
+    private readonly IDialogService _dialogs;
     private IDisposable? _clock;
     private long _openedAt;
-
-    public string OpenDuration => _clock == null ? string.Empty : $"Open for {Stopwatch.GetElapsedTime(_openedAt):hh\\:mm\\:ss}";
-
-    private readonly IDialogService _dialogs;
-    private readonly INavigationManager? _navigation;
-    private EntryViewModel? _ownedDialog;
     private int _nextChild;
 
     public ChildViewModel(IDialogService dialogs)
     {
         _dialogs = dialogs;
-        _navigation = (dialogs.DialogManager as DialogManager)?.NavigationManager;
-        IsNavigation = _navigation != null;
-        Close = ReactiveCommand.Create(() => RequestClose?.Invoke(this, EventArgs.Empty));
-        OpenOwnedDialog = ReactiveCommand.CreateFromTask(OpenOwnedDialogAsync);
-        OpenChild = ReactiveCommand.CreateFromTask(OpenNestedChildAsync);
+        var manager = dialogs.DialogManager as DialogManager;
+        IsNavigation = manager?.UsesNavigation == true;
+        if (manager?.OpensWindows == true)
+        {
+            HistoryOptions.Add(NavigationAction.NewWindow, "New window");
+        }
     }
 
     public event EventHandler? RequestClose;
@@ -33,29 +33,92 @@ public partial class ChildViewModel : ReactiveObject,
     [Reactive]
     public partial string Title { get; set; } = string.Empty;
 
+    public string OpenDuration => _clock == null ? string.Empty : $"Open for {Stopwatch.GetElapsedTime(_openedAt):hh\\:mm\\:ss}";
+
+    /// <summary>
+    /// Gets the progress of the last presentation or the result of the last modal.
+    /// </summary>
+    [Reactive]
+    public partial string? Status { get; private set; }
+
     [Reactive]
     public partial bool ConfirmClose { get; set; }
 
-    [Reactive]
-    public partial string? OwnedDialogResult { get; set; }
-
     /// <summary>
-    /// Gets the progress of the awaited presentation.
+    /// Gets whether children are pages, which take a history choice.
     /// </summary>
-    [Reactive]
-    public partial string? PresentationStatus { get; private set; }
-
-    /// <summary>
-    /// Gets or sets whether a nested page keeps this page in Back history.
-    /// </summary>
-    [Reactive]
-    public partial bool KeepPageInHistory { get; set; } = true;
-
     public bool IsNavigation { get; }
 
-    public RxCommandVoid Close { get; }
-    public RxCommandVoid OpenOwnedDialog { get; }
-    public RxCommandVoid OpenChild { get; }
+    /// <summary>
+    /// Gets the history choices this host supports. Only hosts that open windows offer a new window.
+    /// </summary>
+    public ListItemCollectionView<NavigationAction> HistoryOptions { get; } = new()
+    {
+        { NavigationAction.Push, "Push" },
+        { NavigationAction.Replace, "Replace" },
+        { NavigationAction.Reset, "Reset" }
+    };
+
+    // The selected history choice, or none for windows.
+    private NavigationAction? History => IsNavigation ? HistoryOptions.CurrentItem?.Value ?? NavigationAction.Push : null;
+
+    // Shows a nested child with the selected history choice; windows ignore it.
+    [ReactiveCommand]
+    private void ShowChild() => _dialogs.Show(this, CreateChild(), History);
+
+    // Shows a nested child and waits for its presentation.
+    [ReactiveCommand]
+    private async Task ShowChildAndWaitAsync()
+    {
+        var child = CreateChild();
+        try
+        {
+            await child.PresentAsync(this, History);
+        }
+        catch (OperationCanceledException)
+        {
+            Status = "Presentation canceled.";
+        }
+    }
+
+    // Creates a numbered nested child.
+    private ChildViewModel CreateChild()
+    {
+        var child = _dialogs.CreateViewModel<ChildViewModel>();
+        child.Title = $"{Title}.{++_nextChild}";
+        return child;
+    }
+
+    // Opens a modal owned by this page or window.
+    [ReactiveCommand]
+    private async Task OpenModalAsync()
+    {
+        var modal = _dialogs.CreateViewModel<ModalDialogViewModel>();
+        modal.Owner = this;
+        try
+        {
+            Status = modal.DescribeResult(await _dialogs.ShowDialogAsync(this, modal));
+        }
+        catch (OperationCanceledException)
+        {
+            Status = "The owner closed.";
+        }
+    }
+
+    [ReactiveCommand]
+    private void Close() => RequestClose?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>
+    /// Shows this child and updates its status when presentation completes.
+    /// </summary>
+    /// <param name="owner">The view model that owns this child.</param>
+    /// <param name="history">How the navigation history changes, or null for the default.</param>
+    public async Task PresentAsync(INotifyPropertyChanged owner, NavigationAction? history = null)
+    {
+        Status = "Presenting…";
+        await _dialogs.ShowAsync(owner, this, history);
+        Status = "Presentation complete.";
+    }
 
     public void OnLoaded()
     {
@@ -70,82 +133,13 @@ public partial class ChildViewModel : ReactiveObject,
 
     public void OnClosing(CancelEventArgs e) => e.Cancel = ConfirmClose;
 
-    public async Task OnClosingAsync(CancelEventArgs e)
-    {
-        if (IsNavigation)
-        {
-            e.Cancel = !await ConfirmPageCloseAsync();
-        }
-        else
-        {
-            e.Cancel = await _dialogs.ShowMessageBoxAsync(this, $"Close {Title}?", "Confirm close", MessageBoxButton.YesNo, defaultResult: false) != true;
-        }
-    }
-
-    // Uses a popup over the visible page, including an open dialog owned by this page.
-    private async Task<bool> ConfirmPageCloseAsync()
-    {
-        var owned = _ownedDialog;
-        var closingWithDialog = owned != null && ReferenceEquals(_navigation?.CurrentViewModel, owned);
-        var question = closingWithDialog ? "Close the child page and this dialog?" : "Leave this page?";
-        return await _dialogs.ShowMessageBoxAsync(this, question, "Confirm close", MessageBoxButton.YesNo, defaultResult: false) == true;
-    }
+    public async Task OnClosingAsync(CancelEventArgs e) =>
+        e.Cancel = await _dialogs.ShowMessageBoxAsync(this, $"Close {Title}?", "Confirm close", MessageBoxButton.YesNo, defaultResult: false) != true;
 
     public void OnClosed()
     {
         _clock?.Dispose();
         _clock = null;
         Closed?.Invoke(this, EventArgs.Empty);
-    }
-
-    // Presents a nested child with the chosen history behavior.
-    private async Task OpenNestedChildAsync()
-    {
-        var child = _dialogs.CreateViewModel<ChildViewModel>();
-        child.Title = $"{Title}.{++_nextChild}";
-        var options = IsNavigation ? new ShowOptions
-        {
-            History = KeepPageInHistory ? NavigationHistoryAction.Push : NavigationHistoryAction.Replace
-        } : null;
-        try
-        {
-            await child.PresentAsync(this, options);
-        }
-        catch (OperationCanceledException)
-        {
-            PresentationStatus = "Presentation canceled.";
-        }
-    }
-
-    /// <summary>
-    /// Shows this child and updates its status when presentation completes.
-    /// </summary>
-    internal async Task PresentAsync(INotifyPropertyChanged owner, ShowOptions? options = null)
-    {
-        PresentationStatus = "Presenting…";
-        await _dialogs.ShowAsync(owner, this, options);
-        PresentationStatus = "Presentation complete.";
-    }
-
-    // Shows a dialog owned by this child page or window.
-    private async Task OpenOwnedDialogAsync()
-    {
-        var dialog = _dialogs.CreateViewModel<EntryViewModel>();
-        dialog.ChildPage = IsNavigation ? this : null;
-        _ownedDialog = dialog;
-        try
-        {
-            var result = await _dialogs.ShowDialogAsync(this, dialog);
-            OwnedDialogResult = result == true ? $"Accepted: {dialog.Text}" : result == false ? "Cancelled." : "Dismissed.";
-        }
-        catch (OperationCanceledException)
-        {
-            // The owner can close before its dialog returns a result.
-        }
-        finally
-        {
-            _ownedDialog = null;
-            dialog.ChildPage = null;
-        }
     }
 }

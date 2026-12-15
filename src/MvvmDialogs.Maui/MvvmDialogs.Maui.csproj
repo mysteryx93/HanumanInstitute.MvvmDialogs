@@ -1,8 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFrameworks>$(CurrentDotNetTargetFramework);$(LtsDotNetTargetFramework);$(CurrentDotNetTargetFramework)-windows10.0.19041.0;$(LtsDotNetTargetFramework)-windows10.0.19041.0</TargetFrameworks>
-    <TargetFrameworks Condition="'$(BuildMauiNativePickers)' == 'true'">$(TargetFrameworks);$(CurrentDotNetTargetFramework)-android;$(LtsDotNetTargetFramework)-android</TargetFrameworks>
-    <TargetFrameworks Condition="('$(BuildMauiNativePickers)' == 'true' Or '$(BuildMauiNativePickers)' == 'Apple') And $([MSBuild]::IsOSPlatform('osx'))">$(TargetFrameworks);$(CurrentDotNetTargetFramework)-ios;$(LtsDotNetTargetFramework)-ios;$(CurrentDotNetTargetFramework)-maccatalyst;$(LtsDotNetTargetFramework)-maccatalyst</TargetFrameworks>
+    <TargetFrameworks>net10.0;net10.0-windows10.0.19041.0</TargetFrameworks>
+    <TargetFrameworks Condition="'$(BuildMauiNativePickers)' == 'true'">$(TargetFrameworks);net10.0-android</TargetFrameworks>
+    <TargetFrameworks Condition="('$(BuildMauiNativePickers)' == 'true' Or '$(BuildMauiNativePickers)' == 'Apple') And $([MSBuild]::IsOSPlatform('osx'))">$(TargetFrameworks);net10.0-ios;net10.0-maccatalyst</TargetFrameworks>
+    <TargetFrameworks>$(TargetFrameworks);$(DefaultTargetFramework);$(DefaultTargetFramework)-windows10.0.19041.0</TargetFrameworks>
+    <TargetFrameworks Condition="'$(BuildMauiNativePickers)' == 'true'">$(TargetFrameworks);$(DefaultTargetFramework)-android</TargetFrameworks>
+    <TargetFrameworks Condition="('$(BuildMauiNativePickers)' == 'true' Or '$(BuildMauiNativePickers)' == 'Apple') And $([MSBuild]::IsOSPlatform('osx'))">$(TargetFrameworks);$(DefaultTargetFramework)-ios;$(DefaultTargetFramework)-maccatalyst</TargetFrameworks>
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">17.0</SupportedOSPlatformVersion>
@@ -21,7 +24,7 @@
   </PropertyGroup>
   <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
     <Compile Include="../Windows/WindowsFilePicker.cs" Link="Api/WindowsFilePicker.cs" />
-    <PackageReference Include="Microsoft.WindowsAppSDK" Condition="'$(TargetFramework)' == '$(LtsDotNetTargetFramework)-windows10.0.19041.0'" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Condition="'$(TargetFramework)' == 'net10.0-windows10.0.19041.0'" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../MvvmDialogs.WinUI/GeneratedViewLocatorBase.cs" Link="GeneratedViewLocatorBase.cs" />

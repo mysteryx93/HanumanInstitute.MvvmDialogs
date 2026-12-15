@@ -7,19 +7,15 @@ using Android.Provider;
 
 namespace HanumanInstitute.MvvmDialogs.Maui.Api;
 
-/// <summary>
-/// Presents the platform's folder picker and wraps its storage results.
-/// </summary>
+// Presents the platform's folder picker and wraps its storage results.
 internal static class NativeFolderPicker
 {
-    /// <summary>
-    /// Lets the user select folders in the owner's window.
-    /// </summary>
-    /// <param name="owner">The page presenting the picker.</param>
-    /// <param name="settings">The folder picker settings.</param>
-    /// <param name="token">Cancellation when the dialog owner closes.</param>
-    /// <returns>The selected folders, or an empty array on dismissal.</returns>
-    /// <exception cref="OperationCanceledException">The dialog owner closes.</exception>
+    // Lets the user select folders in the owner's window.
+    // The page presenting the picker.
+    // The folder picker settings.
+    // Cancellation when the dialog owner closes.
+    // The selected folders, or an empty array on dismissal.
+    // The dialog owner closes.
     internal static async Task<IDialogStorageFolder[]> ShowAsync(Page owner, OpenFolderDialogSettings settings, CancellationToken token)
     {
 #if ANDROID
@@ -36,7 +32,7 @@ internal static class NativeFolderPicker
         return [new AndroidDialogStorageFolder(resolver, tree.ToString()!, documentId)];
 #else
         var folders = await AppleFolderPicker.PickAsync(owner, settings.SuggestedStartLocation?.Path, settings.AllowMultiple == true, token);
-        return folders.Select(folder => (IDialogStorageFolder)new AppleDialogStorageFolder(new AppleStorageLocation(folder))).ToArray();
+        return folders.Select(x => (IDialogStorageFolder)new AppleDialogStorageFolder(new AppleStorageLocation(x))).ToArray();
 #endif
     }
 }

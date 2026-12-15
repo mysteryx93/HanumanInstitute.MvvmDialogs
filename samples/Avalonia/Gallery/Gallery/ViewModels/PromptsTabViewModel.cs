@@ -1,42 +1,41 @@
-using System.Collections.Generic;
 using AvaloniaGallery.Services;
 using FluentAvalonia.UI.Controls;
 using HanumanInstitute.MvvmDialogs.Collections;
+using MvvmDialogs.Samples;
+using ReactiveUI.Binding;
 
 namespace AvaloniaGallery.ViewModels;
 
+/// <summary>
+/// The Prompts tab, which shows message boxes and other prompts.
+/// </summary>
 public partial class PromptsTabViewModel : ReactiveObject
 {
     private readonly IDialogService _dialogs;
 
-    internal MainViewModel Owner { get; set; } = null!;
+    /// <summary>
+    /// Gets or sets the main view model, which owns the dialogs that this tab opens.
+    /// </summary>
+    public MainViewModel Owner { get; set; } = null!;
 
     public PromptsTabViewModel(IDialogService dialogs)
     {
         _dialogs = dialogs;
         Presentations = new CollectionView<string>(
             GalleryPromptFactory.GetPresentations(
-                (dialogs.DialogManager as DialogManager)?.NavigationManager != null));
-        Presentations.PropertyChanged += (_, args) =>
+                (dialogs.DialogManager as DialogManager)?.UsesNavigation == true));
+        Presentations.WhenAnyValue(x => x.CurrentItem).Subscribe(_ =>
         {
-            if (args.PropertyName == nameof(Presentations.CurrentItem))
-            {
-                this.RaisePropertyChanged(nameof(SupportsIcon));
-                this.RaisePropertyChanged(nameof(HasDialogHost));
-                this.RaisePropertyChanged(nameof(HasCustomContent));
-            }
-        };
-        ShowMessage = ReactiveCommand.CreateFromTask(ShowMessageAsync);
-        Queue = ReactiveCommand.CreateFromTask(() => ShowTwoAsync(concurrent: false));
-        ShowTogether = ReactiveCommand.CreateFromTask(() => ShowTwoAsync(concurrent: true));
-        CollectText = ReactiveCommand.CreateFromTask(() => HasDialogHost ? CollectOverlayTextAsync() :
-            ShowsContentDialog ? ShowContentAsync() : ShowTaskAsync());
-        OverlayText = ReactiveCommand.CreateFromTask(() => ShowOverlayAsync("Click outside the overlay to dismiss."));
-        OverlayModel = ReactiveCommand.CreateFromTask(() => ShowOverlayAsync(_dialogs.CreateViewModel<OverlayViewModel>()));
+            this.RaisePropertyChanged(nameof(SupportsIcon));
+            this.RaisePropertyChanged(nameof(HasDialogHost));
+            this.RaisePropertyChanged(nameof(HasCustomContent));
+        });
     }
 
     [Reactive]
     public partial string Message { get; set; } = string.Empty;
+
+    public IDialogManager DialogManager => _dialogs.DialogManager;
 
     public ICollectionView<string> Presentations { get; }
 
@@ -64,51 +63,27 @@ public partial class PromptsTabViewModel : ReactiveObject
     [Reactive]
     public partial bool DefaultToDecline { get; set; }
 
-    public RxCommandVoid ShowMessage { get; }
-    public RxCommandVoid Queue { get; }
-    public RxCommandVoid ShowTogether { get; }
-    public RxCommandVoid CollectText { get; }
-    public RxCommandVoid OverlayText { get; }
-    public RxCommandVoid OverlayModel { get; }
-
-    private async Task ShowMessageAsync()
+    [ReactiveCommand]
+    private async Task MessageAsync()
     {
         var settings = CreateMessageBox("Message box", "Keep this draft?");
-        Message = Describe(await _dialogs.ShowMessageBoxAsync(Owner, settings), settings.Button);
+        Message = MessageBoxDemo.Describe(await _dialogs.ShowMessageBoxAsync(Owner, settings), settings.Button);
     }
 
-    // The manager captures the concurrency policy when each request starts.
-    private async Task ShowTwoAsync(bool concurrent)
-    {
-        var firstSettings = CreateMessageBox("First request", "Keep the first draft?");
-        var secondSettings = CreateMessageBox("Second request", "Keep the second draft?");
-        Message = string.Empty;
-        var manager = _dialogs.DialogManager;
-        var previous = manager.AllowConcurrentDialogs;
-        Task<string>[] prompts;
-        manager.AllowConcurrentDialogs = concurrent;
-        try
-        {
-            prompts = [ShowPromptAsync("First", firstSettings), ShowPromptAsync("Second", secondSettings)];
-        }
-        finally
-        {
-            manager.AllowConcurrentDialogs = previous;
-        }
+    // Collects a text value through the selected presentation.
+    [ReactiveCommand]
+    private Task CollectTextAsync() =>
+        HasDialogHost ? CollectOverlayTextAsync() : ShowsContentDialog ? ShowContentAsync() : ShowTaskAsync();
 
-        var results = new List<string>(prompts.Length);
-        await foreach (var completed in Task.WhenEach(prompts))
-        {
-            results.Add(await completed);
-            Message = string.Join(" · ", results);
-        }
+    [ReactiveCommand]
+    private Task OverlayTextAsync() => ShowOverlayAsync("Click outside the overlay to dismiss.");
 
-        async Task<string> ShowPromptAsync(string label, MessageBoxSettings settings)
-        {
-            var result = await _dialogs.ShowMessageBoxAsync(Owner, settings);
-            return $"{label}: {Describe(result, settings.Button)}";
-        }
-    }
+    [ReactiveCommand]
+    private Task OverlayModelAsync() => ShowOverlayAsync(_dialogs.CreateViewModel<OverlayViewModel>());
+
+    [ReactiveCommand]
+    private Task ShowTwoAsync() =>
+        MessageBoxDemo.ShowTwoAsync(_dialogs, Owner, CreateMessageBox, result => Message = result);
 
     private GalleryMessageBoxSettings CreateMessageBox(string title, string question) => new(Presentation)
     {
@@ -167,9 +142,4 @@ public partial class PromptsTabViewModel : ReactiveObject
             });
         Message = $"DialogHost dismissed: {result ?? "closed"}";
     }
-
-    private static string Describe(bool? result, MessageBoxButton buttons) =>
-        result == true ? (buttons is MessageBoxButton.Ok or MessageBoxButton.OkCancel ? "OK" : "Yes") :
-        result == false ? "No" :
-        buttons is MessageBoxButton.OkCancel or MessageBoxButton.YesNoCancel ? "Cancel" : "Dismissed";
 }

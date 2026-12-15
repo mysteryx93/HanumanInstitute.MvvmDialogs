@@ -1,30 +1,28 @@
-using Microsoft.Extensions.DependencyInjection;
-using WinUIGallery.ViewModels;
+using ReactiveUI.Builder;
+#if !WINDOWS
+using Microsoft.UI.Dispatching;
+using ReactiveUI.Primitives.Concurrency;
+#endif
+using MvvmDialogs.Samples.ViewModels;
 
-namespace WinUIGallery;
+namespace MvvmDialogs.Samples;
 
 public partial class App : Application
 {
-    private readonly IDialogService _dialogs;
+    public App() => InitializeComponent();
 
-    public App()
+    protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        InitializeComponent();
-        var locator = new GeneratedViewLocator();
-        var services = new ServiceCollection()
-            .AddSingleton<IDialogService>(provider => new DialogService(
-                new DialogManager(locator),
-                provider.GetService))
-            .AddTransient<MainViewModel>()
-            .AddTransient<DialogsTabViewModel>()
-            .AddTransient<FileDialogsTabViewModel>()
-            .AddTransient<PromptsTabViewModel>()
-            .AddTransient<ModalDialogViewModel>()
-            .AddTransient<ChildViewModel>()
-            .BuildServiceProvider();
-        _dialogs = services.GetRequiredService<IDialogService>();
+#if WINDOWS
+        RxAppBuilder.CreateReactiveUIBuilder().WithWinUI().BuildApp();
+#else
+        // ReactiveUI 28 has no Uno package, so its UI work is scheduled on the Uno dispatcher queue.
+        RxAppBuilder.CreateReactiveUIBuilder()
+            .WithMainThreadScheduler(DispatcherQueue.GetForCurrentThread().ToSequencer())
+            .WithCoreServices()
+            .BuildApp();
+#endif
+        var dialogs = Composition.Get<IDialogService>();
+        dialogs.Show(null, dialogs.CreateViewModel<MainViewModel>());
     }
-
-        protected override void OnLaunched(LaunchActivatedEventArgs args) =>
-        _dialogs.Show(null, _dialogs.CreateViewModel<MainViewModel>());
 }

@@ -10,16 +10,15 @@ public class AvaloniaDialogStorageFolderTests
     [InlineData(false)]
     public void LocalPath_FileUri_ReturnsFullPath(bool useRoot)
     {
-        var directory = Environment.CurrentDirectory;
-        var path = useRoot ? Path.GetPathRoot(directory)! : directory;
+        var root = OperatingSystem.IsWindows() ? @"C:\" : "/";
+        var path = useRoot ? root : Path.Combine(root, "Test files");
         var item = new Mock<IStorageFolder>();
         item.SetupGet(x => x.Path).Returns(new Uri(path));
-        var storage = new AvaloniaDialogStorageFolder(item.Object);
-        var expected = new DirectoryInfo(path).FullName;
+        using var storage = new AvaloniaDialogStorageFolder(item.Object);
 
         var localPath = storage.LocalPath;
 
-        Assert.Equal(expected, localPath);
+        Assert.Equal(path, localPath);
     }
 
     [Theory]
@@ -29,7 +28,7 @@ public class AvaloniaDialogStorageFolderTests
     {
         var item = new Mock<IStorageFolder>();
         item.SetupGet(x => x.Path).Returns(new Uri(path, kind));
-        var storage = new AvaloniaDialogStorageFolder(item.Object);
+        using var storage = new AvaloniaDialogStorageFolder(item.Object);
 
         var localPath = storage.LocalPath;
 

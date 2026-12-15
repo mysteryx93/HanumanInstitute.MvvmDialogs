@@ -59,7 +59,7 @@ internal static class FrameworkDialogsApi
         if (settings.AllowMultiple == true)
         {
             var files = await FilePicker.Default.PickMultipleAsync(options);
-            return files?.Select(file => (IDialogStorageFile)new PickerFile(file)).ToArray() ?? [];
+            return files?.Select(x => (IDialogStorageFile)new PickerFile(x)).ToArray() ?? [];
         }
 
         var file = await FilePicker.Default.PickAsync(options);

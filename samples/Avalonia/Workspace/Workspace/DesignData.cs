@@ -2,13 +2,15 @@ using MvvmDialogs.Samples.Workspace.ViewModels;
 
 namespace AvaloniaWorkspace;
 
+/// <summary>
+/// Provides the view models shown by the designer.
+/// </summary>
 public static class DesignData
 {
-    private static readonly ServiceProvider s_services = Composition.Configure();
+    // The view models as they are.
+    public static MainViewModel Main => Composition.Get<MainViewModel>();
 
-    public static MainViewModel Main => s_services.GetRequiredService<MainViewModel>();
+    public static PanelAViewModel PanelA => Composition.Get<PanelAViewModel>();
 
-    public static PanelAViewModel PanelA => s_services.GetRequiredService<PanelAViewModel>();
-
-    public static PanelBViewModel PanelB => s_services.GetRequiredService<PanelBViewModel>();
+    public static PanelBViewModel PanelB => Composition.Get<PanelBViewModel>();
 }

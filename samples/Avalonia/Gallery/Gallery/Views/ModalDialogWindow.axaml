@@ -1,0 +1,9 @@
+<Window x:Class="AvaloniaGallery.Views.ModalDialogWindow" xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:design="using:AvaloniaGallery"
+        d:DataContext="{x:Static design:DesignData.ModalDialog}"
+        xmlns:local="using:AvaloniaGallery.Views" Title="Modal dialog"
+        Width="360" SizeToContent="Height" WindowStartupLocation="CenterOwner">
+    <local:ModalDialogView />
+</Window>

@@ -1,17 +1,22 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <AssemblyName>WinUIGallery</AssemblyName>
-    <RootNamespace>WinUIGallery</RootNamespace>
+    <RootNamespace>MvvmDialogs.Samples</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <AdditionalFiles Include="ViewLocator.json" />
     <Compile Include="../../Avalonia/Gallery/Gallery/Models/Country*.cs"
              Link="Models/%(Filename)%(Extension)" />
     <Compile Include="../../Avalonia/Gallery/Gallery/ViewModels/SelectionViewModel.cs"
              Link="ViewModels/SelectionViewModel.cs" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
-    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <Compile Include="../../Avalonia/Gallery/Gallery/Services/MessageBoxDemo.cs" Link="Services/MessageBoxDemo.cs" />
+    <PackageReference Include="Splat.DependencyInjection.SourceGenerator" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
+    <PackageReference Include="ReactiveUI.WinUI" />
+    <PackageReference Include="ReactiveUI.SourceGenerators" />
     <PackageReference Include="Microsoft.WindowsAppSDK" />
+    <Compile Include="../../Avalonia/Gallery/Gallery/ViewModels/IAppPage.cs" Link="ViewModels/IAppPage.cs" />
+    <Compile Include="../../Avalonia/Gallery/Gallery/Controls/BreadcrumbItem.cs" Link="Controls/BreadcrumbItem.cs" />
+    <Compile Include="../../Avalonia/Gallery/Gallery/ViewModels/SiblingPageViewModel.cs" Link="ViewModels/SiblingPageViewModel.cs" />
     <ProjectReference Include="../../../src/MvvmDialogs.WinUI/MvvmDialogs.WinUI.csproj" />
     <ProjectReference Include="../../../src/MvvmDialogs.Generators/MvvmDialogs.Generators.csproj"
                       OutputItemType="Analyzer" ReferenceOutputAssembly="false" />

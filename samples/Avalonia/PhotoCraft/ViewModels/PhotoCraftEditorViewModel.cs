@@ -3,11 +3,10 @@ using ReactiveUI.Primitives;
 
 namespace MvvmDialogs.Samples.PhotoCraft;
 
-// Exposes the commands and current canvas state of one external editor.
-// The canvas controlled by the tab.
-// Opens the save picker in the DockPanel window.
-// The ViewModel of the launcher window.
-internal partial class PhotoCraftEditorViewModel(PhotoCraftDocument document, IDialogService dialogs, PhotoCraftWorkspaceViewModel owner)
+/// <summary>
+/// Exposes the commands and current canvas state of one external editor.
+/// </summary>
+public partial class PhotoCraftEditorViewModel(PhotoCraftDocument document, IDialogService dialogs, PhotoCraftWorkspaceViewModel owner)
     : ReactiveObject, IViewLoaded, IViewClosed, ICloseable, IActivable
 {
     private TaskCompletionSource<bool>? _close;

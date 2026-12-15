@@ -1,4 +1,4 @@
-namespace WinUIQuickstart.ViewModels;
+namespace MvvmDialogs.Samples.Quickstart.ViewModels;
 
 /// <summary>
 /// Adds a name to the list when the dialog is accepted.

@@ -3,21 +3,17 @@ using HanumanInstitute.MvvmDialogs.FrameworkDialogs;
 
 namespace HanumanInstitute.MvvmDialogs.Maui.Api;
 
-/// <summary>
-/// Presents the platform's writable destination picker.
-/// </summary>
+// Presents the platform's writable destination picker.
 internal static partial class NativeSavePicker
 {
-    /// <summary>
-    /// Gets the initial filename, applying the suggested filter or default extension when needed.
-    /// </summary>
-    /// <param name="settings">The save dialog settings.</param>
-    /// <returns>The initial filename.</returns>
-    /// <exception cref="ArgumentException">The suggested name or extension contains a path separator or invalid character.</exception>
+    // Gets the initial filename, applying the suggested filter or default extension when needed.
+    // The save dialog settings.
+    // The initial filename.
+    // The suggested name or extension contains a path separator or invalid character.
     internal static string GetSuggestedName(SaveFileDialogSettings settings)
     {
         var name = string.IsNullOrWhiteSpace(settings.SuggestedFileName) ? "document" : settings.SuggestedFileName;
-        var extension = settings.SuggestedFileType?.Extensions?.FirstOrDefault(value => value != "*") ?? settings.DefaultExtension;
+        var extension = settings.SuggestedFileType?.Extensions?.FirstOrDefault(x => x != "*") ?? settings.DefaultExtension;
         name = WithExtension(name, extension);
         return IsFileName(name) ? name : throw new ArgumentException("The suggested name must be a single filename.", nameof(settings));
     }

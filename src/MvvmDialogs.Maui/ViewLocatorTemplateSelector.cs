@@ -32,24 +32,10 @@ public class ViewLocatorTemplateSelector : DataTemplateSelector
     // The item to display.
     // The element that hosts the item.
     // The mapped template, or a text template when no content view is mapped.
+    /// <inheritdoc />
     protected override DataTemplate OnSelectTemplate(object item, BindableObject container)
     {
-        if (item is null || ViewLocator is not { } locator)
-        {
-            return _textTemplate;
-        }
-
-        ViewDefinition definition;
-        try
-        {
-            definition = locator.Locate(item);
-        }
-        catch (TypeLoadException)
-        {
-            return _textTemplate;
-        }
-
-        if (!definition.TypeDerivesFrom<View>())
+        if (ViewLocatorPresenter.LocateContentView(ViewLocator, item) is not { } definition)
         {
             return _textTemplate;
         }

@@ -1,0 +1,21 @@
+<UserControl x:Class="MvvmDialogs.Samples.SiblingPageView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:nav="using:HanumanInstitute.MvvmDialogs.WinUI.Navigation"
+             nav:PageNavigation.CacheMode="NoCache">
+    <ScrollViewer>
+        <StackPanel Padding="20" Spacing="12">
+            <TextBlock Text="{Binding Path=Title}" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Content="Inbox" Command="{Binding Path=ShowPageCommand}" CommandParameter="Inbox" />
+                <Button Content="Drafts" Command="{Binding Path=ShowPageCommand}" CommandParameter="Drafts" />
+                <Button Content="Sent" Command="{Binding Path=ShowPageCommand}" CommandParameter="Sent" />
+            </StackPanel>
+            <TextBox Text="{Binding Path=Note, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                     PlaceholderText="Leave a note in this folder" AutomationProperties.Name="Folder note" />
+            <TextBlock TextWrapping="Wrap" Text="Each folder in history keeps its view model and note. Revisit a folder to move it to the end of the list." />
+            <CheckBox Content="Replace current page" IsChecked="{Binding Path=ReplaceCurrent, Mode=TwoWay}" />
+            <TextBlock TextWrapping="Wrap" Text="Push keeps this folder in Back history. Replace removes it and its note when you switch folders." />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,6 +1,6 @@
 using Uno.UI.Hosting;
 
-namespace UnoGallery;
+namespace MvvmDialogs.Samples;
 
 public class Program
 {

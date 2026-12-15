@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>$(CurrentDotNetTargetFramework)-windows</TargetFramework>
+    <TargetFramework>$(DefaultTargetFramework)-windows</TargetFramework>
     <OutputType>Exe</OutputType>
     <UseWPF>true</UseWPF>
     <IsPackable>false</IsPackable>
@@ -8,6 +8,8 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Moq" />
+    <ProjectReference Include="../MvvmDialogs.Tests/MvvmDialogs.Tests.csproj" />
     <ProjectReference Include="../MvvmDialogs.Wpf/MvvmDialogs.Wpf.csproj" />
   </ItemGroup>
 </Project>

@@ -1,6 +1,5 @@
 <Application x:Class="AvaloniaGallery.App" xmlns="https://github.com/avaloniaui"
-             xmlns:vm="using:AvaloniaGallery.ViewModels" xmlns:views="using:AvaloniaGallery.Views"
-             xmlns:nav="using:HanumanInstitute.MvvmDialogs.Avalonia.Navigation"
+             xmlns:local="using:AvaloniaGallery"
              xmlns:samples="using:MvvmDialogs.Samples"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:fluent="using:FluentAvalonia.Styling" xmlns:host="using:DialogHostAvalonia"
@@ -22,17 +21,15 @@
         <DataTemplate DataType="samples:CountryViewModel" x:DataType="samples:CountryViewModel">
             <TextBlock Text="{Binding Label}" />
         </DataTemplate>
-        <DataTemplate DataType="vm:PromptViewModel">
-            <views:PromptView />
-        </DataTemplate>
-        <DataTemplate DataType="vm:OverlayViewModel">
-            <views:OverlayView />
-        </DataTemplate>
+        <!-- Resolves the other embedded views; Composition shares this instance with the dialog service. -->
+        <local:GeneratedViewLocator />
     </Application.DataTemplates>
     <Application.Styles>
         <fluent:FluentAvaloniaTheme />
-        <Style Selector="Window.navigation-root" x:DataType="nav:NavigationManager">
-            <Setter Property="Title" Value="{Binding ((vm:IAppPage)CurrentViewModel).Title, FallbackValue='MvvmDialogs Avalonia Gallery'}" />
+        <Style Selector="Window.navigation-window">
+            <Setter Property="Title" Value="MvvmDialogs Avalonia Gallery" />
+            <Setter Property="Width" Value="600" />
+            <Setter Property="Height" Value="450" />
         </Style>
         <Style Selector="Button">
             <Setter Property="Padding" Value="12,7" />

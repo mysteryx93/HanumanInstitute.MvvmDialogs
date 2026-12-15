@@ -11,10 +11,8 @@ public class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime && !Design.IsDesignMode)
         {
-            var locator = new GeneratedViewLocator();
-            var factory = new DialogFactory().AddMessageBox();
-            var dialogs = new DialogService(new DialogManager(locator, factory));
-            dialogs.Show(null, new PhotoCraftWorkspaceViewModel(dialogs));
+            var dialogs = Composition.Get<IDialogService>();
+            dialogs.Show(null, dialogs.CreateViewModel<PhotoCraftWorkspaceViewModel>());
         }
 
         base.OnFrameworkInitializationCompleted();

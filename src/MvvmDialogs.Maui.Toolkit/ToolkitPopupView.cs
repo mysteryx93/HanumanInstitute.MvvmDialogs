@@ -3,27 +3,46 @@ using CommunityToolkit.Maui.Views;
 
 namespace HanumanInstitute.MvvmDialogs.Maui.Toolkit;
 
-// Adapts one native popup to the dialog manager's view lifecycle.
-internal class ToolkitPopupView(Page page, IPopupOptions? options, CancellationToken lifetime) : IView
+/// <summary>
+/// Adapts one CommunityToolkit popup to the dialog manager's view lifecycle.
+/// Each instance presents one modal popup on the supplied page.
+/// </summary>
+/// <param name="page">The MAUI page that presents the popup.</param>
+/// <param name="options">The popup appearance and dismissal options.</param>
+/// <param name="lifetime">The token canceled when the host closes.</param>
+public class ToolkitPopupView(Page page, IPopupOptions? options, CancellationToken lifetime) : IView
 {
     private readonly Popup<bool?> _popup = new();
     private readonly TaskCompletionSource _opened = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource<bool?> _close = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+    /// <inheritdoc />
     public object RefObj => _popup;
+    /// <inheritdoc />
     public INotifyPropertyChanged? ViewModel => _popup.BindingContext as INotifyPropertyChanged;
+    /// <inheritdoc />
     public bool IsVisible { get; private set; }
+    /// <inheritdoc />
     public bool IsEnabled { get => _popup.IsEnabled; set => _popup.IsEnabled = value; }
+    /// <inheritdoc />
     public bool ClosingConfirmed { get; set; }
-    internal bool? Result { get; private set; }
+    /// <summary>
+    /// Gets the result returned when the popup closes.
+    /// </summary>
+    public bool? Result { get; private set; }
 
+    /// <inheritdoc />
     public event EventHandler? Loaded;
+    /// <inheritdoc />
     public event EventHandler<CancelEventArgs>? Closing;
+    /// <inheritdoc />
     public event EventHandler? Closed;
 
+    /// <inheritdoc />
     public void Initialize(INotifyPropertyChanged viewModel, ViewDefinition viewDef) =>
         InitializeExisting(viewModel, viewDef.Create());
 
+    /// <inheritdoc />
     public void InitializeExisting(INotifyPropertyChanged viewModel, object view)
     {
         _popup.Content = view as View ??
@@ -31,6 +50,8 @@ internal class ToolkitPopupView(Page page, IPopupOptions? options, CancellationT
         _popup.BindingContext = viewModel;
     }
 
+    /// <inheritdoc />
+    /// <exception cref="OperationCanceledException">The host lifetime was canceled.</exception>
     public async Task ShowDialogAsync(IView owner)
     {
         using var wait = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
@@ -86,6 +107,7 @@ internal class ToolkitPopupView(Page page, IPopupOptions? options, CancellationT
         }
     }
 
+    /// <inheritdoc />
     public void Close()
     {
         if (_close.Task.IsCompleted)
@@ -106,9 +128,17 @@ internal class ToolkitPopupView(Page page, IPopupOptions? options, CancellationT
         _close.TrySetResult((ViewModel as IModalDialogViewModel)?.DialogResult);
     }
 
+    /// <inheritdoc />
+    /// <exception cref="NotSupportedException">Toolkit popups are modal.</exception>
     public void Show(IView? owner) => throw new NotSupportedException("A MAUI Toolkit popup is modal.");
 
-    public void Activate() => _popup.Focus();
+    /// <inheritdoc />
+    public bool Activate()
+    {
+        // The popup already shows above its page; focus only moves the keyboard to it.
+        _popup.Focus();
+        return true;
+    }
 
     private void PopupOpened(object? sender, EventArgs args)
     {

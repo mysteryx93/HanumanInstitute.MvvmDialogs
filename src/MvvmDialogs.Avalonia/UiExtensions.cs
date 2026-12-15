@@ -25,25 +25,20 @@ public static class UiExtensions
     /// Creates a ViewNavigationWrapper around specified user control.
     /// </summary>
     /// <param name="view">The UserControl to get a wrapper for.</param>
-    /// <param name="navigationManager">The <see cref="INavigationManager"/> to set.</param>
-    /// <param name="closingHandler">An optional handler for close requests made through the wrapper.</param>
+    /// <param name="navigationManager">The navigation that presents the page.</param>
     /// <returns>A wrapper for a user control with an <see cref="INotifyPropertyChanged"/> data context, or null.</returns>
-    public static ViewNavigationWrapper? AsWrapper(this UserControl? view, INavigationManager navigationManager, ViewClosingHandler? closingHandler)
+    public static ViewNavigationWrapper? AsWrapper(this UserControl? view, NavigationManager navigationManager)
     {
         if (view?.DataContext is not INotifyPropertyChanged viewModel)
         {
             return null;
         }
-        if (navigationManager is NavigationManager manager)
+        var existing = navigationManager.Stack.FindOpenView(viewModel);
+        if (existing != null && ReferenceEquals(existing.Ref, view))
         {
-            var existing = manager.Stack.FindOpenView(viewModel);
-            if (existing != null && ReferenceEquals(existing.Ref, view) &&
-                (closingHandler == null || Equals(closingHandler, existing.ClosingHandler)))
-            {
-                return existing;
-            }
+            return existing;
         }
-        var wrapper = new ViewNavigationWrapper(navigationManager, closingHandler);
+        var wrapper = new ViewNavigationWrapper(navigationManager);
         wrapper.InitializeExisting(viewModel, view);
         return wrapper;
     }
@@ -73,30 +68,11 @@ public static class UiExtensions
     /// <param name="action">The action to run asynchronously.</param>
     /// <typeparam name="T">The return type of the action.</typeparam>
     /// <returns>The result of the action.</returns>
-    public static Task<T> RunUiAsync<T>(Func<T> action) => RunUiAsync(Dispatcher.UIThread, action, default);
+    public static Task<T> RunUiAsync<T>(Func<T> action) => Dispatcher.UIThread.InvokeAsync(action).GetTask();
 
-    // Queues an action at the specified priority and returns a task for its result.
-    internal static Task<T> RunUiAsync<T>(IDispatcher dispatcher, Func<T> action, DispatcherPriority priority)
-    {
-        if (dispatcher is Dispatcher nativeDispatcher)
-        {
-            return nativeDispatcher.InvokeAsync(action, priority).GetTask();
-        }
-
-        var completion = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
-        dispatcher.Post(
-            () =>
-            {
-                try
-                {
-                    completion.SetResult(action());
-                }
-                catch (Exception ex)
-                {
-                    completion.SetException(ex);
-                }
-            },
-            priority);
-        return completion.Task;
-    }
+    /// <summary>
+    /// Runs a synchronous action asynchronously on the UI thread.
+    /// </summary>
+    /// <param name="action">The action to run asynchronously.</param>
+    public static Task RunUiAsync(Action action) => Dispatcher.UIThread.InvokeAsync(action).GetTask();
 }

@@ -2,7 +2,7 @@ using Android.App;
 using Android.Content.PM;
 using Android.Views;
 
-namespace UnoWorkspace.Droid;
+namespace MvvmDialogs.Samples.Workspace.Droid;
 
 [Activity(
     MainLauncher = true,

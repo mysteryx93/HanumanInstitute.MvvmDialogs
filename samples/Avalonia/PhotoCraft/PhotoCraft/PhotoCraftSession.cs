@@ -6,8 +6,10 @@ using System.Threading;
 
 namespace MvvmDialogs.Samples.PhotoCraft;
 
-// Serializes requests and monitors the canvases in one PhotoCraft process.
-internal class PhotoCraftSession(IPhotoCraftProcess process)
+/// <summary>
+/// Serializes requests and monitors the canvases in one PhotoCraft process.
+/// </summary>
+public class PhotoCraftSession(IPhotoCraftProcess process)
 {
     private readonly SemaphoreSlim _access = new(1);
     private readonly HashSet<PhotoCraftDocument> _documents = [];

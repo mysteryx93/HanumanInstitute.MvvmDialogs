@@ -6,22 +6,16 @@
         mc:Ignorable="d"
         d:DataContext="{x:Static design:DesignData.Child}"
         Title="{Binding Title}" Width="380" SizeToContent="Height" WindowStartupLocation="CenterOwner">
-    <Window.Resources>
-        <BooleanToVisibilityConverter x:Key="ShowWhenTrue" />
-    </Window.Resources>
     <StackPanel Margin="20">
         <TextBlock Style="{StaticResource SectionTitle}" Text="{Binding Title}" />
-        <StackPanel>
-            <StackPanel>
-                <TextBlock Text="{Binding OpenDuration}" Margin="0,0,0,8" />
-                <WrapPanel>
-                    <Button Content="Open child" Command="{Binding OpenChildCommand}" />
-                    <Button Content="Open modal" Command="{Binding OpenModalCommand}" />
-                    <Button Content="Close" Command="{Binding CloseCommand}" />
-                </WrapPanel>
-                <TextBlock Text="{Binding OwnedDialogResult}" />
-            </StackPanel>
-        </StackPanel>
+        <TextBlock Text="{Binding OpenDuration}" Margin="0,0,0,8" />
+        <WrapPanel>
+            <Button Content="Show" Command="{Binding ShowChildCommand}" />
+            <Button Content="Show async" Command="{Binding ShowChildAndWaitCommand}" />
+            <Button Content="Open modal" Command="{Binding OpenModalCommand}" />
+            <Button Content="Close" Command="{Binding CloseCommand}" />
+        </WrapPanel>
         <CheckBox Content="Ask before closing" IsChecked="{Binding ConfirmClose}" />
+        <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
     </StackPanel>
 </Window>

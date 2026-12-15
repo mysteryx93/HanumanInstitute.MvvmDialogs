@@ -17,8 +17,7 @@
         </DockPanel>
         <ListBox Grid.Row="1" ItemsSource="{Binding Countries}"
                  AutomationProperties.Name="Countries" IsSynchronizedWithCurrentItem="False"
-                 SelectedItem="{Binding Countries.CurrentItem, Mode=TwoWay, UpdateSourceTrigger=Explicit}"
-                 SelectionChanged="OnCountrySelectionChanged" />
+                 SelectedItem="{Binding Countries.CurrentItem, Mode=TwoWay}" />
         <StackPanel Grid.Row="2" Margin="0,8,0,0">
             <TextBlock Text="{Binding SelectionStatus, Mode=OneWay}" TextWrapping="Wrap" />
             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">

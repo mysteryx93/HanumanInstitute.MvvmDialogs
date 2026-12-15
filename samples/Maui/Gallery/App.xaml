@@ -1,19 +1,23 @@
 <Application x:Class="MauiGallery.App"
              xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:local="clr-namespace:MauiGallery"
-             xmlns:md="clr-namespace:HanumanInstitute.MvvmDialogs.Maui;assembly=HanumanInstitute.MvvmDialogs.Maui">
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
     <Application.Resources>
-        <local:GeneratedViewLocator x:Key="ViewLocator" />
-        <md:ViewLocatorTemplateSelector x:Key="ViewTemplates" ViewLocator="{StaticResource ViewLocator}" />
+        <!-- Each navigation window: its binding context is its NavigationManager. -->
+        <Style TargetType="Window" Class="navigation-window">
+            <Setter Property="Title" Value="MvvmDialogs MAUI Gallery" />
+            <Setter Property="Width" Value="680" />
+            <Setter Property="Height" Value="520" />
+        </Style>
+        <!-- WinUI's checkbox keeps room for a caption of its own; the captions here are separate labels. -->
+        <Style TargetType="CheckBox">
+            <Setter Property="MinimumWidthRequest" Value="{OnPlatform WinUI=0, Default=-1}" />
+            <Setter Property="WidthRequest" Value="{OnPlatform WinUI=32, Default=-1}" />
+        </Style>
         <Style x:Key="GalleryResultText" TargetType="Label">
             <Setter Property="TextColor" Value="{AppThemeBinding Light=#176536, Dark=#83DBA2}" />
         </Style>
         <Style x:Key="GalleryListRow" TargetType="Label">
             <Setter Property="Padding" Value="0,4" />
-        </Style>
-        <Style TargetType="CollectionView">
-            <Setter Property="ItemTemplate" Value="{StaticResource ViewTemplates}" />
         </Style>
     </Application.Resources>
 </Application>

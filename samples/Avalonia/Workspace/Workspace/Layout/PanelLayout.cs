@@ -4,8 +4,10 @@ using System.Linq;
 
 namespace MvvmDialogs.Samples.Workspace.Layout;
 
-// Arranges floating and edge-docked panels around the document area.
-internal class PanelLayout
+/// <summary>
+/// Arranges floating and edge-docked panels around the document area.
+/// </summary>
+public class PanelLayout
 {
     private const float DefaultWidth = 240;
     private const float DefaultHeight = 130;
@@ -15,10 +17,16 @@ internal class PanelLayout
     private int _dockOrder;
     private SizeF _documentSize;
 
-    internal SizeF SurfaceSize { get; set; }
+    /// <summary>
+    /// Gets or sets the size available for panels and documents.
+    /// </summary>
+    public SizeF SurfaceSize { get; set; }
 
-    // Lays out the panels in the workspace and returns the remaining document area.
-    internal RectangleF Arrange(IEnumerable<PanelPlacement> panels)
+    /// <summary>
+    /// Arranges floating and docked panels within the workspace.
+    /// </summary>
+    /// <returns>The area available for documents after docking.</returns>
+    public RectangleF Arrange(IEnumerable<PanelPlacement> panels)
     {
         var documents = new RectangleF(PointF.Empty, SurfaceSize);
         var index = 0;
@@ -43,8 +51,10 @@ internal class PanelLayout
         return documents;
     }
 
-    // Docks a floating panel when the document area has space for a strip.
-    internal void Dock(PanelPlacement panel, PanelDockEdge edge, RectangleF documents)
+    /// <summary>
+    /// Docks a floating panel when the document area has space for a strip.
+    /// </summary>
+    public void Dock(PanelPlacement panel, PanelDockEdge edge, RectangleF documents)
     {
         if (documents.IsEmpty)
         {
@@ -81,8 +91,11 @@ internal class PanelLayout
         }
     }
 
-    // Starts moving a panel and returns its bounds after undocking.
-    internal RectangleF BeginMove(PanelPlacement panel, PointF? pointer, RectangleF displayed)
+    /// <summary>
+    /// Starts moving a panel, undocking it if necessary.
+    /// </summary>
+    /// <returns>The floating bounds to use as the drag origin.</returns>
+    public RectangleF BeginMove(PanelPlacement panel, PointF? pointer, RectangleF displayed)
     {
         if (panel.DockEdge == null)
         {
@@ -104,16 +117,20 @@ internal class PanelLayout
         return panel.FloatingBounds;
     }
 
-    // Moves a floating panel within the workspace.
-    internal void Move(PanelPlacement panel, RectangleF origin, SizeF delta)
+    /// <summary>
+    /// Moves a floating panel within the workspace.
+    /// </summary>
+    public void Move(PanelPlacement panel, RectangleF origin, SizeF delta)
     {
         origin.Offset(delta.Width, delta.Height);
         panel.FloatingBounds = Fit(origin);
     }
 
-    // Finds the docking edge from the pointer and the dragged panel's bounds.
-    // Whether the gesture supplied an absolute pointer location.
-    internal PanelDockEdge? GetDropEdge(RectangleF origin, PointF start, PointF pointer, bool usePointer = true)
+    /// <summary>
+    /// Finds the docking edge from the pointer and the dragged panel's bounds.
+    /// </summary>
+    /// <returns>The nearest docking edge in range, or null if none is in range.</returns>
+    public PanelDockEdge? GetDropEdge(RectangleF origin, PointF start, PointF pointer, bool usePointer = true)
     {
         var dx = pointer.X - start.X;
         var dy = pointer.Y - start.Y;
@@ -139,8 +156,10 @@ internal class PanelLayout
         return towardEdge && panelDistance <= 0 ? Math.Min(pointerDistance.Value, panelDistance) : pointerDistance.Value;
     }
 
-    // Resizes a floating panel or changes its requested dock thickness.
-    internal void Resize(PanelPlacement panel, RectangleF origin, SizeF delta, SizeF preferredSize)
+    /// <summary>
+    /// Resizes a floating panel or changes its requested dock thickness.
+    /// </summary>
+    public void Resize(PanelPlacement panel, RectangleF origin, SizeF delta, SizeF preferredSize)
     {
         var floating = panel.FloatingBounds;
         if (panel.DockEdge is PanelDockEdge.Left or PanelDockEdge.Right)

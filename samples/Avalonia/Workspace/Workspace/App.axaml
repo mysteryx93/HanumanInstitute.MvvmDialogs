@@ -1,21 +1,13 @@
 <Application x:Class="AvaloniaWorkspace.App" xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:views="using:AvaloniaWorkspace.Views"
-             xmlns:vm="using:MvvmDialogs.Samples.Workspace.ViewModels">
+             xmlns:local="using:AvaloniaWorkspace">
     <Application.DataTemplates>
-        <DataTemplate DataType="vm:PanelAViewModel">
-            <views:PanelAView />
-        </DataTemplate>
-        <DataTemplate DataType="vm:PanelBViewModel">
-            <views:PanelBView />
-        </DataTemplate>
-        <DataTemplate DataType="vm:DocumentViewModel">
-            <views:DocumentTabView />
-        </DataTemplate>
+        <!-- Resolves the documents and panels; Composition shares this instance with the dialog service. -->
+        <local:ViewLocator />
     </Application.DataTemplates>
     <Application.Styles>
         <FluentTheme />
-        <Style Selector="Window.navigation-root">
+        <Style Selector="Window.navigation-window">
             <Setter Property="Title" Value="Workspace demo" />
             <Setter Property="Width" Value="1100" />
             <Setter Property="Height" Value="700" />

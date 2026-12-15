@@ -5,7 +5,7 @@ namespace MvvmDialogs.Samples.Workspace.Views;
 /// <summary>
 /// Shows the workspace placeholder when there are no open documents.
 /// </summary>
-public class EmptyDocumentsVisibilityConverter : IValueConverter
+public partial class EmptyDocumentsVisibilityConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, string language) =>
         value is 0 ? Visibility.Visible : Visibility.Collapsed;

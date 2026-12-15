@@ -1,34 +1,30 @@
-using System.Threading;
 using CommunityToolkit.Maui;
 using HanumanInstitute.MvvmDialogs.Maui.Toolkit;
 using MauiGallery.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Maui.Controls.Hosting;
-using MvvmDialogs.Samples.Maui;
-using ReactiveUI.Primitives.Concurrency;
+using ReactiveUI.Builder;
+using Syncfusion.Maui.Toolkit.Hosting;
 #if WINDOWS
 using Microsoft.Maui.LifecycleEvents;
 #endif
 
 namespace MauiGallery;
 
+/// <summary>
+/// Configures the MAUI app and its services.
+/// </summary>
 public static class MauiProgram
 {
     public static MauiApp CreateMauiApp()
     {
-        if (SynchronizationContext.Current is { } uiContext)
-        {
-            RxSchedulers.MainThreadScheduler = new SynchronizationContextSequencer(uiContext);
-        }
-
-        var builder = MauiApp.CreateBuilder().UseMauiApp<App>().UseMauiCommunityToolkit();
-        CheckBoxSizing.UseCompactCheckBoxes();
+        var builder = MauiApp.CreateBuilder().UseMauiApp<App>().UseMauiCommunityToolkit().ConfigureSyncfusionToolkit()
+            .UseReactiveUI(rx => rx.WithMaui());
 #if WINDOWS
         builder.ConfigureLifecycleEvents(events => events.AddWindows(windows =>
             windows.OnWindowCreated(x => x.ExtendsContentIntoTitleBar = false)));
 #endif
-        builder.Logging.AddDebug();
         builder.Services.AddSingleton<IDialogService>(services =>
         {
             var factory = new DialogFactory();
@@ -38,11 +34,18 @@ public static class MauiProgram
                     "vpy",
                     mimeType: OperatingSystem.IsAndroid() ? "application/octet-stream" : "text/x-vapoursynth",
                     appleType: "org.hanumaninstitute.mvvmdialogs.vapoursynth-script"));
-            var locator = (IViewLocator)Application.Current!.Resources["ViewLocator"];
+            // Each navigation window shows its pages with a corner Back button and a breadcrumb.
+            // App.xaml styles the window through its navigation-window style class.
+            // The generator finds NavigationManagerView by name, so it needs no registration.
+            // locator.Register<NavigationManager, NavigationManagerView>();
+            // MvvmDialogs logs at Debug level; the Debug provider writes to the attached debugger's output.
+            var logger = LoggerFactory.Create(x => x.AddDebug().SetMinimumLevel(LogLevel.Debug))
+                .CreateLogger<DialogManager>();
             var manager = new DialogManager(
-                locator,
+                new GeneratedViewLocator(),
                 factory.AddToolkit(),
-                logger: services.GetRequiredService<ILogger<DialogManager>>());
+                logger: logger,
+                pageTransition: new PageTransition { Duration = 200, SlideDistance = 48 });
             return new DialogService(manager, services.GetService);
         });
         builder.Services

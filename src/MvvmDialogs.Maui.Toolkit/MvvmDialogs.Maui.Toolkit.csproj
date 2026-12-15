@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFrameworks>$(CurrentDotNetTargetFramework);$(LtsDotNetTargetFramework);$(CurrentDotNetTargetFramework)-windows10.0.19041.0;$(LtsDotNetTargetFramework)-windows10.0.19041.0</TargetFrameworks>
+    <TargetFrameworks>net10.0;net10.0-windows10.0.19041.0;$(DefaultTargetFramework);$(DefaultTargetFramework)-windows10.0.19041.0</TargetFrameworks>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <AssemblyName>HanumanInstitute.MvvmDialogs.Maui.Toolkit</AssemblyName>
     <RootNamespace>HanumanInstitute.MvvmDialogs.Maui.Toolkit</RootNamespace>

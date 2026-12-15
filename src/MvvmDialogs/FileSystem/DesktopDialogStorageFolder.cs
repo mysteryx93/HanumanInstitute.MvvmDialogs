@@ -4,7 +4,7 @@ namespace HanumanInstitute.MvvmDialogs.FileSystem;
 public class DesktopDialogStorageFolder : DesktopDialogStorageItem, IDialogStorageFolder
 {
     /// <summary>
-    /// Returns file system information about the file.
+    /// Returns file system information about the folder.
     /// </summary>
     public DirectoryInfo Info { get; }
 
@@ -44,7 +44,7 @@ public class DesktopDialogStorageFolder : DesktopDialogStorageItem, IDialogStora
     /// <inheritdoc />
     public Task<IDialogStorageFile?> GetFileAsync(string name)
     {
-        var path = System.IO.Path.Combine(Info.FullName, name);
+        var path = ChildPath(name);
         if (!File.Exists(path))
         {
             return Task.FromResult<IDialogStorageFile?>(null);
@@ -55,7 +55,7 @@ public class DesktopDialogStorageFolder : DesktopDialogStorageItem, IDialogStora
     /// <inheritdoc />
     public Task<IDialogStorageFolder?> GetFolderAsync(string name)
     {
-        var path = System.IO.Path.Combine(Info.FullName, name);
+        var path = ChildPath(name);
         if (!Directory.Exists(path))
         {
             return Task.FromResult<IDialogStorageFolder?>(null);
@@ -66,7 +66,7 @@ public class DesktopDialogStorageFolder : DesktopDialogStorageItem, IDialogStora
     /// <inheritdoc />
     public Task<IDialogStorageFile?> CreateFileAsync(string name)
     {
-        var path = System.IO.Path.Combine(Info.FullName, name);
+        var path = ChildPath(name);
         // File.Create keeps the file open until the stream is disposed.
         using var created = File.Create(path);
         return Task.FromResult<IDialogStorageFile?>(new DesktopDialogStorageFile(path));
@@ -75,9 +75,19 @@ public class DesktopDialogStorageFolder : DesktopDialogStorageItem, IDialogStora
     /// <inheritdoc />
     public Task<IDialogStorageFolder?> CreateFolderAsync(string name)
     {
-        var path = System.IO.Path.Combine(Info.FullName, name);
+        var path = ChildPath(name);
         var created = Directory.CreateDirectory(path);
         return Task.FromResult<IDialogStorageFolder?>(new DesktopDialogStorageFolder(created));
+    }
+
+    // A child name must not redirect a lookup or a truncating create to another directory.
+    private string ChildPath(string name)
+    {
+        if (string.IsNullOrEmpty(name) || name is "." or ".." || name.IndexOfAny(System.IO.Path.GetInvalidFileNameChars()) >= 0)
+        {
+            throw new ArgumentException("A single filename or folder name is required.", nameof(name));
+        }
+        return System.IO.Path.Combine(Info.FullName, name);
     }
 
     /// <inheritdoc />
