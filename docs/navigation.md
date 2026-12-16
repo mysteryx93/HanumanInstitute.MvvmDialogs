@@ -6,6 +6,8 @@ Avalonia, WinUI, Uno and MAUI support single-page navigation. You call show on V
 
 A multi-step wizard shown as a chain of modal pages can return to any earlier step by closing the step after it, or leave entirely by closing its first step.
 
+You can add dialogs and popups to the Back chain through navigation's `CancellableActions.RunAsync`.
+
 Load the destination’s data before showing it so the current page stays visible while it loads:
 
 ```csharp
@@ -50,6 +52,20 @@ public partial class EditorViewModel(IDialogService dialogs) : ObservableObject,
 - **Reset**: Make the destination the only page in history and cancel pending modal results from retired pages.
 - **NewWindow**: Open the destination in a new window whose history starts with it (desktop navigation only).
 
+Use Back or `Close` to let a ViewModel veto closing through `IViewClosing`. `Replace` and `Reset` remove pages directly.
+
+With page navigation on desktop, each window has its own navigation. The first page shown without an owner opens the main window; later ownerless pages navigate in the main window, and a page shown with an owner navigates in the owner's window. `Show(owner, viewModel, NavigationAction.NewWindow)` opens another window whose history starts with that page. A single-view application has one navigation, and `NewWindow` throws `NotSupportedException`.
+
+`DialogManager.OpensWindows` indicates whether the manager supports `NewWindow`. `DialogManager.Navigations` lists open navigation hosts in opening order.
+
+## Custom layout
+
+Place a `NavigationPresenter` in the layout where the pages should appear. The layout receives its host's `NavigationManager` as its data context. A Back button can bind to `CanGoBack` and call `GoBackAsync()`. [Register the layout](viewlocator.md#navigation-views) with `RegisterNavigationLayout<TLayout>()`.
+
+To present pages yourself, implement `INavigationTransition` on the layout and display the manager's `CurrentView`.
+
+To choose a layout or window separately for each navigation, override `CreateNavigationView` or `CreateNavigationWindow` on the platform's `DialogManager`.
+
 ## View cache
 
 In navigation mode, views are cached after navigating away. History keeps the view model; the view can be recreated from it.
@@ -60,7 +76,7 @@ In navigation mode, views are cached after navigating away. History keeps the vi
 
 The default is `WeakCache` on most platforms and `NoCache` on Godot. Set the default on `DialogManager.DefaultViewCacheMode`.
 
-To override it for one view, set `PageNavigation.ViewCacheMode` in XAML:
+To override it for one view, set `PageNavigation.ViewCacheMode` in XAML.
 
 ```xml
 <UserControl xmlns="https://github.com/avaloniaui"
@@ -70,7 +86,7 @@ To override it for one view, set `PageNavigation.ViewCacheMode` in XAML:
 
 ## Transitions
 
-Set the app-wide animation on the platform `DialogManager` you pass to `DialogService`:
+Set the app-wide animation on the platform `DialogManager` you pass to `DialogService`.
 
 ```csharp
 var manager = new DialogManager
@@ -102,5 +118,9 @@ To override the window's animation for one page, set `PageNavigation.Transition`
 Set a window's `PageTransition` to `null` to use `DialogManager.DefaultPageTransition` again.
 
 To skip animation, use `NullTransition.Instance` in code, or `<nav:NullTransition />` in XAML.
+
+WinUI, Uno and MAUI provide `PageTransition`. `Duration` is in milliseconds. `Fade` is enabled by default, and `SlideDistance` controls horizontal travel. Set it to zero for a fade alone.
+
+`Show` starts presentation and `ShowAsync` waits for the opening transition. With an animation configured, modal pages animate when they open and close. A page change requested during a transition waits for it to finish. Back requests during a transition leave page history unchanged.
 
 Each page remembers its declared transition even after its view is released. When several pages close together, the transition for the oldest closing page plays once in reverse.

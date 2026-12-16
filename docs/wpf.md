@@ -30,7 +30,7 @@ public partial class App : Application
 
 [CollectionView](collectionview.md): Selection and document workspaces for `ListBox` and `TabControl`.
 
-[Data templates](templates.md): Render embedded views with `Application.DataTemplates`.
+[Data templates](templates.md): Render embedded views with `Application.Resources`.
 
 [Dialog service](dialogs.md): Child windows, dialogs, pickers, and message boxes.
 
@@ -45,7 +45,9 @@ var child = dialogService.CreateViewModel<AddNameViewModel>();
 return dialogService.ShowDialog(this, child);
 ```
 
-While all async show methods can be called from background threads, WPF sync methods must be called from the UI thread. Use the async methods if you need to use from a background thread.
+Call synchronous `ShowDialog` and synchronous pickers on the UI thread.
+
+To handle synchronous framework dialogs in a custom factory, derive from `DialogFactorySyncBase` or the WPF `DialogFactory` and override `ShowDialog`.
 
 ## Picker options
 

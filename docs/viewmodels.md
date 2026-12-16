@@ -62,13 +62,11 @@ When [WorkspaceCollectionView](collectionview.md) invokes a tab’s close callba
 
 ### CloseCoordinator
 
-Let's say you have an application open with 5 document tabs. Closing can ask whether to save or veto each document closure before closing the app.
+When you close a view that owns other views, the dialog manager asks the child views to close before asking their owner. Each ViewModel can veto through `IViewClosing`. The window's Close button follows the same process as `dialogService.Close(viewModel)` where the platform supports it.
 
-On desktop, the dialog manager asks each managed descendant to close before closing its owner. The window's Close button and `dialogService.Close(ownerViewModel)` request the same sequence. In single-page navigation, closing a page that owns modal pages asks those pages for approval.
+In page navigation, the dialog manager gets approval from all affected pages before removing any. Child windows in WPF and Avalonia close one at a time after approval, so a veto leaves the remaining windows open. In Avalonia, child windows participate when the owner's `ClosingBehavior` is `OwnerAndChildWindows`.
 
-On desktop, the children close one by one after confirmation. In single-page navigation, the closure waits until all children are confirmed.
-
-On Avalonia desktop, the dialog manager checks descendants only when the owner window’s `ClosingBehavior` is `OwnerAndChildWindows`.
+For example, a window with document tabs can let each tab save changes or veto the close. If the tabs use `WorkspaceCollectionView`, use `e.Cancel = !await Documents.RequestCloseAllAsync()` in the containing ViewModel's `OnClosingAsync`.
 
 ## Custom views
 

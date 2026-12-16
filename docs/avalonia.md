@@ -31,8 +31,6 @@ public partial class App : Application
 }
 ```
 
-With ReactiveUI and Splat, pass the Splat resolver’s `GetService` method as `viewModelFactory`. See the [Gallery’s Splat registration](../samples/Avalonia/Gallery/Gallery/Composition.cs#L49).
-
 [ViewLocator](viewlocator.md): Map ViewModels to windows and navigation controls.
 
 [ViewModels](viewmodels.md): Modal results, lifecycle events, and close vetoes.
@@ -68,103 +66,47 @@ For custom overlays, use `owner.RunOverlayAsync` to present on the owner's `TopL
 
 ## Navigation host
 
-The dialog manager creates a `NavigationRootWindow` for desktop page navigation and a `NavigationRoot` for mobile and browser apps. Both display the navigation manager's `CurrentView`.
+On desktop, the default navigation window has the `navigation-window` style class. In a single-view application, the navigation layout is the main view.
 
 ### Window appearance
-
-Define an interface in your app for pages that supply a window title.
-
-```csharp
-public interface IAppPage
-{
-    string Title { get; }
-}
-```
 
 Add a window style in `App.axaml`.
 
 ```xml
-<Application xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:nav="using:HanumanInstitute.MvvmDialogs.Avalonia.Navigation"
-             xmlns:vm="using:MyApp.ViewModels">
+<Application xmlns="https://github.com/avaloniaui">
     <Application.Styles>
-        <Style Selector="Window.navigation-root" x:DataType="nav:NavigationManager">
+        <Style Selector="Window.navigation-window">
             <Setter Property="Width" Value="1100" />
             <Setter Property="Height" Value="700" />
-            <Setter Property="Title"
-                    Value="{Binding ((vm:IAppPage)CurrentViewModel).Title, FallbackValue=Workspace}" />
+            <Setter Property="Title" Value="Workspace" />
         </Style>
     </Application.Styles>
 </Application>
 ```
 
-The root's data context is the navigation manager. The title follows pages that implement `IAppPage` and uses the fallback for other pages. Use `DialogManager.NavigationWindow` when you need the native window from code.
+The window's data context is its navigation manager. Use `NavigationManager.Window` when you need the window from code.
 
 ### Navigation animations
 
-Pass an Avalonia transition to animate the built-in presenter.
+Set an Avalonia `IPageTransition` as the default at startup, or set `PageNavigation.Transition` on a view to give it its own animation.
 
 ```csharp
-var manager = new DialogManager(
-    viewLocator: locator,
-    navigationTransition: new PageSlide(TimeSpan.FromMilliseconds(180)));
+var manager = new DialogManager(viewLocator: locator)
+{
+    DefaultPageTransition = new Avalonia.Animation.PageSlide(TimeSpan.FromMilliseconds(180))
+};
 ```
-
-`ShowAsync` animates a non-modal opening. `ShowDialogAsync` animates a modal opening and its dismissal. `GoBackAsync` reverses the transition when returning to a previous page. `Show` opens immediately.
-
-### Custom layout and Back
-
-Create a navigation layout with a Back button.
-
-MyNavigationHost.axaml
 
 ```xml
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:nav="using:HanumanInstitute.MvvmDialogs.Avalonia.Navigation"
-             x:Class="MyApp.Views.MyNavigationHost"
-             x:DataType="nav:NavigationManager">
-    <Grid>
-        <nav:NavigationPresenter x:Name="PagePresenter" />
-        <Button Content="Back" HorizontalAlignment="Right" VerticalAlignment="Top"
-                IsEnabled="{Binding CanGoBack}" Click="GoBack" />
-    </Grid>
+             x:Class="MyApp.Views.SettingsView">
+    <nav:PageNavigation.Transition>
+        <CrossFade Duration="0:0:0.25" />
+    </nav:PageNavigation.Transition>
 </UserControl>
 ```
-
-MyNavigationHost.axaml.cs
-
-```csharp
-public partial class MyNavigationHost : UserControl, INavigationHost
-{
-    public MyNavigationHost() => InitializeComponent();
-    public NavigationPresenter NavigationPresenter => PagePresenter;
-
-    public async void GoBack(object? sender, RoutedEventArgs e) =>
-        await ((INavigationManager)DataContext!).GoBackAsync();
-}
-```
-
-Pass the layout and animation to the dialog manager. On desktop, the manager places the layout inside a `NavigationRootWindow`. You can then configure it via `Window.navigation-root` app style or `DialogManager.NavigationWindow`. In a single-view application, it uses the layout directly as the main view.
-
-```csharp
-var manager = new DialogManager(
-    viewLocator: locator,
-    customNavigationRoot: new MyNavigationHost(),
-    navigationTransition: new PageSlide(TimeSpan.FromMilliseconds(180)));
-```
-
-To use your own desktop `Window`, choose the root according to the application lifetime.
-
-```csharp
-var host = new MyNavigationHost();
-Control root = Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime
-    ? new MyNavigationWindow { Content = host } : host;
-var manager = new DialogManager(customNavigationRoot: root);
-```
-
-Set `PageTransition` on the presenter to override the manager's animation. A custom root or window content can implement `INavigationTransition` to handle the transition itself.
 
 ## Message boxes
 
