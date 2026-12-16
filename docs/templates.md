@@ -1,6 +1,6 @@
 # Data templates
 
-In Avalonia, WPF, WinUI, Uno, and MAUI, a XAML data template displays a ViewModel inside an existing view.
+XAML data templates allow displaying a ViewModel directly inside a view.
 
 ## ViewModel lifecycle
 
@@ -60,30 +60,63 @@ Use the [ViewLocator](viewlocator.md) to bind ViewModel types to their Views. Wi
 
 Add the resources to `App.xaml` to resolve views by convention.
 
-To share the locator with the dialog service, pass `(IViewLocator)Resources["ViewLocator"]` to `DialogManager` in your app startup.
+To share the locator with the dialog service, below are samples of how to get it from app resources in your app startup.
+
+To show a located view inside a layout of your own, place a `ViewLocatorPresenter` and set its `ViewLocator`. It displays the view of its data context in WPF, WinUI, Uno and MAUI.
 
 ### Avalonia
-
 
 ```xml
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:md="using:HanumanInstitute.MvvmDialogs.Avalonia">
-    <Application.Resources>
-        <!-- Your ViewLocator goes here -->
-        <md:ViewLocatorBase x:Key="ViewLocator" />
-    </Application.Resources>
     <Application.DataTemplates>
-        <StaticResource ResourceKey="ViewLocator" />
+        <!-- Your ViewLocator goes here -->
+        <md:ViewLocatorBase />
     </Application.DataTemplates>
 </Application>
 ```
 
+```csharp
+var locator = Application.Current?.DataTemplates.OfType<ViewLocatorBase>().FirstOrDefault() ?? new ViewLocatorBase();
+```
+
+### WPF
+
+```xml
+<Application xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:md="clr-namespace:HanumanInstitute.MvvmDialogs.Wpf;assembly=HanumanInstitute.MvvmDialogs.Wpf">
+    <Application.Resources>
+        <!-- Your ViewLocator goes here -->
+        <md:ViewLocatorBase x:Key="ViewLocator" />
+        <md:ViewLocatorTemplateSelector x:Key="ViewTemplates" ViewLocator="{StaticResource ViewLocator}">
+            <md:ViewLocatorTemplateSelector.Template>
+                <DataTemplate>
+                    <md:ViewLocatorPresenter ViewLocator="{StaticResource ViewLocator}" />
+                </DataTemplate>
+            </md:ViewLocatorTemplateSelector.Template>
+        </md:ViewLocatorTemplateSelector>
+        <Style TargetType="ContentControl">
+            <Setter Property="ContentTemplateSelector" Value="{StaticResource ViewTemplates}" />
+        </Style>
+        <Style TargetType="ListBox">
+            <Setter Property="ItemTemplateSelector" Value="{StaticResource ViewTemplates}" />
+        </Style>
+        <Style TargetType="TabControl">
+            <Setter Property="ContentTemplateSelector" Value="{StaticResource ViewTemplates}" />
+        </Style>
+    </Application.Resources>
+</Application>
+```
+
+```csharp
+var locator = (ViewLocatorBase?)Application.Current?.TryFindResource("ViewLocator") ?? new();
+```
 
 ### WinUI and Uno
 
 ```xml
-<!-- Uno: xmlns:md="using:HanumanInstitute.MvvmDialogs.Uno" -->
 <Application xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:md="using:HanumanInstitute.MvvmDialogs.WinUI">
@@ -112,6 +145,10 @@ To share the locator with the dialog service, pass `(IViewLocator)Resources["Vie
 </Application>
 ```
 
+```csharp
+var locator = Application.Current.Resources.TryGetValue("ViewLocator", out var resource) ? (ViewLocatorBase)resource : new();
+```
+
 ### .NET MAUI
 
 ```xml
@@ -127,4 +164,8 @@ To share the locator with the dialog service, pass `(IViewLocator)Resources["Vie
         </Style>
     </Application.Resources>
 </Application>
+```
+
+```csharp
+var locator = Application.Current!.Resources.TryGetValue("ViewLocator", out var resource) ? (ViewLocatorBase)resource : new();
 ```
