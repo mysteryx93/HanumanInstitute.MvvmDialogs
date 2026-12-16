@@ -34,6 +34,8 @@ public class NavigationStack<TPage, TView>
     /// </summary>
     public INavigationTransition? Transition { get; set; }
 
+    internal Func<object?>? GetFallbackTransition { get; set; }
+
     /// <summary>
     /// Gets or sets the logger that receives navigation events, such as the host's DialogManager.Logger.
     /// </summary>
@@ -486,7 +488,9 @@ public class NavigationStack<TPage, TView>
             {
                 return Handoff();
             }
-            await transition.TransitionAsync(new NavigationTransitionContext(Handoff, forward, pageTransition), token);
+            var getFallbackTransition = GetFallbackTransition;
+            var context = new NavigationTransitionContext(Handoff, forward, () => pageTransition() ?? getFallbackTransition?.Invoke());
+            await transition.TransitionAsync(context, token);
             token.ThrowIfCancellationRequested();
             if (accepting)
             {
@@ -592,7 +596,7 @@ public class NavigationStack<TPage, TView>
             if (page.Ref is { } view && !ReferenceEquals(_host.CurrentView, view))
             {
                 page.ReadDeclarations(view);
-                if (page.CacheView == NavigationCacheMode.NoCache)
+                if (page.ViewCacheMode == NavigationViewCacheMode.NoCache)
                 {
                     page.ReleaseView();
                 }

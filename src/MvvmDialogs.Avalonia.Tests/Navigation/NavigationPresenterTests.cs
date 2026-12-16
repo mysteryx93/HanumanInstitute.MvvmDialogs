@@ -29,7 +29,7 @@ public class NavigationPresenterTests : IAsyncDisposable
                 root.NavigationPresenter.PageTransition = own;
             }
             var window = new Window { Content = root, Width = 600, Height = 450 };
-            var manager = new DialogManager(LayoutLocator(root), pageTransition: supplied);
+            var manager = new DialogManager(LayoutLocator(root)) { DefaultPageTransition = supplied };
             var first = new FirstViewModel();
             var second = new SecondViewModel();
             manager.Show(null, first);
@@ -57,7 +57,7 @@ public class NavigationPresenterTests : IAsyncDisposable
         {
             var supplied = new FakePageTransition();
             var root = new FakeCustomTransitionLayout();
-            var manager = new DialogManager(LayoutLocator(root), pageTransition: supplied);
+            var manager = new DialogManager(LayoutLocator(root)) { DefaultPageTransition = supplied };
             var first = new FirstViewModel();
             var second = new SecondViewModel();
             manager.Show(null, first);
@@ -102,8 +102,7 @@ public class NavigationPresenterTests : IAsyncDisposable
             var transition = new FakePageTransition();
             Control root = desktop ? NewNavigationWindow() : new NavigationPresenter();
             var window = (root as Window) ?? new Window { Content = root, Width = 600, Height = 450 };
-            var manager = new DialogManager(
-                LayoutLocator(root), pageTransition: transition);
+            var manager = new DialogManager(LayoutLocator(root)) { DefaultPageTransition = transition };
             var first = new FirstViewModel();
             var second = new SecondViewModel();
             manager.Show(null, first);
@@ -221,7 +220,7 @@ public class NavigationPresenterTests : IAsyncDisposable
             var own = new FakePageTransition();
             var host = new FakePageTransition();
             var window = NewNavigationWindow();
-            var manager = new DialogManager(LayoutLocator(window), pageTransition: host);
+            var manager = new DialogManager(LayoutLocator(window)) { DefaultPageTransition = host };
             var service = new DialogService(manager);
             var first = new FirstViewModel();
             var second = new SecondViewModel();

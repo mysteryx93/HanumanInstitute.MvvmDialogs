@@ -27,6 +27,10 @@ public class NavigationManager : NavigationManagerBase<ViewNavigationWrapper, Us
     {
     }
 
+    /// <inheritdoc />
+    protected override IPageTransition? DefaultPageTransition =>
+        (DialogManager as DialogManager)?.DefaultPageTransition;
+
     /// <summary>
     /// Gets the window or layout that displays the pages, or null when none is attached.
     /// </summary>

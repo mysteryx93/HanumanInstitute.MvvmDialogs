@@ -178,6 +178,9 @@ public abstract class NavigationManagerBase<TPage, TView, TTransition> : INaviga
     protected void EndAttach(INavigationTransition? transition)
     {
         Stack.Transition = transition;
+        Stack.GetFallbackTransition = _presenter is { } presenter && ReferenceEquals(transition, presenter)
+            ? () => presenter.PageTransition ?? DefaultPageTransition
+            : null;
         IsAttached = true;
         OnCurrentViewChanged(_current, _current);
     }
@@ -219,6 +222,7 @@ public abstract class NavigationManagerBase<TPage, TView, TTransition> : INaviga
         IsAttached = false;
         OnDetaching();
         Stack.Transition = null;
+        Stack.GetFallbackTransition = null;
         var lifetime = Lifetime;
         lifetime.Source.Cancel();
         lifetime.Ready.TrySetCanceled();
@@ -251,7 +255,7 @@ public abstract class NavigationManagerBase<TPage, TView, TTransition> : INaviga
 
     /// <summary>
     /// Gets or sets the presenter that displays the pages, or null when the view handles transitions itself.
-    /// A presenter without an animation of its own gets PageTransition.
+    /// A presenter without an override uses the navigation's PageTransition.
     /// </summary>
     protected INavigationPresenter<TTransition>? Presenter
     {
@@ -267,12 +271,12 @@ public abstract class NavigationManagerBase<TPage, TView, TTransition> : INaviga
     }
 
     /// <summary>
-    /// Gets or sets the animation for pages that declare none, played by the attached presenter. Null presents those pages immediately.
+    /// Gets or sets this host's transition override. Null uses the dialog manager's default.
     /// A view that handles transitions itself through INavigationTransition ignores it.
     /// </summary>
     public TTransition? PageTransition
     {
-        get => _presenter?.PageTransition ?? _pageTransition;
+        get => _presenter == null ? _pageTransition : _presenter.PageTransition;
         set
         {
             _pageTransition = value;
@@ -282,6 +286,11 @@ public abstract class NavigationManagerBase<TPage, TView, TTransition> : INaviga
             }
         }
     }
+
+    /// <summary>
+    /// Gets the dialog manager's current default animation, or null to present immediately.
+    /// </summary>
+    protected virtual TTransition? DefaultPageTransition => null;
 
     /// <summary>
     /// Gets or sets the page on display. A layout without a presenter can bind to it.

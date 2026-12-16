@@ -17,8 +17,8 @@ public static class PageNavigation
     /// <summary>
     /// How the page retains its view while inactive in history. Unset uses the host's default.
     /// </summary>
-    public static readonly AttachedProperty<NavigationCacheMode?> CacheModeProperty =
-        AvaloniaProperty.RegisterAttached<Control, NavigationCacheMode?>("CacheMode", typeof(PageNavigation));
+    public static readonly AttachedProperty<NavigationViewCacheMode?> ViewCacheModeProperty =
+        AvaloniaProperty.RegisterAttached<Control, NavigationViewCacheMode?>("ViewCacheMode", typeof(PageNavigation));
 
     /// <summary>
     /// Gets the page's animation.
@@ -39,12 +39,12 @@ public static class PageNavigation
     /// </summary>
     /// <param name="view">The page view.</param>
     /// <returns>The cache mode, or null to use the host's default.</returns>
-    public static NavigationCacheMode? GetCacheMode(Control view) => view.GetValue(CacheModeProperty);
+    public static NavigationViewCacheMode? GetViewCacheMode(Control view) => view.GetValue(ViewCacheModeProperty);
 
     /// <summary>
     /// Sets the page's cache mode.
     /// </summary>
     /// <param name="view">The page view.</param>
     /// <param name="value">The cache mode, or null to use the host's default.</param>
-    public static void SetCacheMode(Control view, NavigationCacheMode? value) => view.SetValue(CacheModeProperty, value);
+    public static void SetViewCacheMode(Control view, NavigationViewCacheMode? value) => view.SetValue(ViewCacheModeProperty, value);
 }

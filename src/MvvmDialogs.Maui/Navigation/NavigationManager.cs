@@ -21,6 +21,10 @@ public partial class NavigationManager : NavigationManagerBase<ViewNavigationWra
         _host = new HostPage(this);
     }
 
+    /// <inheritdoc />
+    protected override INavigationPageTransition<VisualElement>? DefaultPageTransition =>
+        (DialogManager as DialogManager)?.DefaultPageTransition;
+
     /// <summary>
     /// Gets the window that displays the pages, or null when no window is attached.
     /// </summary>

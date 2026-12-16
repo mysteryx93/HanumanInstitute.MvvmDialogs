@@ -4,7 +4,7 @@ using Ookii.Dialogs.Wpf;
 
 namespace WpfOokiiFolderPicker;
 
-public class OokiiFolderDialogFactory(IDialogFactory chain) : DialogFactoryBaseSync(chain)
+public class OokiiFolderDialogFactory(IDialogFactory chain) : DialogFactorySyncBase(chain)
 {
     public override async Task<object?> ShowDialogAsync<TSettings>(IView? owner, TSettings settings) =>
         settings is OpenFolderDialogSettings { AllowMultiple: not true } folder

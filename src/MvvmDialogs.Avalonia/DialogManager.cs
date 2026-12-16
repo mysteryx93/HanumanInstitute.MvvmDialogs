@@ -11,7 +11,6 @@ namespace HanumanInstitute.MvvmDialogs.Avalonia;
 public class DialogManager : DialogManagerBase<ContentControl, ViewNavigationWrapper, NavigationManager>
 {
     private readonly ConditionalWeakTable<Window, IView> _windows = new();
-    private readonly IPageTransition? _pageTransition;
     private readonly IDispatcher _dispatcher;
 
     /// <summary>
@@ -23,17 +22,14 @@ public class DialogManager : DialogManagerBase<ContentControl, ViewNavigationWra
     /// <param name="dialogFactory">Creates framework dialogs.</param>
     /// <param name="logger">Receives dialog log messages.</param>
     /// <param name="dispatcher">Dispatches view operations to the UI thread.</param>
-    /// <param name="pageTransition">The default animation of a NavigationPresenter that declares none.</param>
     /// <exception cref="TypeLoadException">The layout mapped to NavigationManager is not a control, or is a window.</exception>
     public DialogManager(
         IViewLocator? viewLocator = null, IDialogFactory? dialogFactory = null,
-        ILogger<DialogManager>? logger = null, IDispatcher? dispatcher = null,
-        IPageTransition? pageTransition = null)
+        ILogger<DialogManager>? logger = null, IDispatcher? dispatcher = null)
         :
         base(viewLocator ?? new ViewLocatorBase(), dialogFactory ?? new DialogFactory(), logger)
     {
         _dispatcher = dispatcher ?? Dispatcher.UIThread;
-        _pageTransition = pageTransition;
         var lifetime = Application.Current?.ApplicationLifetime;
         UsesNavigation = lifetime is ISingleViewApplicationLifetime || ViewLocator is IViewLocatorNavigation { UseSinglePageNavigation: true };
         OpensWindows = UsesNavigation && lifetime is IClassicDesktopStyleApplicationLifetime;
@@ -60,6 +56,12 @@ public class DialogManager : DialogManagerBase<ContentControl, ViewNavigationWra
     }
 
     /// <summary>
+    /// Gets or sets the default animation for navigation without a page or host override.
+    /// The current value applies to subsequent transitions in existing and new hosts.
+    /// </summary>
+    public IPageTransition? DefaultPageTransition { get; set; }
+
+    /// <summary>
     /// Gets whether views are pages presented by navigation rather than windows.
     /// </summary>
     public override bool UsesNavigation { get; }
@@ -76,7 +78,7 @@ public class DialogManager : DialogManagerBase<ContentControl, ViewNavigationWra
     /// </summary>
     /// <returns>A navigation that uses this manager's default transition and logs through its logger.</returns>
     protected override NavigationManager CreateNavigation() =>
-        new(_pageTransition)
+        new()
         {
             DialogManager = this
         };
@@ -229,17 +231,6 @@ public class DialogManager : DialogManagerBase<ContentControl, ViewNavigationWra
 
     private static IEnumerable<Window> Windows =>
         (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Windows ?? Array.Empty<Window>();
-
-    /// <summary>
-    /// Sets the page transition for the window containing the specified view model.
-    /// </summary>
-    /// <param name="viewModel">A view model registered in the window.</param>
-    /// <param name="transition">The page animation, or null to present pages immediately.</param>
-    /// <returns>A task that completes when the transition is assigned.</returns>
-    /// <exception cref="ArgumentNullException">The view model is null.</exception>
-    /// <exception cref="InvalidOperationException">The view model is unregistered.</exception>
-    public async Task SetPageTransitionAsync(INotifyPropertyChanged viewModel, IPageTransition? transition) =>
-        await DispatchAsync(() => FindNavigation(FindViewByViewModelOrThrow(viewModel ?? throw new ArgumentNullException(nameof(viewModel)))).PageTransition = transition);
 
     /// <inheritdoc />
     public override IView? FindViewByViewModel(INotifyPropertyChanged viewModel)

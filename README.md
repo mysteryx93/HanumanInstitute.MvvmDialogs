@@ -135,6 +135,7 @@ public class BaseViewModel : INotifyPropertyChanged
 - [ViewLocator](docs/viewlocator.md)
 - [ViewModels](docs/viewmodels.md)
 - [Dialogs](docs/dialogs.md)
+- [Navigation](docs/navigation.md)
 - [CollectionView](docs/collectionview.md)
 - [Templates](docs/templates.md)
 - [Testing and logging](docs/testing.md)

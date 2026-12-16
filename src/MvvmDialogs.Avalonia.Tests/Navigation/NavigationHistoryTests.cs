@@ -42,10 +42,10 @@ public class NavigationHistoryTests : NavigationTestBase
 
     [Theory]
     [InlineData(null, true)]
-    [InlineData(NavigationCacheMode.NoCache, false)]
-    [InlineData(NavigationCacheMode.WeakCache, true)]
-    [InlineData(NavigationCacheMode.StrongCache, true)]
-    public async Task ShowAsync_BackRestoresModelWithViewDeclaredRetention(NavigationCacheMode? cache, bool reused)
+    [InlineData(NavigationViewCacheMode.NoCache, false)]
+    [InlineData(NavigationViewCacheMode.WeakCache, true)]
+    [InlineData(NavigationViewCacheMode.StrongCache, true)]
+    public async Task ShowAsync_BackRestoresModelWithViewDeclaredRetention(NavigationViewCacheMode? cache, bool reused)
     {
         var first = new FirstViewModel();
         var second = new SecondViewModel();
@@ -54,7 +54,7 @@ public class NavigationHistoryTests : NavigationTestBase
         // Set after creation, as a style would. The page reads it when it becomes inactive.
         if (cache != null)
         {
-            PageNavigation.SetCacheMode(original, cache);
+            PageNavigation.SetViewCacheMode(original, cache);
         }
         await DialogService.ShowAsync(first, second, null, TestContext.Current.CancellationToken);
         Assert.True(await NavigationManager.GoBackAsync());
@@ -200,19 +200,19 @@ public class NavigationHistoryTests : NavigationTestBase
     }
 
     [Theory]
-    [InlineData(NavigationCacheMode.WeakCache, null, true)]
-    [InlineData(NavigationCacheMode.WeakCache, NavigationCacheMode.NoCache, false)]
-    [InlineData(NavigationCacheMode.NoCache, null, false)]
-    [InlineData(NavigationCacheMode.NoCache, NavigationCacheMode.WeakCache, true)]
-    public async Task Show_ViewCacheModeOverridesManagerDefault(NavigationCacheMode managerDefault, NavigationCacheMode? cache, bool reused)
+    [InlineData(NavigationViewCacheMode.WeakCache, null, true)]
+    [InlineData(NavigationViewCacheMode.WeakCache, NavigationViewCacheMode.NoCache, false)]
+    [InlineData(NavigationViewCacheMode.NoCache, null, false)]
+    [InlineData(NavigationViewCacheMode.NoCache, NavigationViewCacheMode.WeakCache, true)]
+    public async Task Show_ViewCacheModeOverridesManagerDefault(NavigationViewCacheMode managerDefault, NavigationViewCacheMode? cache, bool reused)
     {
-        DialogManager.DefaultCacheMode = managerDefault;
+        DialogManager.DefaultViewCacheMode = managerDefault;
         var first = new FirstViewModel();
         DialogService.Show(null, first);
         var original = NavigationManager.CurrentView!;
         if (cache != null)
         {
-            PageNavigation.SetCacheMode(original, cache);
+            PageNavigation.SetViewCacheMode(original, cache);
         }
         DialogService.Show(first, new SecondViewModel());
 

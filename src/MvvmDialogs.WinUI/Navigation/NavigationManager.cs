@@ -33,6 +33,10 @@ public partial class NavigationManager : NavigationManagerBase<ViewNavigationWra
     }
 
     /// <inheritdoc />
+    protected override INavigationPageTransition<FrameworkElement>? DefaultPageTransition =>
+        (DialogManager as DialogManager)?.DefaultPageTransition;
+
+    /// <inheritdoc />
     protected override void OnLifetimeStarted(Task ready, CancellationToken lifetime)
     {
         _popups = new(GetXamlRootAsync(ready, lifetime), lifetime, Stack, CancellableActions);

@@ -31,8 +31,10 @@ public static class Composition
             new DialogManager(
                 locator,
                 dialogFactory,
-                logger,
-                pageTransition: new PageTransition { Duration = 200, SlideDistance = 48 }),
+                logger)
+            {
+                DefaultPageTransition = new PageTransition { Duration = 200, SlideDistance = 48 }
+            },
             services.GetService));
         SplatRegistrations.Register<ModalDialogViewModel>();
         SplatRegistrations.Register<ChildViewModel>();

@@ -15,7 +15,7 @@ public class NavigationBackTests
         var step2 = new FakePage(_host);
         var step3 = new FakePage(_host);
         // The first step's view is released while covered; its transition outlives it.
-        step1.CacheMode = NavigationCacheMode.NoCache;
+        step1.DeclaredViewCacheMode = NavigationViewCacheMode.NoCache;
         step1.DeclaredTransition = "Anim1";
         step2.DeclaredTransition = "Anim2";
         step3.DeclaredTransition = "Anim3";
@@ -122,7 +122,7 @@ public class NavigationBackTests
     public async Task GoBackAsync_TargetClosesDuringBinding_KeepsCurrentPage()
     {
         var first = new FakePage(_host);
-        var target = new FakePage(_host) { CacheMode = NavigationCacheMode.NoCache };
+        var target = new FakePage(_host) { DeclaredViewCacheMode = NavigationViewCacheMode.NoCache };
         var current = new FakePage(_host);
         Stack.Show(first);
         Stack.Show(target);

@@ -13,10 +13,10 @@ public static class PageNavigation
         "Transition", typeof(object), typeof(PageNavigation), new PropertyMetadata(null));
 
     /// <summary>
-    /// How the page retains its view while inactive in history. Null uses the dialog manager's DefaultCacheMode.
+    /// How the page retains its view while inactive in history. Null uses the dialog manager's DefaultViewCacheMode.
     /// </summary>
-    public static readonly DependencyProperty CacheModeProperty = DependencyProperty.RegisterAttached(
-        "CacheMode", typeof(object), typeof(PageNavigation), new PropertyMetadata(null));
+    public static readonly DependencyProperty ViewCacheModeProperty = DependencyProperty.RegisterAttached(
+        "ViewCacheMode", typeof(object), typeof(PageNavigation), new PropertyMetadata(null));
 
     /// <summary>
     /// Gets the page's animation.
@@ -39,12 +39,12 @@ public static class PageNavigation
     /// </summary>
     /// <param name="view">The page view.</param>
     /// <returns>The cache mode, or null to use the dialog manager's default.</returns>
-    public static NavigationCacheMode? GetCacheMode(FrameworkElement view) => view.GetValue(CacheModeProperty) as NavigationCacheMode?;
+    public static NavigationViewCacheMode? GetViewCacheMode(FrameworkElement view) => view.GetValue(ViewCacheModeProperty) as NavigationViewCacheMode?;
 
     /// <summary>
     /// Sets the page's cache mode.
     /// </summary>
     /// <param name="view">The page view.</param>
     /// <param name="value">The cache mode, or null to use the dialog manager's default.</param>
-    public static void SetCacheMode(FrameworkElement view, NavigationCacheMode? value) => view.SetValue(CacheModeProperty, value);
+    public static void SetViewCacheMode(FrameworkElement view, NavigationViewCacheMode? value) => view.SetValue(ViewCacheModeProperty, value);
 }

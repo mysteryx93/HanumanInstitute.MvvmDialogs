@@ -34,7 +34,7 @@ public abstract class NavigationEntry<TView> : IView, DialogLifetime.IPage
     /// </summary>
     /// <param name="view">The page content.</param>
     /// <returns>The cache mode to apply.</returns>
-    protected virtual NavigationCacheMode GetCacheMode(TView view) => NavigationCacheMode.WeakCache;
+    protected virtual NavigationViewCacheMode GetViewCacheMode(TView view) => NavigationViewCacheMode.WeakCache;
 
     /// <summary>
     /// Reads the transition the view declares for its page.
@@ -52,23 +52,23 @@ public abstract class NavigationEntry<TView> : IView, DialogLifetime.IPage
     // so a value applied by styling after creation still counts.
     internal void ReadDeclarations(TView view)
     {
-        CacheView = GetCacheMode(view);
+        ViewCacheMode = GetViewCacheMode(view);
         Transition = GetTransition(view);
     }
 
     /// <summary>
     /// Gets how this opening retains its inactive view, as the view declared when last read.
     /// </summary>
-    public NavigationCacheMode CacheView
+    public NavigationViewCacheMode ViewCacheMode
     {
-        get => _cacheView;
+        get => _viewCacheMode;
         internal set
         {
-            _retainedView = value == NavigationCacheMode.StrongCache ? Ref : null;
-            _cacheView = value;
+            _retainedView = value == NavigationViewCacheMode.StrongCache ? Ref : null;
+            _viewCacheMode = value;
         }
     }
-    private NavigationCacheMode _cacheView = NavigationCacheMode.WeakCache;
+    private NavigationViewCacheMode _viewCacheMode = NavigationViewCacheMode.WeakCache;
     private TView? _retainedView;
 
     /// <summary>
@@ -138,7 +138,7 @@ public abstract class NavigationEntry<TView> : IView, DialogLifetime.IPage
         set
         {
             _ref = value is null ? null : new WeakReference<TView>(value);
-            _retainedView = CacheView == NavigationCacheMode.StrongCache ? value : null;
+            _retainedView = ViewCacheMode == NavigationViewCacheMode.StrongCache ? value : null;
         }
     }
     private WeakReference<TView>? _ref;

@@ -33,7 +33,7 @@ public abstract class DialogManagerBase<T> : IDialogManager
 
     /// <inheritdoc />
     /// <remarks>Starts as WeakCache. A platform with another default sets it in its constructor.</remarks>
-    public NavigationCacheMode DefaultCacheMode { get; set; } = NavigationCacheMode.WeakCache;
+    public NavigationViewCacheMode DefaultViewCacheMode { get; set; } = NavigationViewCacheMode.WeakCache;
 
     /// <summary>
     /// Returns whether the code is running in design mode.

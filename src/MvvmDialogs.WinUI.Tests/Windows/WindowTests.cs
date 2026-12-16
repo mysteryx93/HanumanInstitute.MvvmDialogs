@@ -56,7 +56,7 @@ public partial class WindowTests(WinUiSession session)
             Assert.Equal("My app", navigation.Window!.Title);
             Assert.Same(navigation, layout.DataContext);
             var transition = new NullTransition();
-            await manager.SetPageTransitionAsync(model, transition);
+            navigation.PageTransition = transition;
             Assert.Same(transition, presenter.PageTransition);
         }
         finally
@@ -162,14 +162,14 @@ public partial class WindowTests(WinUiSession session)
     public Task GoBackAsync_PageOptsOutOfCaching_RecreatesAndRebindsView() => session.RunAsync(async () =>
     {
         Locator.Register<FakeDialogModel, Grid>();
-        var manager = new DialogManager(Locator) { DefaultCacheMode = NavigationCacheMode.StrongCache };
+        var manager = new DialogManager(Locator) { DefaultViewCacheMode = NavigationViewCacheMode.StrongCache };
         var root = new FakeDialogModel();
         try
         {
             await manager.ShowAsync(null, root);
             var navigation = Assert.Single(manager.Navigations);
             var original = navigation.CurrentView!;
-            PageNavigation.SetCacheMode(original, NavigationCacheMode.NoCache);
+            PageNavigation.SetViewCacheMode(original, NavigationViewCacheMode.NoCache);
             await manager.ShowAsync(root, new FakeDialogModel());
 
             var returned = await navigation.GoBackAsync();
@@ -217,7 +217,7 @@ public partial class WindowTests(WinUiSession session)
         var arranged = WaitForLayoutAsync(first);
         Locator.Register<FakeDialogModel, Grid>(() => first);
         Locator.Register<PromptModel, Grid>(() => destination);
-        var manager = new DialogManager(Locator, pageTransition: new NullTransition());
+        var manager = new DialogManager(Locator) { DefaultPageTransition = NullTransition.Instance };
         var root = new FakeDialogModel();
         try
         {
@@ -245,7 +245,7 @@ public partial class WindowTests(WinUiSession session)
         Locator.Register<FakeDialogModel, Grid>(() => first);
         Locator.Register<PromptModel, Grid>();
         var transition = new FakePageTransition { Failure = new InvalidOperationException("Animation failed.") };
-        var manager = new DialogManager(Locator, pageTransition: transition);
+        var manager = new DialogManager(Locator) { DefaultPageTransition = transition };
         var root = new FakeDialogModel();
         var child = new PromptModel();
         try

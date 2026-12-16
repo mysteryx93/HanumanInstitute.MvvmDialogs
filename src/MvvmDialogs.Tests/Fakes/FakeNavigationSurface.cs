@@ -52,7 +52,7 @@ public class FakeNavigationSurface : INavigationSurface<object>
         public Task<bool>? CloseDecision { get; set; }
         public Func<Task<bool>>? Confirm { get; set; }
         // Stands in for the cache mode a view declares.
-        public NavigationCacheMode? CacheMode { get; set; }
+        public NavigationViewCacheMode? DeclaredViewCacheMode { get; set; }
         // Stands in for the transition a view declares.
         public object? DeclaredTransition { get; set; }
         public override object RefObj => Ref!;
@@ -60,7 +60,7 @@ public class FakeNavigationSurface : INavigationSurface<object>
         public override bool IsVisible => Ref is { } view && ReferenceEquals(view, _host.CurrentView);
 
         protected override void Bind(object view, INotifyPropertyChanged model) => Binding?.Invoke();
-        protected override NavigationCacheMode GetCacheMode(object view) => CacheMode ?? NavigationCacheMode.WeakCache;
+        protected override NavigationViewCacheMode GetViewCacheMode(object view) => DeclaredViewCacheMode ?? NavigationViewCacheMode.WeakCache;
         protected override object? GetTransition(object view) => DeclaredTransition;
         protected override Task<bool> ConfirmCloseAsync() => Confirm?.Invoke() ?? CloseDecision ?? _host.DialogManager.ConfirmViewClosingAsync(this);
         protected override Task CloseAsync() => _host.Stack.RequestCloseAsync(this);

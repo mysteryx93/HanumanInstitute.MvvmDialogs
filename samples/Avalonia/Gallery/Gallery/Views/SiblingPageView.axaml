@@ -2,7 +2,7 @@
              xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:samples="using:MvvmDialogs.Samples"
              xmlns:nav="using:HanumanInstitute.MvvmDialogs.Avalonia.Navigation"
-             x:DataType="samples:SiblingPageViewModel" nav:PageNavigation.CacheMode="NoCache">
+             x:DataType="samples:SiblingPageViewModel" nav:PageNavigation.ViewCacheMode="NoCache">
     <ScrollViewer>
         <StackPanel Classes="dialog-content">
             <TextBlock Text="{Binding Title}" Classes="dialog-title" />

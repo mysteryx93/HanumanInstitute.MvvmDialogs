@@ -8,7 +8,7 @@ public interface INavigationPresenter<TTransition> : INavigationTransition
     where TTransition : class
 {
     /// <summary>
-    /// Gets or sets the animation for pages that declare none. Null presents those pages immediately.
+    /// Gets or sets the host transition override. Null uses the dialog manager's default when attached.
     /// </summary>
     TTransition? PageTransition { get; set; }
 

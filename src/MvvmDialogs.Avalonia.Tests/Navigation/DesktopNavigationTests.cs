@@ -1,4 +1,3 @@
-using Avalonia.Animation;
 using Avalonia.VisualTree;
 
 namespace HanumanInstitute.MvvmDialogs.Avalonia.Tests;
@@ -177,22 +176,39 @@ public class DesktopNavigationTests : IAsyncDisposable
         });
 
     [Fact(Explicit = true)]
-    public Task SetPageTransitionAsync_OpenPage_SetsItsWindowAnimation() =>
+    public Task DefaultPageTransition_ChangesOpenAndNewWindows_AndHonorsHostOverrides() =>
         _ui.Run(async () =>
         {
-            var manager = new DialogManager(CreateLocator());
+            var original = new FakePageTransition();
+            var updated = new FakePageTransition();
+            var manager = new DialogManager(CreateLocator()) { DefaultPageTransition = original };
             var main = new FirstViewModel();
             var debug = new SecondViewModel();
             manager.Show(null, main);
-            manager.Show(null, debug, NavigationAction.NewWindow);
-            var transition = new CrossFade(TimeSpan.FromMilliseconds(100));
+            try
+            {
+                manager.DefaultPageTransition = updated;
+                manager.Show(null, debug, NavigationAction.NewWindow);
+                Dispatcher.UIThread.RunJobs();
 
-            await manager.SetPageTransitionAsync(debug, transition);
+                await manager.ShowAsync(main, new ThirdViewModel());
+                await manager.ShowAsync(debug, new ThirdViewModel());
+                Assert.Empty(original.Steps);
+                Assert.Equal([true, true], updated.Steps.Select(x => x.Forward));
 
-            Assert.Same(transition, manager.Navigations[1].PageTransition);
-            Assert.Same(transition, Assert.IsType<NavigationPresenter>(manager.Navigations[1].Window!.Content).PageTransition);
-            Assert.Null(manager.Navigations[0].PageTransition);
-            CloseAll(manager);
+                var debugNavigation = manager.Navigations[1];
+                debugNavigation.PageTransition = NullTransition.Instance;
+                Assert.True(await debugNavigation.GoBackAsync());
+                Assert.Equal(2, updated.Steps.Count);
+
+                debugNavigation.PageTransition = null;
+                await manager.ShowAsync(debug, new ThirdViewModel());
+                Assert.Equal([true, true, true], updated.Steps.Select(x => x.Forward));
+            }
+            finally
+            {
+                CloseAll(manager);
+            }
         });
 
     [Fact(Explicit = true)]

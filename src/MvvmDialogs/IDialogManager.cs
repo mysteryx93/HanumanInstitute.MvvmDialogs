@@ -24,7 +24,7 @@ public interface IDialogManager
     /// Gets or sets how inactive pages keep their views when the view declares no cache mode.
     /// A page reads it when its view is created and when it becomes inactive.
     /// </summary>
-    NavigationCacheMode DefaultCacheMode { get; set; }
+    NavigationViewCacheMode DefaultViewCacheMode { get; set; }
 
     /// <summary>
     /// Evaluates the view model's close decision and rejects concurrent requests for that view.

@@ -44,8 +44,10 @@ public static class MauiProgram
             var manager = new DialogManager(
                 new GeneratedViewLocator(),
                 factory.AddToolkit(),
-                logger: logger,
-                pageTransition: new PageTransition { Duration = 200, SlideDistance = 48 });
+                logger: logger)
+            {
+                DefaultPageTransition = new PageTransition { Duration = 200, SlideDistance = 48 }
+            };
             return new DialogService(manager, services.GetService);
         });
         builder.Services

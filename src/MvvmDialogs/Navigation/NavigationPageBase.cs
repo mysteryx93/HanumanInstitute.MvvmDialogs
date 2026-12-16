@@ -38,9 +38,9 @@ public abstract class NavigationPageBase<TPage, TView, TNavigation> : Navigation
     public override object RefObj => Ref ?? (Navigation.IsOpen(Self) ? Realize() : null)!;
 
     /// <summary>
-    /// Gets the cache mode of a page whose view declares none: the dialog manager's DefaultCacheMode, or WeakCache without a dialog manager.
+    /// Gets the cache mode of a page whose view declares none: the dialog manager's DefaultViewCacheMode, or WeakCache without a dialog manager.
     /// </summary>
-    protected NavigationCacheMode DefaultCacheMode => Navigation?.DialogManager?.DefaultCacheMode ?? NavigationCacheMode.WeakCache;
+    protected NavigationViewCacheMode DefaultViewCacheMode => Navigation?.DialogManager?.DefaultViewCacheMode ?? NavigationViewCacheMode.WeakCache;
 
     // The history action of IView requests, which have no parameter for it.
     private NavigationAction DefaultNavigationAction => Navigation.DialogManager?.DefaultNavigationAction ?? NavigationAction.Push;

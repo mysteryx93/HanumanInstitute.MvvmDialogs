@@ -4,7 +4,7 @@
              xmlns:samples="clr-namespace:MvvmDialogs.Samples"
              xmlns:maui="clr-namespace:MvvmDialogs.Samples.Maui"
              xmlns:nav="clr-namespace:HanumanInstitute.MvvmDialogs.Maui.Navigation;assembly=HanumanInstitute.MvvmDialogs.Maui"
-             x:DataType="samples:SiblingPageViewModel" nav:PageNavigation.CacheMode="NoCache">
+             x:DataType="samples:SiblingPageViewModel" nav:PageNavigation.ViewCacheMode="NoCache">
     <ScrollView>
         <VerticalStackLayout Padding="24" Spacing="12">
             <Label Text="{Binding Title}" FontSize="24" FontAttributes="Bold" />

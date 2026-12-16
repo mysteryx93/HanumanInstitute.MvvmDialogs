@@ -13,7 +13,7 @@ public class NavigationTransitionContext
     /// </summary>
     /// <param name="switchPage">Applies the page change and returns whether it took effect.</param>
     /// <param name="isForward">True when opening a page, or false when returning to a previous page.</param>
-    /// <param name="getPageAnimation">Reads the page's declared animation, or null for the host default.</param>
+    /// <param name="getPageAnimation">Reads the animation for this page change.</param>
     /// <exception cref="ArgumentNullException">A callback is null.</exception>
     public NavigationTransitionContext(Func<bool> switchPage, bool isForward, Func<object?> getPageAnimation)
     {
@@ -28,7 +28,7 @@ public class NavigationTransitionContext
     public bool IsForward { get; }
 
     /// <summary>
-    /// Gets the declared animation, or null for the host default. Read it after <see cref="SwitchPage"/>.
+    /// Gets the page's declared animation or the fallback supplied by the navigation. Read it after <see cref="SwitchPage"/>.
     /// Forward uses the incoming view's animation. Back uses the oldest closing page's animation.
     /// </summary>
     public object? PageAnimation => _getPageAnimation();

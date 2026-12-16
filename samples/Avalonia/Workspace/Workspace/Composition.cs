@@ -17,8 +17,10 @@ public static class Composition
             Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime ? MessageBoxMode.Window : MessageBoxMode.Popup);
         Services = new ServiceCollection()
             .AddSingleton<IDialogService>(provider => new DialogService(
-                new DialogManager(locator, factory,
-                    pageTransition: locator.UseSinglePageNavigation ? new PageSlide(TimeSpan.FromMilliseconds(180)) : null),
+                new DialogManager(locator, factory)
+                {
+                    DefaultPageTransition = locator.UseSinglePageNavigation ? new PageSlide(TimeSpan.FromMilliseconds(180)) : null
+                },
                 provider.GetService))
             .AddTransient<MainViewModel>()
             .AddTransient<PanelAViewModel>()

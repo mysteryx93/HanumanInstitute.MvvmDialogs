@@ -10,7 +10,6 @@ namespace HanumanInstitute.MvvmDialogs.WinUI;
 public class DialogManager : DialogManagerBase<FrameworkElement, ViewNavigationWrapper, NavigationManager>
 {
     private readonly DispatcherQueue _dispatcher;
-    private readonly INavigationPageTransition<FrameworkElement>? _pageTransition;
 
     /// <summary>
     /// Creates a manager on the WinUI thread or uses the supplied dispatcher.
@@ -20,17 +19,20 @@ public class DialogManager : DialogManagerBase<FrameworkElement, ViewNavigationW
     /// <param name="dialogFactory">The factory used to create dialogs.</param>
     /// <param name="logger">The logger used for diagnostic messages.</param>
     /// <param name="dispatcher">The dispatcher used to access the UI thread.</param>
-    /// <param name="pageTransition">The default animation of a NavigationPresenter that declares none.</param>
     public DialogManager(
         IViewLocator? viewLocator = null, IDialogFactory? dialogFactory = null,
-        ILogger<DialogManager>? logger = null, DispatcherQueue? dispatcher = null,
-        INavigationPageTransition<FrameworkElement>? pageTransition = null)
+        ILogger<DialogManager>? logger = null, DispatcherQueue? dispatcher = null)
         : base(viewLocator ?? new ViewLocatorBase(), dialogFactory ?? new DialogFactory(), logger)
     {
-        _pageTransition = pageTransition;
         _dispatcher = dispatcher ?? DispatcherQueue.GetForCurrentThread() ??
             throw new InvalidOperationException("Create the dialog manager on the WinUI thread or supply its dispatcher.");
     }
+
+    /// <summary>
+    /// Gets or sets the default animation for navigation without a page or host override.
+    /// The current value applies to subsequent transitions in existing and new hosts.
+    /// </summary>
+    public INavigationPageTransition<FrameworkElement>? DefaultPageTransition { get; set; }
 
     /// <summary>
     /// Gets whether NavigationAction.NewWindow opens a window with its own navigation.
@@ -69,7 +71,7 @@ public class DialogManager : DialogManagerBase<FrameworkElement, ViewNavigationW
     /// </summary>
     /// <returns>A navigation that uses this manager's dispatcher, default transition and logger.</returns>
     protected override NavigationManager CreateNavigation() =>
-        new(_pageTransition)
+        new()
         {
             DialogManager = this
         };
@@ -97,17 +99,6 @@ public class DialogManager : DialogManagerBase<FrameworkElement, ViewNavigationW
         LocateNavigationWindow(navigation) is not { } definition ? new Window() :
         definition.Create() as Window ??
         throw new TypeLoadException($"The navigation window {definition.ViewType.FullName} must be a Window.");
-
-    /// <summary>
-    /// Sets the page transition for the window containing the specified view model.
-    /// </summary>
-    /// <param name="viewModel">A view model registered in the window.</param>
-    /// <param name="transition">The page animation, or null to present pages immediately.</param>
-    /// <returns>A task that completes when the transition is assigned.</returns>
-    /// <exception cref="ArgumentNullException">The view model is null.</exception>
-    /// <exception cref="InvalidOperationException">The view model is unregistered or the UI dispatcher has stopped.</exception>
-    public async Task SetPageTransitionAsync(INotifyPropertyChanged viewModel, INavigationPageTransition<FrameworkElement>? transition) =>
-        await DispatchAsync(() => FindNavigation(FindViewByViewModelOrThrow(viewModel ?? throw new ArgumentNullException(nameof(viewModel)))).PageTransition = transition);
 
     /// <inheritdoc />
     protected override bool IsDesignMode => DesignMode.DesignModeEnabled;

@@ -45,16 +45,16 @@ public class WindowTests
             Locator.RegisterNavigationLayout<LayoutView>();
             Locator.RegisterNavigationWindow<ShellWindow>();
         }
-        var transition = new NullTransition();
-        var manager = new DialogManager(Locator, dispatcher: Dispatcher.Object, pageTransition: transition);
+        var manager = new DialogManager(Locator, dispatcher: Dispatcher.Object);
 
         var window = manager.CreateWindow(new FakeDialogModel());
 
         var navigation = Assert.Single(manager.Navigations);
+        navigation.PageTransition = NullTransition.Instance;
         Assert.IsType<ShellWindow>(window);
         var layout = Assert.IsType<LayoutView>(Assert.IsAssignableFrom<ContentPage>(window.Page).Content);
         Assert.Same(navigation, layout.BindingContext);
-        Assert.Same(transition, layout.Presenter.PageTransition);
+        Assert.Same(NullTransition.Instance, layout.Presenter.PageTransition);
     }
 
     [Fact]

@@ -1,0 +1,106 @@
+# Navigation
+
+Avalonia, WinUI, Uno and MAUI support single-page navigation. You call show on ViewModels and the library handles navigation, animations and back history on its own, with the same syntax as a regular desktop app.
+
+`Activate(model)` brings an already-open page to the top of the history with its opening animation. It returns `false` when the page is not open or owns a modal.
+
+A multi-step wizard shown as a chain of modal pages can return to any earlier step by closing the step after it, or leave entirely by closing its first step.
+
+Load the destination’s data before showing it so the current page stays visible while it loads:
+
+```csharp
+var account = new AccountViewModel(session);
+await account.LoadAsync(cancellationToken);
+await dialogs.ShowAsync(this, account, NavigationAction.Replace, cancellationToken);
+```
+
+## Back
+
+On mobile, back navigation is automatically handled; and can be veto-ed. You can create your own desktop layout with a back button.
+
+On desktop, each window or single-view root has its own page history. `GetNavigation(owner)` returns the history of the host that shows the owner, or `null` when the owner is not open in page navigation.
+
+The history exposes `History` (the list of view models) and `CanGoBack`. Both notify change, so a view can bind to them. Call `GetNavigation` on the UI thread once the view is shown, for example from `IViewLoaded.OnLoaded`.
+
+```csharp
+public partial class EditorViewModel(IDialogService dialogs) : ObservableObject, IViewLoaded
+{
+    [ObservableProperty]
+    public partial INavigationHistory? Navigation { get; private set; }
+
+    public void OnLoaded() => Navigation = dialogs.GetNavigation(this);
+
+    [RelayCommand]
+    private Task BackAsync() => Navigation?.GoBackAsync() ?? Task.CompletedTask;
+}
+```
+
+```xml
+<Button Content="Back" Command="{Binding BackCommand}" IsEnabled="{Binding Navigation.CanGoBack}" />
+```
+
+`GoBackAsync()` dismisses the newest popup, or closes the current page and reveals the previous one. `GoBackAsync(target)` closes every page above the target in one transition (for example, return to a main menu). Closing models can veto through `IViewClosing`.
+
+## NavigationAction
+
+`Show` and `ShowAsync` use a `NavigationAction` that defaults to `Push` on most platforms, `Replace` on Godot. Set the default on `DialogManager.DefaultNavigationAction`.
+
+- **Push**: Keep the current page in the back history.
+- **Replace**: Remove the owner page from history, or the current page when the owner is not a page in that history. Open modal pages and their owners stay.
+- **Reset**: Make the destination the only page in history and cancel pending modal results from retired pages.
+- **NewWindow**: Open the destination in a new window whose history starts with it (desktop navigation only).
+
+## View cache
+
+In navigation mode, views are cached after navigating away. History keeps the view model; the view can be recreated from it.
+
+- **NoCache**: Releases the view and recreates it on return.
+- **WeakCache**: Reuses the view if it has not been garbage collected.
+- **StrongCache**: Keeps the view until the page leaves history.
+
+The default is `WeakCache` on most platforms and `NoCache` on Godot. Set the default on `DialogManager.DefaultViewCacheMode`.
+
+To override it for one view, set `PageNavigation.ViewCacheMode` in XAML:
+
+```xml
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:nav="using:HanumanInstitute.MvvmDialogs.Avalonia.Navigation"
+             nav:PageNavigation.ViewCacheMode="StrongCache" />
+```
+
+## Transitions
+
+Set the app-wide animation on the platform `DialogManager` you pass to `DialogService`:
+
+```csharp
+var manager = new DialogManager
+{
+    DefaultPageTransition = new Avalonia.Animation.PageSlide(TimeSpan.FromMilliseconds(180)),
+    DefaultViewCacheMode = NavigationViewCacheMode.WeakCache,
+    DefaultNavigationAction = NavigationAction.Push
+};
+```
+
+On desktop, each navigation window has its own `NavigationManager`. To change one window's default animation, call `GetNavigation` on your `IDialogService` with a view model already open in that window.
+
+```csharp
+(dialogService.GetNavigation(openViewModel) as NavigationManager)?.PageTransition = 
+    new Avalonia.Animation.CrossFade(TimeSpan.FromMilliseconds(180));
+```
+
+To override the window's animation for one page, set `PageNavigation.Transition` in XAML. A page without an override uses its host's current default.
+
+```xml
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:nav="using:HanumanInstitute.MvvmDialogs.Avalonia.Navigation">
+    <nav:PageNavigation.Transition>
+        <CrossFade Duration="0:0:0.25" />
+    </nav:PageNavigation.Transition>
+</UserControl>
+```
+
+Set a window's `PageTransition` to `null` to use `DialogManager.DefaultPageTransition` again.
+
+To skip animation, use `NullTransition.Instance` in code, or `<nav:NullTransition />` in XAML.
+
+Each page remembers its declared transition even after its view is released. When several pages close together, the transition for the oldest closing page plays once in reverse.

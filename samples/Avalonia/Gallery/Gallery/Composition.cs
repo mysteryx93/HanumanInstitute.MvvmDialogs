@@ -33,12 +33,14 @@ public static class Composition
             new DialogManager(
                 locator,
                 new GalleryPromptFactory(dialogFactory, locator.UseSinglePageNavigation),
-                logger,
-                pageTransition: new PageSlide(TimeSpan.FromMilliseconds(180))
+                logger)
+            {
+                DefaultPageTransition = new PageSlide(TimeSpan.FromMilliseconds(180))
                 {
                     SlideOutEasing = new CubicEaseIn(),
                     SlideInEasing = new CubicEaseOut()
-                }),
+                }
+            },
             services.GetService));
         SplatRegistrations.Register<ModalDialogViewModel>();
         SplatRegistrations.Register<ChildViewModel>();

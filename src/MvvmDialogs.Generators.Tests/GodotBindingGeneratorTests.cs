@@ -203,13 +203,13 @@ public class GodotBindingGeneratorTests
     }
 
     [Fact]
-    public void Generate_RootCacheMode_Compiles()
+    public void Generate_RootViewCacheMode_Compiles()
     {
         var scene = new SceneText("""
             [gd_scene format=3]
             [node name="Panel" type="Control"]
             metadata/mvvm_model="Model"
-            metadata/mvvm_cache="StrongCache"
+            metadata/mvvm_view_cache="StrongCache"
             """);
 
         var errors = Compile(View.Replace("DECLARATION", ""), scene: scene);
@@ -218,9 +218,9 @@ public class GodotBindingGeneratorTests
     }
 
     [Theory]
-    [InlineData("[node name=\"Panel\" type=\"Control\"]\nmetadata/mvvm_model=\"Model\"\nmetadata/mvvm_cache=\"Forever\"", "NoCache, WeakCache or StrongCache")]
-    [InlineData("[node name=\"Panel\" type=\"Control\"]\nmetadata/mvvm_model=\"Model\"\n[node name=\"Caption\" type=\"Label\" parent=\".\"]\nmetadata/mvvm_cache=\"NoCache\"", "scene root")]
-    public void Generate_InvalidCacheMode_DiagnosesDeclaration(string nodes, string reason)
+    [InlineData("[node name=\"Panel\" type=\"Control\"]\nmetadata/mvvm_model=\"Model\"\nmetadata/mvvm_view_cache=\"Forever\"", "NoCache, WeakCache or StrongCache")]
+    [InlineData("[node name=\"Panel\" type=\"Control\"]\nmetadata/mvvm_model=\"Model\"\n[node name=\"Caption\" type=\"Label\" parent=\".\"]\nmetadata/mvvm_view_cache=\"NoCache\"", "scene root")]
+    public void Generate_InvalidViewCacheMode_DiagnosesDeclaration(string nodes, string reason)
     {
         var scene = new SceneText("[gd_scene format=3]\n" + nodes);
 

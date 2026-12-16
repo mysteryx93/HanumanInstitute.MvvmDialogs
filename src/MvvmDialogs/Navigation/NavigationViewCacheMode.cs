@@ -3,7 +3,7 @@ namespace HanumanInstitute.MvvmDialogs;
 /// <summary>
 /// Controls view retention while a page remains inactive in navigation history.
 /// </summary>
-public enum NavigationCacheMode
+public enum NavigationViewCacheMode
 {
     /// <summary>
     /// Releases the inactive view so it can be recreated on return.

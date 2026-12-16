@@ -27,7 +27,7 @@ public class ViewNavigationWrapper : NavigationPageBase<ViewNavigationWrapper, F
     protected override void Bind(FrameworkElement view, INotifyPropertyChanged model) => view.DataContext = model;
 
     /// <inheritdoc />
-    protected override NavigationCacheMode GetCacheMode(FrameworkElement view) => PageNavigation.GetCacheMode(view) ?? DefaultCacheMode;
+    protected override NavigationViewCacheMode GetViewCacheMode(FrameworkElement view) => PageNavigation.GetViewCacheMode(view) ?? DefaultViewCacheMode;
 
     /// <inheritdoc />
     protected override object? GetTransition(FrameworkElement view) => PageNavigation.GetTransition(view);

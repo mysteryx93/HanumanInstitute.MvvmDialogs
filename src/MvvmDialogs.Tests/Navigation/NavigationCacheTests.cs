@@ -9,14 +9,14 @@ public class NavigationCacheTests
     private NavigationStack<FakePage, object> Stack => _host.Stack;
 
     [Fact]
-    public async Task GoBackAsync_MixedCacheModes_UsesEachPagesRetention()
+    public async Task GoBackAsync_MixedViewCacheModes_UsesEachPagesRetention()
     {
         var strong = new FakePage(_host);
         var weak = new FakePage(_host);
         var uncached = new FakePage(_host);
-        var strongView = ShowAndTrackView(strong, NavigationCacheMode.StrongCache);
-        var weakView = ShowAndTrackView(weak, NavigationCacheMode.WeakCache);
-        uncached.CacheMode = NavigationCacheMode.NoCache;
+        var strongView = ShowAndTrackView(strong, NavigationViewCacheMode.StrongCache);
+        var weakView = ShowAndTrackView(weak, NavigationViewCacheMode.WeakCache);
+        uncached.DeclaredViewCacheMode = NavigationViewCacheMode.NoCache;
         Stack.Show(uncached);
         var uncachedView = _host.CurrentView;
         Stack.Show(new FakePage(_host));
@@ -41,7 +41,7 @@ public class NavigationCacheTests
     public void Show_RetiredPageWithStrongCache_ReleasesItsView(NavigationAction history)
     {
         var retired = new FakePage(_host);
-        var view = ShowAndTrackView(retired, NavigationCacheMode.StrongCache);
+        var view = ShowAndTrackView(retired, NavigationViewCacheMode.StrongCache);
         var next = new FakePage(_host);
 
         Stack.Show(next, history);
@@ -55,7 +55,7 @@ public class NavigationCacheTests
     public void Clear_PageWithStrongCache_ReleasesItsView()
     {
         var retired = new FakePage(_host);
-        var view = ShowAndTrackView(retired, NavigationCacheMode.StrongCache);
+        var view = ShowAndTrackView(retired, NavigationViewCacheMode.StrongCache);
 
         Stack.Clear();
         CollectViews();
@@ -69,7 +69,7 @@ public class NavigationCacheTests
     {
         var retired = new FakePage(_host);
         Stack.Show(new FakePage(_host));
-        var view = ShowAndTrackView(retired, NavigationCacheMode.StrongCache);
+        var view = ShowAndTrackView(retired, NavigationViewCacheMode.StrongCache);
 
         var back = await Stack.GoBackAsync();
         CollectViews();
@@ -83,10 +83,10 @@ public class NavigationCacheTests
     public void Show_RewrapStrongCacheAsWeak_ReusesViewWithoutPinningIt()
     {
         var previous = new FakePage(_host);
-        var view = ShowAndTrackView(previous, NavigationCacheMode.StrongCache);
+        var view = ShowAndTrackView(previous, NavigationViewCacheMode.StrongCache);
         var replacement = new FakePage(_host, previous.ViewModel);
 
-        replacement.CacheMode = NavigationCacheMode.WeakCache;
+        replacement.DeclaredViewCacheMode = NavigationViewCacheMode.WeakCache;
         Stack.Show(replacement);
         var reusedView = IsCurrentView(view);
         Stack.Show(new FakePage(_host));
@@ -100,9 +100,9 @@ public class NavigationCacheTests
 
     // Keeps the view local out of the caller's stack frame during collection checks.
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private WeakReference ShowAndTrackView(FakePage page, NavigationCacheMode cache)
+    private WeakReference ShowAndTrackView(FakePage page, NavigationViewCacheMode cache)
     {
-        page.CacheMode = cache;
+        page.DeclaredViewCacheMode = cache;
         Stack.Show(page);
         return new WeakReference(_host.CurrentView);
     }

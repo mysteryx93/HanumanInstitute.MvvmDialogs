@@ -22,14 +22,14 @@ public class NavigationTests : IDisposable
     }
 
     [Theory]
-    [InlineData(NavigationCacheMode.NoCache, false)]
-    [InlineData(NavigationCacheMode.StrongCache, true)]
+    [InlineData(NavigationViewCacheMode.NoCache, false)]
+    [InlineData(NavigationViewCacheMode.StrongCache, true)]
     public async Task GoBackAsync_CacheChangedAfterCreation_UsesPageOverrideOnDeparture(
-        NavigationCacheMode mode, bool retained)
+        NavigationViewCacheMode mode, bool retained)
     {
-        Manager.DefaultCacheMode = retained ? NavigationCacheMode.NoCache : NavigationCacheMode.StrongCache;
+        Manager.DefaultViewCacheMode = retained ? NavigationViewCacheMode.NoCache : NavigationViewCacheMode.StrongCache;
         var original = Navigation.CurrentView!;
-        PageNavigation.SetCacheMode(original, mode);
+        PageNavigation.SetViewCacheMode(original, mode);
         await Service.ShowAsync(Root, new FakeDialogModel(), null, TestContext.Current.CancellationToken);
 
         var returned = await Navigation.GoBackAsync();
