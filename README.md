@@ -132,19 +132,19 @@ public class BaseViewModel : INotifyPropertyChanged
 
 ## Documentation
 
-- [ViewLocator](docs/viewlocator.md)
-- [ViewModels](docs/viewmodels.md)
-- [Dialogs](docs/dialogs.md)
-- [Navigation](docs/navigation.md)
-- [CollectionView](docs/collectionview.md)
-- [Templates](docs/templates.md)
-- [Testing and logging](docs/testing.md)
+- [ViewLocator](docs/viewlocator.md): Map ViewModels to views.
+- [ViewModels](docs/viewmodels.md): Modal results, lifecycle events, and close vetoes.
+- [Dialogs](docs/dialogs.md): Child windows, dialogs, pickers, and message boxes.
+- [Navigation](docs/navigation.md): Single-page navigation, Back history, and page transitions.
+- [CollectionView](docs/collectionview.md): Lists with selection, sorting and document tabs.
+- [Templates](docs/templates.md): Render embedded views inside other views.
+- [Testing and logging](docs/testing.md): ViewModel tests, logging, and threading.
+- [Agentic coding](docs/agentic-coding.md): Agent skill, and why MVVM matters when coding with AI.
 - [Mvvm for Avalonia](docs/avalonia.md)
 - [Mvvm for WPF](docs/wpf.md)
 - [Mvvm for WinUI3](docs/winui.md)
 - [Mvvm for MAUI](docs/maui.md)
 - [Mvvm for Uno](docs/uno.md)
-- [Agentic coding](docs/agentic-coding.md)
 
 ## Demos
 

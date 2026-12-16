@@ -24,11 +24,11 @@ public partial class App : Application
 }
 ```
 
-[ViewLocator](viewlocator.md): Map ViewModels to windows and navigation controls.
+[ViewLocator](viewlocator.md): Map ViewModels to views.
 
 [ViewModels](viewmodels.md): Modal results, lifecycle events, and close vetoes.
 
-[CollectionView](collectionview.md): Selection and document workspaces for `ListBox` and `TabControl`.
+[CollectionView](collectionview.md): Lists with selection, sorting and document tabs.
 
 [Data templates](templates.md): Render embedded views with `Application.Resources`.
 

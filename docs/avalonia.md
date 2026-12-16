@@ -31,11 +31,11 @@ public partial class App : Application
 }
 ```
 
-[ViewLocator](viewlocator.md): Map ViewModels to windows and navigation controls.
+[ViewLocator](viewlocator.md): Map ViewModels to views.
 
 [ViewModels](viewmodels.md): Modal results, lifecycle events, and close vetoes.
 
-[CollectionView](collectionview.md): Selection and document workspaces for `ListBox` and `TabControl`.
+[CollectionView](collectionview.md): Lists with selection, sorting and document tabs.
 
 [Data templates](templates.md): Render embedded views with `Application.DataTemplates`.
 
@@ -58,9 +58,7 @@ var manager = new DialogManager(viewLocator: locator);
 
 In single-page mode, `Show(owner, child)` pushes a page. `ShowDialogAsync(owner, child)` awaits its result. Keep the full view state in the ViewModel because navigation can expire and recreate the views.
 
-Calling Show again with the same open ViewModel instance moves its page to the end of the history. If the page owns an open modal, the modal stays in front and the owner keeps its position. `ShowDialogAsync` throws `InvalidOperationException` if the same ViewModel instance is already open.
-
-Back dismisses the active popup or requests closure of the current page, honoring `IViewClosing`.
+Back dismisses the active popup or requests closure of the current page, honoring `IViewClosing`. [Navigation](navigation.md) · [Transitions](navigation.md#transitions)
 
 For custom overlays, use `owner.RunOverlayAsync` to present on the owner's `TopLevel` or `owner.WithOverlaySurfaceAsync` to use a temporary `ContentControl`. Both dismiss the overlay on Back or when its owner leaves.
 
@@ -85,28 +83,6 @@ Add a window style in `App.axaml`.
 ```
 
 The window's data context is its navigation manager. Use `NavigationManager.Window` when you need the window from code.
-
-### Navigation animations
-
-Set an Avalonia `IPageTransition` as the default at startup, or set `PageNavigation.Transition` on a view to give it its own animation.
-
-```csharp
-var manager = new DialogManager(viewLocator: locator)
-{
-    DefaultPageTransition = new Avalonia.Animation.PageSlide(TimeSpan.FromMilliseconds(180))
-};
-```
-
-```xml
-<UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:nav="using:HanumanInstitute.MvvmDialogs.Avalonia.Navigation"
-             x:Class="MyApp.Views.SettingsView">
-    <nav:PageNavigation.Transition>
-        <CrossFade Duration="0:0:0.25" />
-    </nav:PageNavigation.Transition>
-</UserControl>
-```
 
 ## Message boxes
 
