@@ -56,116 +56,12 @@ Bind the list to `Documents` as before and omit `ItemTemplate`. The list display
 
 ## Template selectors
 
-Use the [ViewLocator](viewlocator.md) to bind ViewModel types to their Views, instead of declaring a template for each type. With the app-level setup below, bind `ItemsSource` to `Documents` and let the locator choose the view for each item.
+Use the [ViewLocator](viewlocator.md) to bind ViewModel types to their Views, instead of declaring a template for each type. With the app-level setup of your platform, bind `ItemsSource` to `Documents` and let the locator choose the view for each item.
 
 Define the locator in `App.xaml` to resolve views by convention.
 
-The dialog service uses a locator too. To avoid creating the class twice, get it from the app resources in your app startup and pass it to `DialogManager`. Each example below ends with the C# line to get it.
+The dialog service uses a locator too. To avoid creating the class twice, get it from the app resources in your app startup and pass it to `DialogManager`.
 
 To show a located view inside a layout of your own, place a `ViewLocatorPresenter` and set its `ViewLocator`. It displays the view of its data context in WPF, WinUI, Uno and MAUI.
 
-### Avalonia
-
-```xml
-<Application xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:md="using:HanumanInstitute.MvvmDialogs.Avalonia">
-    <Application.DataTemplates>
-        <!-- Your ViewLocator goes here -->
-        <md:ViewLocatorBase />
-    </Application.DataTemplates>
-</Application>
-```
-
-```csharp
-var locator = Application.Current?.DataTemplates.OfType<ViewLocatorBase>().FirstOrDefault() ?? new ViewLocatorBase();
-```
-
-### WPF
-
-```xml
-<Application xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:md="clr-namespace:HanumanInstitute.MvvmDialogs.Wpf;assembly=HanumanInstitute.MvvmDialogs.Wpf">
-    <Application.Resources>
-        <!-- Your ViewLocator goes here -->
-        <md:ViewLocatorBase x:Key="ViewLocator" />
-        <md:ViewLocatorTemplateSelector x:Key="ViewTemplates" ViewLocator="{StaticResource ViewLocator}">
-            <md:ViewLocatorTemplateSelector.Template>
-                <DataTemplate>
-                    <md:ViewLocatorPresenter ViewLocator="{StaticResource ViewLocator}" />
-                </DataTemplate>
-            </md:ViewLocatorTemplateSelector.Template>
-        </md:ViewLocatorTemplateSelector>
-        <Style TargetType="ContentControl">
-            <Setter Property="ContentTemplateSelector" Value="{StaticResource ViewTemplates}" />
-        </Style>
-        <Style TargetType="ListBox">
-            <Setter Property="ItemTemplateSelector" Value="{StaticResource ViewTemplates}" />
-        </Style>
-        <Style TargetType="TabControl">
-            <Setter Property="ContentTemplateSelector" Value="{StaticResource ViewTemplates}" />
-        </Style>
-    </Application.Resources>
-</Application>
-```
-
-```csharp
-var locator = (ViewLocatorBase?)Application.Current?.TryFindResource("ViewLocator") ?? new();
-```
-
-### WinUI and Uno
-
-```xml
-<Application xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:md="using:HanumanInstitute.MvvmDialogs.WinUI">
-    <Application.Resources>
-        <ResourceDictionary>
-            <!-- Your ViewLocator goes here -->
-            <md:ViewLocatorBase x:Key="ViewLocator" />
-            <md:ViewLocatorTemplateSelector x:Key="ViewTemplates" ViewLocator="{StaticResource ViewLocator}">
-                <md:ViewLocatorTemplateSelector.Template>
-                    <DataTemplate>
-                        <md:ViewLocatorPresenter ViewLocator="{StaticResource ViewLocator}" />
-                    </DataTemplate>
-                </md:ViewLocatorTemplateSelector.Template>
-            </md:ViewLocatorTemplateSelector>
-            <Style TargetType="ContentControl">
-                <Setter Property="ContentTemplateSelector" Value="{StaticResource ViewTemplates}" />
-            </Style>
-            <Style TargetType="ListView">
-                <Setter Property="ItemTemplateSelector" Value="{StaticResource ViewTemplates}" />
-            </Style>
-            <Style TargetType="GridView">
-                <Setter Property="ItemTemplateSelector" Value="{StaticResource ViewTemplates}" />
-            </Style>
-        </ResourceDictionary>
-    </Application.Resources>
-</Application>
-```
-
-```csharp
-var locator = Application.Current.Resources.TryGetValue("ViewLocator", out var resource) ? (ViewLocatorBase)resource : new();
-```
-
-### .NET MAUI
-
-```xml
-<Application xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:md="clr-namespace:HanumanInstitute.MvvmDialogs.Maui;assembly=HanumanInstitute.MvvmDialogs.Maui">
-    <Application.Resources>
-        <!-- Your ViewLocator goes here -->
-        <md:ViewLocatorBase x:Key="ViewLocator" />
-        <md:ViewLocatorTemplateSelector x:Key="ViewTemplates" ViewLocator="{StaticResource ViewLocator}" />
-        <Style TargetType="CollectionView">
-            <Setter Property="ItemTemplate" Value="{StaticResource ViewTemplates}" />
-        </Style>
-    </Application.Resources>
-</Application>
-```
-
-```csharp
-var locator = Application.Current!.Resources.TryGetValue("ViewLocator", out var resource) ? (ViewLocatorBase)resource : new();
-```
+Setup for each platform: [Avalonia](avalonia.md#data-templates) · [WPF](wpf.md#data-templates) · [WinUI and Uno](winui.md#data-templates) · [.NET MAUI](maui.md#data-templates)

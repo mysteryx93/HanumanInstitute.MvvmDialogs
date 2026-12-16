@@ -91,8 +91,6 @@ The default convention maps `ViewModels` namespace segments to `Views` and repla
 
 In Avalonia, `EditView` can be a desktop `Window` or a navigation `UserControl`. If you support both modes, use `EditView` for navigation and `EditWindow` for desktop. A standalone `EditWindow` also works.
 
-Avalonia can use the same naming convention for embedded views. [ViewLocator as a data template](templates.md#avalonia)
-
 ### Navigation views
 
 The navigation of each window, `NavigationManager`, follows the same convention: its layout is `NavigationManagerView` and its custom window is `NavigationManagerWindow`. Because `NavigationManager` belongs to the library, these views are looked up in the app's `Views` namespace: `{RootNamespace}.Views` for the generated locator, and `{assembly name}.Views` of the configuration assembly for `ViewLocatorBase`. A `ViewLocator.json` rule for the library's navigation namespace replaces that default.

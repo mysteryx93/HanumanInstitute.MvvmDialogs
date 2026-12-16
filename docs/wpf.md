@@ -49,6 +49,43 @@ Call synchronous `ShowDialog` and synchronous pickers on the UI thread.
 
 To handle synchronous framework dialogs in a custom factory, derive from `DialogFactorySyncBase` or the WPF `DialogFactory` and override `ShowDialog`.
 
+## Data templates
+
+Define the locator in `App.xaml` to display embedded ViewModels with their views. [How it works](templates.md#template-selectors)
+
+```xml
+<Application xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:md="clr-namespace:HanumanInstitute.MvvmDialogs.Wpf;assembly=HanumanInstitute.MvvmDialogs.Wpf">
+    <Application.Resources>
+        <!-- Your ViewLocator goes here -->
+        <md:ViewLocatorBase x:Key="ViewLocator" />
+        <md:ViewLocatorTemplateSelector x:Key="ViewTemplates" ViewLocator="{StaticResource ViewLocator}">
+            <md:ViewLocatorTemplateSelector.Template>
+                <DataTemplate>
+                    <md:ViewLocatorPresenter ViewLocator="{StaticResource ViewLocator}" />
+                </DataTemplate>
+            </md:ViewLocatorTemplateSelector.Template>
+        </md:ViewLocatorTemplateSelector>
+        <Style TargetType="ContentControl">
+            <Setter Property="ContentTemplateSelector" Value="{StaticResource ViewTemplates}" />
+        </Style>
+        <Style TargetType="ListBox">
+            <Setter Property="ItemTemplateSelector" Value="{StaticResource ViewTemplates}" />
+        </Style>
+        <Style TargetType="TabControl">
+            <Setter Property="ContentTemplateSelector" Value="{StaticResource ViewTemplates}" />
+        </Style>
+    </Application.Resources>
+</Application>
+```
+
+Get the same locator in your app startup and pass it to `DialogManager`.
+
+```csharp
+var locator = (ViewLocatorBase?)Application.Current?.TryFindResource("ViewLocator") ?? new();
+```
+
 ## Picker options
 
 To select multiple folders, call `ShowOpenFoldersDialogAsync` with `AllowMultiple = true`. WPF also provides synchronous picker calls such as `ShowOpenFileDialog`.

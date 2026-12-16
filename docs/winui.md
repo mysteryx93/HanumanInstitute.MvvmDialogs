@@ -44,6 +44,19 @@ public partial class App : Application
 
 [Testing and logging](testing.md): ViewModel tests, logging, and threading.
 
+## Window appearance
+
+To set the desktop startup size, call `AppWindow.Resize` on the window from your factory. The dimensions are in physical pixels. To size in scaled pixels, see the samples' [WindowSize.cs](../samples/WinUI/Controls/WindowSize.cs).
+
+```csharp
+locator.RegisterNavigationWindow(() =>
+{
+    var window = new Window { Title = "My app" };
+    window.AppWindow.Resize(new(1100, 700));
+    return window;
+});
+```
+
 ## Navigation animations
 
 Set an `INavigationPageTransition<FrameworkElement>` as the default at startup, or set `PageNavigation.Transition` on a view to give it its own animation. [PageTransition options](navigation.md#pagetransition)
@@ -67,17 +80,43 @@ var manager = new DialogManager(viewLocator: locator)
 </UserControl>
 ```
 
-## Window appearance
+## Data templates
 
-To set the desktop startup size, call `AppWindow.Resize` on the window from your factory. The dimensions are in physical pixels. To size in scaled pixels, see the samples' [WindowSize.cs](../samples/WinUI/Controls/WindowSize.cs).
+Define the locator in `App.xaml` to display embedded ViewModels with their views. [How it works](templates.md#template-selectors)
+
+```xml
+<Application xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:md="using:HanumanInstitute.MvvmDialogs.WinUI">
+    <Application.Resources>
+        <ResourceDictionary>
+            <!-- Your ViewLocator goes here -->
+            <md:ViewLocatorBase x:Key="ViewLocator" />
+            <md:ViewLocatorTemplateSelector x:Key="ViewTemplates" ViewLocator="{StaticResource ViewLocator}">
+                <md:ViewLocatorTemplateSelector.Template>
+                    <DataTemplate>
+                        <md:ViewLocatorPresenter ViewLocator="{StaticResource ViewLocator}" />
+                    </DataTemplate>
+                </md:ViewLocatorTemplateSelector.Template>
+            </md:ViewLocatorTemplateSelector>
+            <Style TargetType="ContentControl">
+                <Setter Property="ContentTemplateSelector" Value="{StaticResource ViewTemplates}" />
+            </Style>
+            <Style TargetType="ListView">
+                <Setter Property="ItemTemplateSelector" Value="{StaticResource ViewTemplates}" />
+            </Style>
+            <Style TargetType="GridView">
+                <Setter Property="ItemTemplateSelector" Value="{StaticResource ViewTemplates}" />
+            </Style>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>
+```
+
+Get the same locator in your app startup and pass it to `DialogManager`.
 
 ```csharp
-locator.RegisterNavigationWindow(() =>
-{
-    var window = new Window { Title = "My app" };
-    window.AppWindow.Resize(new(1100, 700));
-    return window;
-});
+var locator = Application.Current.Resources.TryGetValue("ViewLocator", out var resource) ? (ViewLocatorBase)resource : new();
 ```
 
 ## Message boxes

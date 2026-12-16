@@ -64,11 +64,9 @@ Back dismisses the active popup or requests closure of the current page, honorin
 
 For custom overlays, use `owner.RunOverlayAsync` to present on the owner's `TopLevel` or `owner.WithOverlaySurfaceAsync` to use a temporary `ContentControl`. Both dismiss the overlay on Back or when its owner leaves.
 
-## Navigation host
+## Window appearance
 
 On desktop, the default navigation window has the `navigation-window` style class. In a single-view application, the navigation layout is the main view.
-
-### Window appearance
 
 Add a window style in `App.axaml`.
 
@@ -85,6 +83,49 @@ Add a window style in `App.axaml`.
 ```
 
 The window's data context is its navigation manager. Use `NavigationManager.Window` when you need the window from code.
+
+## Navigation animations
+
+Set an Avalonia `IPageTransition` as the default at startup, or set `PageNavigation.Transition` on a view to give it its own animation. [Transitions](navigation.md#transitions)
+
+```csharp
+var manager = new DialogManager(viewLocator: locator)
+{
+    DefaultPageTransition = new Avalonia.Animation.PageSlide(TimeSpan.FromMilliseconds(180))
+};
+```
+
+```xml
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:nav="using:HanumanInstitute.MvvmDialogs.Avalonia.Navigation"
+             x:Class="MyApp.Views.SettingsView">
+    <nav:PageNavigation.Transition>
+        <CrossFade Duration="0:0:0.25" />
+    </nav:PageNavigation.Transition>
+</UserControl>
+```
+
+## Data templates
+
+Define the locator in `App.axaml` to display embedded ViewModels with their views. [How it works](templates.md#template-selectors)
+
+```xml
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:md="using:HanumanInstitute.MvvmDialogs.Avalonia">
+    <Application.DataTemplates>
+        <!-- Your ViewLocator goes here -->
+        <md:ViewLocatorBase />
+    </Application.DataTemplates>
+</Application>
+```
+
+Get the same locator in your app startup and pass it to `DialogManager`.
+
+```csharp
+var locator = Application.Current?.DataTemplates.OfType<ViewLocatorBase>().FirstOrDefault() ?? new ViewLocatorBase();
+```
 
 ## Message boxes
 

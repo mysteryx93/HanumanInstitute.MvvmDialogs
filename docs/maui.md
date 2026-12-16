@@ -81,17 +81,44 @@ var manager = new DialogManager(viewLocator: locator)
 </ContentView>
 ```
 
-## CollectionView on Windows
+## Data templates
 
-In .NET MAUI 11, the `CollectionView` control can show only the first row until you move the pointer over the list. In single-selection mode, it can also [leave the initial row highlighted](https://github.com/dotnet/maui/issues/41610) after you select another row, even though `SelectedItem` is correct.
-
-If you see either symptom, add this setting to a `PropertyGroup` in your app's `.csproj` to use the previous Windows handler.
+Define the locator in `App.xaml` to display embedded ViewModels with their views. [How it works](templates.md#template-selectors)
 
 ```xml
-<UseWindowsCollectionView2Handler>false</UseWindowsCollectionView2Handler>
+<Application xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:md="clr-namespace:HanumanInstitute.MvvmDialogs.Maui;assembly=HanumanInstitute.MvvmDialogs.Maui">
+    <Application.Resources>
+        <!-- Your ViewLocator goes here -->
+        <md:ViewLocatorBase x:Key="ViewLocator" />
+        <md:ViewLocatorTemplateSelector x:Key="ViewTemplates" ViewLocator="{StaticResource ViewLocator}" />
+        <Style TargetType="CollectionView">
+            <Setter Property="ItemTemplate" Value="{StaticResource ViewTemplates}" />
+        </Style>
+    </Application.Resources>
+</Application>
 ```
 
-If filtering or sorting still leaves extra rows highlighted, remove the custom `Selected` visual state from the item template and let Windows draw the selection. A recycled row can retain the previous item's highlight.
+Get the same locator in your app startup and pass it to `DialogManager`.
+
+```csharp
+var locator = Application.Current!.Resources.TryGetValue("ViewLocator", out var resource) ? (ViewLocatorBase)resource : new();
+```
+
+> [!NOTE]
+> In MAUI 11, `CollectionView` has two bugs on Windows:
+>
+> - Only the first row shows until you move the pointer over the list.
+> - The row selected at startup stays highlighted after you select another one. This is [MAUI issue #41610](https://github.com/dotnet/maui/issues/41610), fixed after version 11.0.20.
+>
+> If you run into either one, switch back to the previous `CollectionView` handler by adding this to a `PropertyGroup` in your `.csproj`:
+>
+> ```xml
+> <UseWindowsCollectionView2Handler>false</UseWindowsCollectionView2Handler>
+> ```
+>
+> If filtering or sorting still leaves extra rows highlighted, remove the custom `Selected` visual state from the item template.
 
 ## Framework dialogs
 
