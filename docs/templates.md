@@ -56,11 +56,11 @@ Bind the list to `Documents` as before and omit `ItemTemplate`. The list display
 
 ## Template selectors
 
-Use the [ViewLocator](viewlocator.md) to bind ViewModel types to their Views. With the app-level setup below, bind `ItemsSource` to `Documents` and let the locator choose the view for each item.
+Use the [ViewLocator](viewlocator.md) to bind ViewModel types to their Views, instead of declaring a template for each type. With the app-level setup below, bind `ItemsSource` to `Documents` and let the locator choose the view for each item.
 
-Add the resources to `App.xaml` to resolve views by convention.
+Define the locator in `App.xaml` to resolve views by convention.
 
-To share the locator with the dialog service, below are samples of how to get it from app resources in your app startup.
+The dialog service uses a locator too. To avoid creating the class twice, get it from the app resources in your app startup and pass it to `DialogManager`. Each example below ends with the C# line to get it.
 
 To show a located view inside a layout of your own, place a `ViewLocatorPresenter` and set its `ViewLocator`. It displays the view of its data context in WPF, WinUI, Uno and MAUI.
 

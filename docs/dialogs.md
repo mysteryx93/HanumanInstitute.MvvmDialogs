@@ -16,7 +16,7 @@ Task **ShowAsync(owner, viewModel, [NavigationAction], [CancellationToken])**: O
 
 bool? **ShowDialogAsync(owner, viewModel)**: Opens a modal view and returns `IModalDialogViewModel.DialogResult` when it closes. Read any additional results from the ViewModel.
 
-If the same view model instance already has an open view, throws `InvalidOperationException`. Closing the owner before `ShowAsync` switches pages cancels the request. `ShowDialogAsync` throws `OperationCanceledException` if its owner or navigation host closes while the result is pending.
+Closing the owner before `ShowAsync` switches pages cancels the request. `ShowDialogAsync` throws `InvalidOperationException` if the same view model instance already has an open view. It throws `OperationCanceledException` if its owner or navigation host closes while the result is pending.
 
 bool **Activate(viewModel)**: Tries to bring an open window or page forward. It returns `false` if the view is closed or its host refuses activation.
 
@@ -59,7 +59,7 @@ IDialogStorageFile? **ShowOpenFileDialogAsync**: Shows a system open file dialog
 
 IDialogStorageFile? **ShowSaveFileDialogAsync**: Shows a system save file dialog.
 
-IDialogStorageFolder? **ShowOpenFolderDialogAsync**`: Shows a system open folder dialog. Allows multiple selection if `settings.AllowMultiple` is true or null.
+IDialogStorageFolder? **ShowOpenFolderDialogAsync**: Shows a system open folder dialog.
 
 `IReadOnlyList<IDialogStorageFolder>` **ShowOpenFoldersDialogAsync**: Shows a system open folder dialog. Set `settings.AllowMultiple = true` to request multiple selection where supported.
 

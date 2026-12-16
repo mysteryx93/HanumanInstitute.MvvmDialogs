@@ -22,7 +22,7 @@
 - Uno apps now use the `HanumanInstitute.MvvmDialogs.WinUI` package and namespace on every target. Use .NET 10 for Mono targets such as Uno WebAssembly.
 - Use `NavigationManager` instead of `NavigationRoot` for navigation window. On Avalonia and MAUI, set `navigation-window` style class for window defaults.
 - View locator now appends `View` or `Window` to names without a `ViewModel` suffix.
-- Custom dialog factories use the core `DialogFactoryBase` or WPF's `DialogFactoryBaseSync`. In WPF, change the owner parameter from `ViewWrapper?` to `IView?`.
+- Custom dialog factories use the core `DialogFactoryBase` or WPF's `DialogFactorySyncBase`. In WPF, change the owner parameter from `ViewWrapper?` to `IView?`.
 - Removed Show<T>, ShowDialogAsync<T> and WPF's ShowDialog<T>. Use their non-generic equivalents.
 - `IView.Activate()` now returns bool to indicate success.
 - Replaced `UiExtensions.RunUiAsync` on Avalonia/WPF with `DialogManager.DispatchAsync` on all platforms.

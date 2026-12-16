@@ -8,7 +8,7 @@ MvvmDialogs uses a view locator to find and create the view for a view model. To
 
 To customize the lookup, inherit from `ViewLocatorBase`. Override `GetViewName` for naming, `CreateViewInstance` for construction, or `Locate` to select views directly.
 
-Create `NavigationManagerView` and `NavigationManagerWindow` in the project root to override the navigation layout and window.
+Create `NavigationManagerView` and `NavigationManagerWindow` in your app's `Views` namespace to override the navigation layout and window.
 
 ## Option 2: StrongViewLocator
 
@@ -20,7 +20,7 @@ locator.Register<EditViewModel, EditView>();
 var dialogs = new DialogService(new DialogManager(viewLocator: locator));
 ```
 
-Each of these methods also accepts a lamba expression instead of the type for manual creation.
+Each of these methods also accepts a lambda expression instead of the type for manual creation.
 
 **Register<TViewModel, TView>()**: Maps a view model to a view. Use it for pages, dialog content, and embedded controls.
 

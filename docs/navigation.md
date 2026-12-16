@@ -4,6 +4,8 @@ Avalonia, WinUI, Uno and MAUI support single-page navigation. You call show on V
 
 `Activate(model)` brings an already-open page to the top of the history with its opening animation. It returns `false` when the page is not open or owns a modal.
 
+Calling `Show` again with a ViewModel that is already open moves its page to the top of the history. If that page is waiting on a dialog it opened with `ShowDialogAsync`, nothing moves and the dialog stays in front.
+
 A multi-step wizard shown as a chain of modal pages can return to any earlier step by closing the step after it, or leave entirely by closing its first step.
 
 You can add dialogs and popups to the Back chain through navigation's `CancellableActions.RunAsync`.
@@ -18,7 +20,7 @@ await dialogs.ShowAsync(this, account, NavigationAction.Replace, cancellationTok
 
 ## Back
 
-On mobile, back navigation is automatically handled; and can be veto-ed. You can create your own desktop layout with a back button.
+On mobile, back navigation is handled automatically and can be vetoed. You can create your own desktop layout with a back button.
 
 On desktop, each window or single-view root has its own page history. `GetNavigation(owner)` returns the history of the host that shows the owner, or `null` when the owner is not open in page navigation.
 
@@ -119,8 +121,25 @@ Set a window's `PageTransition` to `null` to use `DialogManager.DefaultPageTrans
 
 To skip animation, use `NullTransition.Instance` in code, or `<nav:NullTransition />` in XAML.
 
-WinUI, Uno and MAUI provide `PageTransition`. `Duration` is in milliseconds. `Fade` is enabled by default, and `SlideDistance` controls horizontal travel. Set it to zero for a fade alone.
-
 `Show` starts presentation and `ShowAsync` waits for the opening transition. With an animation configured, modal pages animate when they open and close. A page change requested during a transition waits for it to finish. Back requests during a transition leave page history unchanged.
 
 Each page remembers its declared transition even after its view is released. When several pages close together, the transition for the oldest closing page plays once in reverse.
+
+### PageTransition
+
+Avalonia has its own transition classes. For WinUI, Uno and MAUI, the library provides `PageTransition`, which fades the pages, slides them, or both.
+
+```csharp
+var manager = new DialogManager
+{
+    DefaultPageTransition = new PageTransition { Duration = 200, SlideDistance = 48 }
+};
+```
+
+uint **Duration**: The length of the animation in milliseconds. Defaults to `200`.
+
+bool **Fade**: Fades the old page out while the new page fades in. Defaults to `true`.
+
+double **SlideDistance**: How far the pages slide horizontally, in device-independent units. They move left going forward and right going back. Defaults to `0`, which disables sliding.
+
+For a different animation, implement `INavigationPageTransition<FrameworkElement>` in WinUI and Uno, or `INavigationPageTransition<VisualElement>` in MAUI.

@@ -43,4 +43,4 @@ The right ratio is an engineer giving his 110%, an AI giving his 110%, and the s
 
 ### Dealing with structural failures?
 
-[I offer consulting services; including free architectural coherence scan of your project.](consulting/consulting.md)
+[I offer consulting services; including free architectural coherence scan of your project.](https://github.com/mysteryx93/Coherent-Agent-Architecture/blob/main/consulting/consulting.md)

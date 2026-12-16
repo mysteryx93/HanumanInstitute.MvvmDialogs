@@ -21,7 +21,7 @@ Holds an editable list with selection.
 
 **.From(ReadOnlyObservableCollection)**: The view stays in sync with an existing list.
 
-**IReadOnlyList<T> Source**: The data to show in the list.
+**IReadOnlyList\<T> Source**: The data to show in the list.
 
 **`int CurrentPosition`** is the selection index in the visible list. Check for `-1` to detect no selection. Set it to `-1` to clear selection.
 
@@ -53,9 +53,9 @@ void InitializeThemes()
 
 Adds sorting and filtering. Use `Add`, `AddRange`, `Remove`, and `Clear` to edit the collection. `Source` is a read-only list of all items in manual order. Changes to the source, filter, or comparer update the visible list automatically.
 
-Predicate<T>? **Filter**: Includes items that satisfy the predicate. Set it to `null` to include every item. A filtered-out item stays in the source collection.
+Predicate\<T>? **Filter**: Includes items that satisfy the predicate. Set it to `null` to include every item. A filtered-out item stays in the source collection.
 
-IComparer<T>? **Comparer**: Sets display order. Set it to `null` to restore source order.
+IComparer\<T>? **Comparer**: Sets display order. Set it to `null` to restore source order.
 
 void **Move(int oldIndex, int newIndex)** reorders `Source` by index and preserves selection. The filter and comparer stay active. Items that compare equal follow the new source order.
 

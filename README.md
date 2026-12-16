@@ -9,16 +9,16 @@
 
 ## Why MvvmDialogs?
 
-It allows to leave your View code-behind entirely empty, without `Interaction` requests. You get a clean separation between the View and the ViewModels. You know the design is clean when all Views are empty of code.
-
-It allows writing unit tests for view models in the same manner unit tests are written for other classes.
+Keep your Views free of code-behind, without `Interaction` requests. You get a clean separation between the View and the ViewModels. You know the design is clean when all Views are empty of code.
 
 This matters especially in the era of AI building spaghetti code on auto-pilot. This allows you to entirely separate visual concerns from logic concerns. It forces AI to maintain a clean boundary that prevents spaghetti code creep.
 
 It also gives you the possibility to switch the UI at any point with little efforts.
 
+The clean decoupling between the ViewModel and the UI makes unit tests clean and easy.
+
 If you want to know what MVVM is and why it matters, check out my tutorial [Build Modern Cross-Platform Apps with .NET](https://github.com/mysteryx93/Modern.Net-Tutorial).
-https
+
 ## UI Frameworks currently supported:
 
 | Framework | Targets | NuGet |
@@ -41,7 +41,7 @@ https
 - Single-page navigation mode and back button for mobile
 - ViewModel as document tabs, or as dock panels
 
-This documentation is for v3; [v2.4 is here.](docs/v2.4.md).
+This documentation is for v3; [v2.4 is here](docs/v2.4.md).
 
 ## Comparison
 
@@ -65,7 +65,7 @@ This documentation is for v3; [v2.4 is here.](docs/v2.4.md).
 - **Same call, different form.** `Show` and `ShowDialogAsync` open an owned window on desktop. On mobile, browser and single-view apps they become page navigation. View-model code stays identical; the host decides the form.
 - **Navigation follows ownership.** Most frameworks give a global browser-style history (routes, deep links, a central stack). Here a page opens in the context of its owner. Close and Back participate in the ownership tree: an async veto can stop the owner from closing while children are still open. The same view models work as windows on desktop and as pages elsewhere without a global navigator.
 - **One dialog surface across five frameworks.** Message boxes and file pickers share a single API. Files return as storage items that work on desktop, mobile and in the browser. The factory chain is open so apps can add their own dialog types.
-- **Nothing on the view side.** No code-behind, base classes or XAML registration. View models implement small optional interfaces (`IModalDialogViewModel`, `ICloseable`, `IViewClosing`, `IViewLoaded`, `IViewLoading`…).
+- **Nothing on the view side.** No code-behind, base classes or XAML registration. View models implement small optional interfaces (`IModalDialogViewModel`, `ICloseable`, `IViewClosing`, `IViewLoaded`, `IViewClosed`…).
 - **View location your way.** Naming conventions, explicit mappings, or a source-generated locator that is trimmable and AOT-safe.
 - **Works with your stack.** Any view-model toolkit, any DI container. Tests mock `IDialogManager`.
 
@@ -104,7 +104,7 @@ Why MvvmDialogs: screens are view models, not routes — testable without the UI
 The interface `IDialogService` provides a platform-agnostic way of managing dialogs:
 
 ```c#
-using HanumanInstitute.MvvmDialogs
+using HanumanInstitute.MvvmDialogs;
 
 public class BaseViewModel : INotifyPropertyChanged
 {
@@ -144,7 +144,7 @@ public class BaseViewModel : INotifyPropertyChanged
 - [Mvvm for WinUI3](docs/winui.md)
 - [Mvvm for MAUI](docs/maui.md)
 - [Mvvm for Uno](docs/uno.md)
-- [Agentic coding](docs/agents.md)
+- [Agentic coding](docs/agentic-coding.md)
 
 ## Demos
 
