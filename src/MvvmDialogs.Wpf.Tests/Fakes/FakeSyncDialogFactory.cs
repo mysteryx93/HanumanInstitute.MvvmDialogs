@@ -1,6 +1,6 @@
 namespace HanumanInstitute.MvvmDialogs.Wpf.Tests;
 
-public class FakeSyncDialogFactory : DialogFactoryBaseSync
+public class FakeSyncDialogFactory : DialogFactorySyncBase
 {
     public FakeSyncDialogFactory() : base(null) { }
 

@@ -2,38 +2,29 @@
 
 Inject `IDialogService` into the constructor when the ViewModel needs to open child dialogs.
 
-**owner** is the ViewModel whose view will be the dialog parent; usually `this`.
+**owner** is the ViewModel whose view will be the dialog parent; usually `this`. If null, it will auto-select the most suitable owner.
+
+All methods auto-dispatch when called from a background thread, except `Activate` and `Close` which must be called from the UI thread.
 
 ## Dialogs and Pages
 
 `IDialogService` opens a window or displays a page, depending on the host. For a non-modal view, `owner` can be `null`.
 
-void **Show(owner, viewModel, ShowOptions)**: Opens a non-modal view.
+void **Show(owner, viewModel, [NavigationAction])**: Opens a non-modal view.
 
-Task **ShowAsync(owner, viewModel, ShowOptions, CancellationToken)**: Opens a non-modal view and waits for presentation/transition.
+Task **ShowAsync(owner, viewModel, [NavigationAction], [CancellationToken])**: Opens a non-modal view and waits for presentation and transition.
 
-bool? **ShowDialogAsync(owner, viewModel)**: Opens a modal view and returns `IModalDialogViewModel.DialogResult` (`bool?`) when it closes. Read any additional results from the ViewModel.
+bool? **ShowDialogAsync(owner, viewModel)**: Opens a modal view and returns `IModalDialogViewModel.DialogResult` when it closes. Read any additional results from the ViewModel.
 
-`Show` skips the host transition in page navigation. When called from a background thread, exceptions are thrown on UI thread and may not be catchable. Use `ShowAsync` to wait for presentation and catch its failures at the call site.
+If the same view model instance already has an open view, throws `InvalidOperationException`. Closing the owner before `ShowAsync` switches pages cancels the request. `ShowDialogAsync` throws `OperationCanceledException` if its owner or navigation host closes while the result is pending.
 
-Closing the owner before `ShowAsync` switches pages cancels the request. `ShowDialogAsync` throws `OperationCanceledException` if its owner or navigation host closes while the result is pending.
+bool **Activate(viewModel)**: Tries to bring an open window or page forward. It returns `false` if the view is closed or its host refuses activation.
 
-Pass `ShowOptions options` as the third argument to `Show` or `ShowAsync` to override page navigation settings for that call. Omitted options and unset properties use `DialogManager.DefaultShowOptions`. Defaults are `Push`/`WeakCache` on Avalonia, MAUI, WinUI and Uno, and `Replace`/`NoCache` on Godot.
+bool **Close(viewModel)**: Requests closure of an open view. It returns `true` when the request was issued. A close handler can still veto the request.
 
-- **History**: `NavigationHistoryAction.Push` keeps the current page in Back history. `Replace` removes it while preserving open modal pages and their owners. `Reset` makes the destination the only page in history and cancels pending modal results from retired pages.
-- **CacheView**: `NavigationCacheMode.NoCache` releases the inactive view. `WeakCache` reuses it if not garbage collected. `StrongCache` keeps it alive until its page is retired. Pages in the same stack can use different modes.
+object **CreateViewModel(type)**: Creates a ViewModel through the factory configured in `DialogService` constructor. Use this to make your code testable.
 
-Load the destination’s data before showing it so the current page stays visible while it loads. This example replaces the current page and passes a cancellation token to `ShowAsync`.
-
-```csharp
-var account = new AccountViewModel(session);
-await account.LoadAsync(cancellationToken);
-await dialogs.ShowAsync(this, account,
-    new ShowOptions { History = NavigationHistoryAction.Replace },
-    cancellationToken);
-```
-
-See [ViewModels](viewmodels.md) for modal results and lifecycle events.
+IDialogManager **DialogManager**: Gets the  manager used by the service.
 
 ### Custom Dialog Extension 
 
@@ -52,9 +43,7 @@ public static class DialogExtensions
 }
 ```
 
-To make your code testable, use `IDialogService.CreateViewModel<T>` to create your dialog view models. It will call `viewModelFactory` function that you set in `DialogService` constructor.
-
-Then the usage is super *sexy*! (a long way from ReactiveUI [Interactions](https://www.reactiveui.net/docs/handbook/interactions/)...)
+Then the usage is super *sexy*! (a long way from ReactiveUI Interactions or PRISM routes!)
 
 ```c#
 var preset = await dialogService.ShowLoadPresetViewAsync(this);
@@ -66,11 +55,11 @@ The picker methods take an owner and optional picker settings and return a `Task
 
 IDialogStorageFile? **ShowOpenFileDialogAsync**: Shows a system open file dialog.
 
-`IReadOnlyList<IDialogStorageFile>` **ShowOpenFilesDialogAsync**: Shows a system open file dialog. Set `settings.AllowMultiple` to allow selection.
+`IReadOnlyList<IDialogStorageFile>` **ShowOpenFilesDialogAsync**: Shows a system open file dialog. Allows multiple selection if `settings.AllowMultiple` is true or null.
 
 IDialogStorageFile? **ShowSaveFileDialogAsync**: Shows a system save file dialog.
 
-IDialogStorageFolder? **ShowOpenFolderDialogAsync**`: Shows a system open folder dialog.
+IDialogStorageFolder? **ShowOpenFolderDialogAsync**`: Shows a system open folder dialog. Allows multiple selection if `settings.AllowMultiple` is true or null.
 
 `IReadOnlyList<IDialogStorageFolder>` **ShowOpenFoldersDialogAsync**: Shows a system open folder dialog. Set `settings.AllowMultiple = true` to request multiple selection where supported.
 
@@ -116,6 +105,8 @@ Stream **OpenReadAsync()**: Opens the file for reading.
 
 ### IDialogStorageFolder
 
+Lookup and creation methods take the name of a file or subfolder directly inside the current folder. For a file path you already have on desktop, construct a `DesktopDialogStorageFile`. Use `IDesktopDialogStorageFactory` to substitute storage in tests.
+
 IAsyncEnumerable\<IDialogStorageItem> **GetItemsAsync()**: Enumerates files and subfolders.
 
 IDialogStorageFile? **GetFileAsync(name)**: Returns the named file, or `null` if not found.
@@ -125,8 +116,6 @@ IDialogStorageFolder? **GetFolderAsync(name)**: Returns the named subfolder, or 
 IDialogStorageFile? **CreateFileAsync(name)**: Creates and returns a file, or `null` if the provider can't create it. For `DesktopDialogStorageFolder`, this truncates an existing file immediately and throws `DirectoryNotFoundException` if the parent directory is missing. Use `GetFileAsync(name)` to open an existing file without changing its contents.
 
 IDialogStorageFolder? **CreateFolderAsync(name)**: Creates and returns a subfolder, or `null` if the provider can't create it.
-
-For a file path you already have on desktop, construct a `DesktopDialogStorageFile`. Use `IDesktopDialogStorageFactory` to substitute storage in tests.
 
 ### File Filters
 
@@ -157,7 +146,7 @@ var dialogs = new DialogService(new DialogManager(dialogFactory: factory));
 ### Custom dialog factories
 
 1. For a new dialog, derive its settings from `DialogSettingsBase`. To override a built-in dialog, use its existing settings type.
-2. Derive from the platform’s dialog factory or factory base. Override `ShowDialogAsync` to handle your settings type and forward other requests to `base.ShowDialogAsync`. For WPF sync calls, also override `ShowDialog`.
+2. Derive from the platform's dialog factory or `DialogFactoryBase`. Override `ShowDialogAsync<TSettings>(IView? owner, TSettings settings)` and forward unhandled requests to `base.ShowDialogAsync`.
 3. Give the custom factory the platform factory as its fallback and pass the custom factory to `DialogManager`.
 4. For a new dialog, expose a typed `IDialogService` extension that calls `service.DialogManager.ShowFrameworkDialogAsync`.
 

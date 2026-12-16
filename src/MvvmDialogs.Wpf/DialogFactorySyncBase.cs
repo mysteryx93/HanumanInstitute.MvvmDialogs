@@ -4,13 +4,13 @@ namespace HanumanInstitute.MvvmDialogs.Wpf;
 /// Base of a WPF dialog factory in a chain, which shows dialogs synchronously or asynchronously.
 /// Each factory in the chain must support synchronous calls.
 /// </summary>
-public abstract class DialogFactoryBaseSync : DialogFactoryBase, IDialogFactorySync
+public abstract class DialogFactorySyncBase : DialogFactoryBase, IDialogFactorySync
 {
     /// <summary>
     /// Initializes a factory that passes unhandled settings to the next one.
     /// </summary>
     /// <param name="chain">The next factory in the chain, or null for the last one.</param>
-    protected DialogFactoryBaseSync(IDialogFactory? chain) : base(chain)
+    protected DialogFactorySyncBase(IDialogFactory? chain) : base(chain)
     {
     }
 

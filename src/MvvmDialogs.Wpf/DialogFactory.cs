@@ -10,7 +10,7 @@ namespace HanumanInstitute.MvvmDialogs.Wpf;
 /// <summary>
 /// Handles OpenFileDialog, SaveFileDialog and OpenFolderDialog for WPF.
 /// </summary>
-public class DialogFactory : DialogFactoryBaseSync
+public class DialogFactory : DialogFactorySyncBase
 {
     /// <summary>
     /// Initializes a new instance of a FrameworkDialog.
