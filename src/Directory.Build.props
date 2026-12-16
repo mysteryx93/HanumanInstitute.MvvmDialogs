@@ -12,5 +12,9 @@
     <PackageProjectUrl>$(RepositoryUrl)</PackageProjectUrl>
     <Description>Shared .NET MVVM dialog service for opening dialogs and file pickers from testable view models.</Description>
     <PackageTags>mvvm dialog dialogservice messagebox filepicker</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="/" Visible="false" />
+  </ItemGroup>
 </Project>

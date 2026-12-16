@@ -34,11 +34,11 @@
     <PackageReference Include="Microsoft.Maui.Controls" />
     <None Include="../icon_64x64.png" Pack="true" PackagePath="/" />
   </ItemGroup>
-  <!-- The Apple assemblies use the portable dependency group for their .NET version. -->
-  <PropertyGroup Condition="'$(MauiApplePickerAssets)' != ''">
+  <!-- The Android and Apple assemblies use the portable dependency group for their .NET version. -->
+  <PropertyGroup Condition="'$(MauiNativePickerAssets)' != ''">
     <NoWarn>$(NoWarn);NU5128</NoWarn>
   </PropertyGroup>
-  <ItemGroup Condition="'$(MauiApplePickerAssets)' != ''">
-    <None Include="$(MauiApplePickerAssets)/**/*" Pack="true" PackagePath="lib/" />
+  <ItemGroup Condition="'$(MauiNativePickerAssets)' != ''">
+    <None Include="$(MauiNativePickerAssets)/**/*" Pack="true" PackagePath="lib/" />
   </ItemGroup>
 </Project>

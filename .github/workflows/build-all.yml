@@ -11,10 +11,28 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build-apple-pickers:
-    runs-on: xcode-27
+  # Builds the platform assemblies of the MAUI package, which the pack job adds to it.
+  build-native-pickers:
+    strategy:
+      matrix:
+        include:
+          - platform: Apple
+            os: xcode-27
+            workloads: ios maccatalyst
+            pickers: Apple
+            frameworks: net11.0-ios net10.0-ios net11.0-maccatalyst net10.0-maccatalyst
+          - platform: Android
+            os: ubuntu-latest
+            workloads: android
+            pickers: 'true'
+            frameworks: net11.0-android net10.0-android
+    name: build-native-pickers (${{ matrix.platform }})
+    runs-on: ${{ matrix.os }}
     permissions:
       contents: read
+    env:
+      PROJECT: src/MvvmDialogs.Maui/MvvmDialogs.Maui.csproj
+      FRAMEWORKS: ${{ matrix.frameworks }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -24,30 +42,41 @@ jobs:
         with:
           dotnet-version: '11.0.x'
 
-      - name: Build MAUI Apple assemblies
+      - name: Install workloads
+        run: dotnet workload install ${{ matrix.workloads }}
+
+      - name: Install Android SDK components
+        if: matrix.platform == 'Android'
         shell: bash
         run: |
-          dotnet workload install ios maccatalyst
-          project=src/MvvmDialogs.Maui/MvvmDialogs.Maui.csproj
-          for framework in net11.0-ios net10.0-ios net11.0-maccatalyst net10.0-maccatalyst; do
-            version=$(dotnet msbuild "$project" -nologo -p:TargetFramework="$framework" -getProperty:TargetPlatformVersion)
+          for framework in $FRAMEWORKS; do
+            dotnet build "$PROJECT" -f "$framework" -t:InstallAndroidDependencies \
+              -p:BuildMauiNativePickers=true -p:AcceptAndroidSdkLicenses=true \
+              -p:AndroidSdkDirectory="$ANDROID_HOME"
+          done
+
+      - name: Build MAUI assemblies
+        shell: bash
+        run: |
+          for framework in $FRAMEWORKS; do
+            version=$(dotnet msbuild "$PROJECT" -nologo -p:TargetFramework="$framework" -getProperty:TargetPlatformVersion)
             test -n "$version"
-            output="$RUNNER_TEMP/apple-build/$framework"
-            dotnet build "$project" -f "$framework" -c Release -o "$output" \
-              -p:BuildMauiNativePickers=Apple -p:GeneratePackageOnBuild=false
-            destination="$RUNNER_TEMP/apple-pickers/$framework$version"
+            output="$RUNNER_TEMP/native-build/$framework"
+            dotnet build "$PROJECT" -f "$framework" -c Release -o "$output" \
+              -p:BuildMauiNativePickers=${{ matrix.pickers }} -p:GeneratePackageOnBuild=false
+            destination="$RUNNER_TEMP/native-pickers/$framework$version"
             mkdir -p "$destination"
             cp "$output"/HanumanInstitute.MvvmDialogs.Maui.{dll,xml} "$destination/"
           done
 
       - uses: actions/upload-artifact@v7
         with:
-          name: maui-apple-pickers
-          path: ${{ runner.temp }}/apple-pickers
+          name: maui-native-pickers-${{ matrix.platform }}
+          path: ${{ runner.temp }}/native-pickers
           if-no-files-found: error
 
   pack:
-    needs: build-apple-pickers
+    needs: build-native-pickers
     runs-on: windows-2025-vs2026
     env:
       DOTNET_NOLOGO: 'true'
@@ -63,32 +92,9 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          name: maui-apple-pickers
-          path: ${{ runner.temp }}/apple-pickers
-
-      - name: Install Android build tools
-        shell: pwsh
-        run: |
-          dotnet workload install android
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $project = 'src/MvvmDialogs.Maui/MvvmDialogs.Maui.csproj'
-          foreach ($framework in @('net11.0-android', 'net10.0-android')) {
-            dotnet build $project -f $framework -t:InstallAndroidDependencies `
-              -p:BuildMauiNativePickers=true -p:AcceptAndroidSdkLicenses=true `
-              "-p:AndroidSdkDirectory=$env:ANDROID_HOME"
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          }
-
-      - name: Build MAUI Windows demos
-        shell: pwsh
-        run: |
-          dotnet workload install maui-windows
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $framework = 'net11.0-windows10.0.19041.0'
-          foreach ($demo in 'PhotoCraft', 'Workspace') {
-            dotnet build "samples/Maui/$demo/$demo.csproj" -c Release -f $framework "-p:MauiSampleFrameworks=$framework"
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          }
+          pattern: maui-native-pickers-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/native-pickers
 
       - name: Build and pack libraries
         id: pack
@@ -113,8 +119,8 @@ jobs:
 
             $packOptions = @()
             if ($project.BaseName -eq 'MvvmDialogs.Maui') {
-              $applePickers = Join-Path $env:RUNNER_TEMP 'apple-pickers'
-              $packOptions += '-p:BuildMauiNativePickers=true', "-p:MauiApplePickerAssets=$applePickers"
+              $nativePickers = Join-Path $env:RUNNER_TEMP 'native-pickers'
+              $packOptions += "-p:MauiNativePickerAssets=$nativePickers"
             }
             dotnet pack $project.FullName --configuration Release --output $packageDirectory `
               -p:GeneratePackageOnBuild=false @packOptions
