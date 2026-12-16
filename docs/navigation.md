@@ -127,7 +127,7 @@ Each page remembers its declared transition even after its view is released. Whe
 
 ### PageTransition
 
-Avalonia has its own transition classes. For WinUI, Uno and MAUI, the library provides `PageTransition`, which fades the pages, slides them, or both.
+In Avalonia, use any `IPageTransition`, such as `PageSlide` or `CrossFade`. For WinUI, Uno and MAUI, the library provides `PageTransition`, which fades the pages, slides them, or both.
 
 ```csharp
 var manager = new DialogManager

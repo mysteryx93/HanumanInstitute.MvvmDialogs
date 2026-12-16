@@ -1,4 +1,4 @@
-# MVVM Framework for WinUI 3
+# MVVM Framework for WinUI
 
 Add a reference to `HanumanInstitute.MvvmDialogs.WinUI`.
 
@@ -12,8 +12,9 @@ public partial class App : Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         var locator = new StrongViewLocator();
-        locator.RegisterWindow<MainViewModel, MainWindow>();
+        locator.Register<MainViewModel, MainView>();
         locator.Register<AddNameViewModel, AddNameView>();
+        locator.RegisterNavigationWindow(() => new Window { Title = "My app" });
         var manager = new DialogManager(viewLocator: locator);
 
         Ioc.Default.ConfigureServices(new ServiceCollection()
@@ -29,13 +30,13 @@ public partial class App : Application
 }
 ```
 
-[ViewLocator](viewlocator.md): Map ViewModels to windows and navigation controls.
+[ViewLocator](viewlocator.md): Map ViewModels to views.
 
 [ViewModels](viewmodels.md): Modal results, lifecycle events, and close vetoes.
 
-[CollectionView](collectionview.md): Selection and document workspaces for `ListBox` and `TabControl`.
+[CollectionView](collectionview.md): Lists with selection, sorting and document tabs.
 
-[Data templates](templates.md): Render embedded views with `Application.DataTemplates`.
+[Data templates](templates.md): Render embedded views with `Application.Resources`.
 
 [Dialog service](dialogs.md): Child windows, dialogs, pickers, and message boxes.
 
@@ -43,11 +44,43 @@ public partial class App : Application
 
 ## Windows and navigation
 
-WinUI does not support childs or dialogs, but it supports multiple windows. If viewModel maps to a Window, `Show(null, viewModel)` opens a new window with its own navigation history.
+Map a page ViewModel to a `UserControl` or other `FrameworkElement`, not a `Window`. Map a dialog ViewModel to a `ContentDialog` to open it as a popup with `ShowDialogAsync`. The Back key, Alt+Left and the mouse Back button go back. [Navigation](navigation.md)
 
-Within a window, `Show(owner, viewModel)` navigates to a page or user control. `ShowDialogAsync(owner, viewModel)` waits for a result from a page or `ContentDialog` popup. `manager.GoBackAsync(owner)` requests closure of the active popup or page.
+## Navigation animations
 
-For a window your app creates, set the root `FrameworkElement.DataContext` to a view model. On the UI thread, call manager.RegisterWindow(window), then window.Activate().
+Set an `INavigationPageTransition<FrameworkElement>` as the default at startup, or set `PageNavigation.Transition` on a view to give it its own animation. [PageTransition options](navigation.md#pagetransition)
+
+```csharp
+var manager = new DialogManager(viewLocator: locator)
+{
+    DefaultPageTransition = new PageTransition { Duration = 200, SlideDistance = 48 }
+};
+```
+
+```xml
+<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:md="using:HanumanInstitute.MvvmDialogs.WinUI"
+             xmlns:nav="using:HanumanInstitute.MvvmDialogs.WinUI.Navigation"
+             x:Class="MyApp.Views.SettingsView">
+    <nav:PageNavigation.Transition>
+        <md:PageTransition Duration="300" />
+    </nav:PageNavigation.Transition>
+</UserControl>
+```
+
+## Window sizing
+
+To set the desktop startup size, call `AppWindow.Resize` on the window from your factory. The dimensions are in physical pixels. To size in scaled pixels, see the samples' [WindowSize.cs](../samples/WinUI/Controls/WindowSize.cs).
+
+```csharp
+locator.RegisterNavigationWindow(() =>
+{
+    var window = new Window { Title = "My app" };
+    window.AppWindow.Resize(new(1100, 700));
+    return window;
+});
+```
 
 ## Message boxes
 
@@ -59,7 +92,7 @@ Message boxes use `ContentDialog` and share one popup slot per UI dispatcher.
 
 [Quickstart](../samples/WinUI/Quickstart): Simple input dialog (CommunityToolkit.Mvvm, StrongViewLocator).
 
-[Gallery](../samples/WinUI/Gallery): Dialogs, close confirmation, prompts, and pickers (CommunityToolkit.Mvvm, GeneratedViewLocator).
+[Gallery](../samples/WinUI/Gallery): Dialogs, close confirmation, prompts, and pickers (ReactiveUI, GeneratedViewLocator).
 
 [Workspace](../samples/WinUI/Workspace): Document tabs and tool panels with WorkspaceCollectionView (ReactiveUI, StrongViewLocator).
 

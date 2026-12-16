@@ -1,47 +1,12 @@
 # MVVM Framework for Uno
 
-Add a reference to `HanumanInstitute.MvvmDialogs.Uno` for Uno Desktop, Android, iOS, and WebAssembly. Use `HanumanInstitute.MvvmDialogs.WinUI` for the Windows App SDK target. [Gallery project references](../samples/Uno/Gallery/Gallery.csproj)
+Uno and WinUI share the same package, setup, APIs and XAML, so start with the [WinUI guide](winui.md). This page covers what is specific to Uno.
 
-In `App.xaml.cs`, register the service and view models with your Dependency Injection container. Pass the provider's resolver as `viewModelFactory` so `CreateViewModel<T>()` resolves constructor dependencies. Open the main window through the dialog service so its view model receives lifecycle events.
+Add a reference to `HanumanInstitute.MvvmDialogs.WinUI`.
 
-```csharp
-public partial class App : Application
-{
-    public App() => InitializeComponent();
+The package supports all Uno targets. Desktop, Android, iOS and WebAssembly use its Uno build. A Windows App SDK target, such as `net11.0-windows10.0.19041.0`, uses its native WinUI build. `net11.0-desktop` uses the Uno build even when it runs on Windows.
 
-    protected override void OnLaunched(LaunchActivatedEventArgs args)
-    {
-        var locator = new StrongViewLocator();
-        locator.RegisterWindow<MainViewModel, MainWindow>();
-        locator.Register<AddNameViewModel, AddNameView>();
-        var manager = new DialogManager(viewLocator: locator);
-
-        Ioc.Default.ConfigureServices(new ServiceCollection()
-            .AddSingleton<IDialogService>(services => new DialogService(
-                manager, viewModelFactory: services.GetService))
-            .AddTransient<MainViewModel>()
-            .AddTransient<AddNameViewModel>()
-            .BuildServiceProvider());
-
-        var dialogService = Ioc.Default.GetRequiredService<IDialogService>();
-        dialogService.Show(null, dialogService.CreateViewModel<MainViewModel>());
-    }
-}
-```
-
-[ViewLocator](viewlocator.md): Map ViewModels to windows and navigation controls.
-
-[ViewModels](viewmodels.md): Modal results, lifecycle events, and close vetoes.
-
-[CollectionView](collectionview.md): Selection and document workspaces for `ListBox` and `TabControl`.
-
-[Data templates](templates.md): Render embedded views with `Application.DataTemplates`.
-
-[Dialog service](dialogs.md): Child windows, dialogs, pickers, and message boxes.
-
-[Testing and logging](testing.md): ViewModel tests, logging, and threading.
-
-Uno inherits WinUI so also read [WinUI section](winui.md).
+For WebAssembly, target `net10.0-browserwasm`. WebAssembly runs on Mono, which doesn't support the runtime async used in the library's .NET 11 builds. Use .NET 10 for any other target that runs on Mono.
 
 ## Pickers and browser downloads
 
@@ -63,6 +28,8 @@ await CachedFileManager.CompleteUpdatesAsync(file.Source);
 ```
 
 ## Demos
+
+The Uno demos build the matching WinUI sources for Desktop, Android, iOS and WebAssembly. The WinUI projects are the Windows targets.
 
 [Quickstart](../samples/Uno/Quickstart): Simple input dialog (CommunityToolkit.Mvvm, StrongViewLocator).
 
