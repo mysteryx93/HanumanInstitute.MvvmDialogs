@@ -21,7 +21,7 @@ Holds an editable list with selection.
 
 **.From(ReadOnlyObservableCollection)**: The view stays in sync with an existing list.
 
-ObservableCollection<T> **Source**: The data to show in the list.
+**IReadOnlyList<T> Source**: The data to show in the list.
 
 **`int CurrentPosition`** is the selection index in the visible list. Check for `-1` to detect no selection. Set it to `-1` to clear selection.
 
