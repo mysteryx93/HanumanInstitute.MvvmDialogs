@@ -29,14 +29,16 @@ public class NavigationHostTests : IAsyncDisposable
         _ui.Run(() =>
         {
             var window = new Window();
+            var layout = new CustomLayout();
             var locator = new StrongViewLocator { ForceSinglePageNavigation = true };
-            locator.Register<NavigationManager, CustomLayout>();
-            locator.Register<NavigationManager, Window>(() => window);
+            locator.RegisterNavigationLayout(() => layout);
+            locator.RegisterNavigationWindow(() => window);
 
             var manager = new DialogManager(locator);
 
             Assert.Same(window, manager.Navigations[0].View);
-            Assert.Same(manager.Navigations[0], Assert.IsType<CustomLayout>(window.Content).DataContext);
+            Assert.Same(layout, window.Content);
+            Assert.Same(manager.Navigations[0], layout.DataContext);
         });
 
     [Fact(Explicit = true)]

@@ -8,31 +8,45 @@ MvvmDialogs uses a view locator to find and create the view for a view model. To
 
 To customize the lookup, inherit from `ViewLocatorBase`. Override `GetViewName` for naming, `CreateViewInstance` for construction, or `Locate` to select views directly.
 
+Create `NavigationManagerView` and `NavigationManagerWindow` in the project root to override the navigation layout and window.
+
 ## Option 2: StrongViewLocator
 
-Use `StrongViewLocator` to register individual pairs explicitly. The registration uses direct references to view constructors, so it works with assembly trimming. Register each view model type you want the locator to resolve.
+Use `StrongViewLocator` to register individual pairs explicitly. The registration uses direct references to views so it works with assembly trimming. Register each view model type you want the locator to resolve.
 
 ```csharp
 var locator = new StrongViewLocator();
-locator.RegisterWindow<EditViewModel, EditWindow>();
+locator.Register<EditViewModel, EditView>();
 var dialogs = new DialogService(new DialogManager(viewLocator: locator));
 ```
 
-All platforms provide `RegisterWindow<TViewModel, TWindow>()` for windows and `RegisterCustom<TViewModel, TView>()` for custom `IView` implementations.
+Each of these methods also accepts a lamba expression instead of the type for manual creation.
 
-On Avalonia, use `Register<EditViewModel, EditView, EditWindow>()` to supply both a navigation view and a desktop window. The locator picks the view for the active display mode at lookup. To force single-page navigation on desktop, set `ForceSinglePageNavigation` before registering.
+**Register<TViewModel, TView>()**: Maps a view model to a view. Use it for pages, dialog content, and embedded controls.
 
-On WinUI, Uno, and MAUI, use `Register<TViewModel, TView>()` for navigation views and dialog content inside an existing windo and map it to a view.w. A window registered with `RegisterWindow` hosts its own navigation stack.
+**RegisterWindow<TViewModel, TWindow>()**: Maps a view model to a window in WPF and Avalonia.
 
-[Workspace registrations in `Composition.Configure`](../samples/Avalonia/Workspace/Workspace/Composition.cs#L17)
+**Register<TViewModel, TView, TWindow>()**: Registers both a view and a window for the same view model, as Avalonia supports both. The locator picks the view for the active display mode at lookup. To force single-page navigation on desktop, set `ForceSinglePageNavigation` before registering.
+
+**RegisterCustom<TViewModel, TView>()**: Registers a custom implementation of `IView`.
 
 Subclass `StrongViewLocator` to register views in its constructor or override `TryLocate` to customize lookup.
+
+Navigation mode uses a default layout and window which you can override from here.
+
+**RegisterNavigationLayout\<TView>()**: Replaces the layout around the pages.
+
+**RegisterNavigationWindow\<TWindow>()**: Replaces the window.
+
+```csharp
+RegisterNavigationWindow(() => new Window { Title = "My app" });
+```
 
 ## Option 3: ViewLocatorGenerator
 
 Add `HanumanInstitute.MvvmDialogs.Generators` NuGet package to your project.
 
-The generator emits a partial `GeneratedViewLocator` in your project's `RootNamespace` in `GeneratedViewLocator.g.cs`. Pass an instance to `DialogManager`.
+The generator emits a public partial `GeneratedViewLocator` in your project's `RootNamespace` in `GeneratedViewLocator.g.cs`. Pass an instance to `DialogManager`.
 
 ```csharp
 var dialogs = new DialogService(new DialogManager(viewLocator: new GeneratedViewLocator()));
@@ -60,17 +74,40 @@ Override `protected ViewDefinition? FindView(object model)` to customize resolut
 
 ## Option 4: custom IViewLocator
 
-Implement `IViewLocator` directly by providing `Locate` and `Create`.
+**IViewLocator.Locate**: Get the view type based on the specified view model.
 
-On Avalonia, implement `IDataTemplate` and add the locator to `Application.DataTemplates` to reuse it for embedded views. To opt into single-page navigation on desktop, implement `IViewLocatorNavigation` and have `UseSinglePageNavigation` return `true` when `DialogManager` is created.
+**IViewLocator.Create**: Creates a view based on the specified view model.
+
+
+**IDataTemplate.Match** (Avalonia): Add the locator to `Application.DataTemplates` to reuse it for embedded views.
+
+**IViewLocatorNavigation.ForceSinglePageNavigation** (Avalonia): Gets whether to enable single-page navigation regardless of the application lifetime.
+
+**INavigationWindowLocator.LocateNavigationWindow**: Supplies a custom navigation window.
 
 ## Default Naming Convention
 
-The default convention maps `ViewModels` namespace segments to `Views` and replaces the terminal `ViewModel` suffix of the innermost type with `View`. `MyApp.ViewModels.EditViewModel` maps to `MyApp.Views.EditView`.
+The default convention maps `ViewModels` namespace segments to `Views` and replaces the terminal `ViewModel` suffix of the innermost type with `View`, or appends `View` when the type has no `ViewModel` suffix. `MyApp.ViewModels.EditViewModel` maps to `MyApp.Views.EditView`, and `MyApp.ViewModels.Settings` maps to `MyApp.Views.SettingsView`.
 
 In Avalonia, `EditView` can be a desktop `Window` or a navigation `UserControl`. If you support both modes, use `EditView` for navigation and `EditWindow` for desktop. A standalone `EditWindow` also works.
 
 Avalonia can use the same naming convention for embedded views. [ViewLocator as a data template](templates.md#avalonia)
+
+### Navigation views
+
+The navigation of each window, `NavigationManager`, follows the same convention: its layout is `NavigationManagerView` and its custom window is `NavigationManagerWindow`. Because `NavigationManager` belongs to the library, these views are looked up in the app's `Views` namespace: `{RootNamespace}.Views` for the generated locator, and `{assembly name}.Views` of the configuration assembly for `ViewLocatorBase`. A `ViewLocator.json` rule for the library's navigation namespace replaces that default.
+
+```json
+[
+  {
+    "viewModelAssembly": "HanumanInstitute.MvvmDialogs.Avalonia",
+    "viewModelNamespace": "HanumanInstitute.MvvmDialogs.Avalonia.Navigation",
+    "viewNamespace": "MyApp.Shell"
+  }
+]
+```
+
+The layout and the window are located separately. The window contains the layout; without a layout, the window's own content hosts the pages, or the pages fill the window. Without a custom window, the dialog manager creates a plain one. A single-view Avalonia application uses only the layout.
 
 ## ViewLocator.json
 
@@ -114,9 +151,9 @@ One JSON entry in the dictionary per folder to map.
 `viewModelNamespace`: The namespace containing the ViewModels.  
 `viewAssembly`: The assembly containing the Views. (optional)  
 `viewNamespace`: The namespace containing the Views.  
-`suffixViewModel`, `suffixView`, `suffixWindow`: Overrides the suffix replace at the end of file names. (optional)  
+`suffixViewModel`, `suffixView`, `suffixWindow`: Overrides the suffixes. A model name ending with `suffixViewModel` has it replaced; other names get `suffixView` or `suffixWindow` appended. (optional)  
 
- Subnamespaces are preserved, so `Billing.ViewModels.Invoices.InvoiceViewModel` maps to `Billing.Views.Invoices.InvoiceView`.
+Subnamespaces are preserved, so `Billing.ViewModels.Invoices.InvoiceViewModel` maps to `Billing.Views.Invoices.InvoiceView`.
 
 ### Obsolete: XAML Registrations
 

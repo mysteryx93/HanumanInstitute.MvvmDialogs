@@ -200,8 +200,8 @@ public abstract class DialogManagerBase<T> : IDialogManager
         {
             layout = ViewLocator.Locate(navigation);
         }
-        // View locators report an unmapped model with TypeLoadException.
-        catch (TypeLoadException)
+        // Preserve the missing-view convention for custom locators.
+        catch (TypeLoadException ex) when (ex is not ViewLocatorMappings.MappingLoadException)
         {
             return null;
         }

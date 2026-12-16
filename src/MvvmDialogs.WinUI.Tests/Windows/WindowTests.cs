@@ -44,8 +44,8 @@ public partial class WindowTests(WinUiSession session)
     {
         var presenter = new NavigationPresenter();
         var layout = new Border { Child = presenter };
-        Locator.Register<NavigationManager, Border>(() => layout);
-        Locator.RegisterWindow<NavigationManager, Window>(() => new Window { Title = "My app" });
+        Locator.RegisterNavigationLayout(() => layout);
+        Locator.RegisterNavigationWindow(() => new Window { Title = "My app" });
         Locator.Register<FakeDialogModel, Grid>();
         var manager = new DialogManager(Locator);
         var model = new FakeDialogModel();

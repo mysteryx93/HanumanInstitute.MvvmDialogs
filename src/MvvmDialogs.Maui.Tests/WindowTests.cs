@@ -30,10 +30,21 @@ public class WindowTests
         Assert.Same(navigation, service.GetNavigation(root));
     }
 
-    [Fact]
-    public void CreateWindow_LayoutAndWindowRegistered_BindsLayoutAndRoutesTransitionToNestedPresenter()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CreateWindow_LayoutAndWindowRegistered_BindsLayoutAndRoutesTransitionToNestedPresenter(bool useFactories)
     {
-        Locator.Register<NavigationManager, LayoutView, ShellWindow>();
+        if (useFactories)
+        {
+            Locator.RegisterNavigationLayout<View>(() => new LayoutView());
+            Locator.RegisterNavigationWindow<Window>(() => new ShellWindow());
+        }
+        else
+        {
+            Locator.RegisterNavigationLayout<LayoutView>();
+            Locator.RegisterNavigationWindow<ShellWindow>();
+        }
         var transition = new NullTransition();
         var manager = new DialogManager(Locator, dispatcher: Dispatcher.Object, pageTransition: transition);
 

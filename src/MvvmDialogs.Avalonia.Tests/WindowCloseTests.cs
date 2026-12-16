@@ -109,7 +109,7 @@ public class WindowCloseTests : IAsyncDisposable
             ForceSinglePageNavigation = true
         };
         locator.Register<Document, UserControl>();
-        locator.Register<NavigationManager, Window>(() => window);
+        locator.RegisterNavigationWindow(() => window);
         var manager = new DialogManager(locator);
         var service = new DialogService(manager);
         service.Show(null, model);

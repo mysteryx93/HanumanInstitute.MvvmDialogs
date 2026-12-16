@@ -9,5 +9,6 @@
     <PackageReference Include="Moq" />
     <PackageReference Include="xunit.v3" />
     <ProjectReference Include="../MvvmDialogs/MvvmDialogs.csproj" />
+    <EmbeddedResource Include="Fixtures/UnavailableNavigationLayout.json" LogicalName="ViewLocator.json" />
   </ItemGroup>
 </Project>

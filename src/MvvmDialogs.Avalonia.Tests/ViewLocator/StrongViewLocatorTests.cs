@@ -19,6 +19,37 @@ public class StrongViewLocatorTests
         Assert.False(locator.Match(new ThirdViewModel()));
     }
 
+    [Fact]
+    public void Register_WindowForNavigationModel_KeepsOrdinaryMapping()
+    {
+        var locator = new StrongViewLocator();
+        var navigation = new NavigationManager();
+
+        locator.Register<NavigationManager, Window>();
+
+        Assert.Equal(typeof(Window), locator.Locate(navigation).ViewType);
+        Assert.Null(locator.LocateNavigationWindow(navigation));
+    }
+
+    [Trait("Category", "Integration")]
+    [Fact(Explicit = true)]
+    public async Task RegisterWindow_Factories_CreateDesktopAndNavigationWindows()
+    {
+        var locator = new StrongViewLocator();
+        locator.RegisterWindow<FirstViewModel, Window>(() => new Window { Title = "Desktop dialog" });
+        locator.RegisterWindow<NavigationManager, Window>(() => new Window { Title = "Navigation window" });
+        await using var session = new HeadlessSession();
+
+        await session.Run(() =>
+        {
+            var desktopWindow = locator.Create(new FirstViewModel());
+            var navigationWindow = locator.LocateNavigationWindow(new NavigationManager())?.Create();
+
+            Assert.Equal("Desktop dialog", Assert.IsType<Window>(desktopWindow).Title);
+            Assert.Equal("Navigation window", Assert.IsType<Window>(navigationWindow).Title);
+        });
+    }
+
     [Trait("Category", "Integration")]
     [Fact(Explicit = true)]
     public async Task Locate_LifetimeAssignedAfterRegistration_SelectsNavigationView()
@@ -49,6 +80,28 @@ public class StrongViewLocatorTests
         var matches = locator.Match(model);
 
         Assert.True(matches);
+    }
+
+    [Trait("Category", "Integration")]
+    [Fact(Explicit = true)]
+    public async Task Register_PairedFactories_CreatesViewForActiveMode()
+    {
+        var locator = new StrongViewLocator();
+        locator.Register<FirstViewModel, UserControl, Window>(
+            () => new UserControl { Content = "Navigation page" },
+            () => new Window { Title = "Desktop dialog" });
+        var model = new FirstViewModel();
+        await using var session = new HeadlessSession();
+
+        await session.Run(() =>
+        {
+            var desktop = locator.Create(model);
+            locator.ForceSinglePageNavigation = true;
+            var page = locator.Create(model);
+
+            Assert.Equal("Desktop dialog", Assert.IsType<Window>(desktop).Title);
+            Assert.Equal("Navigation page", Assert.IsType<UserControl>(page).Content);
+        });
     }
 
     [Theory]

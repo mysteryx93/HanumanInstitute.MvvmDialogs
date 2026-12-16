@@ -108,14 +108,14 @@ public class ViewLocatorMappings(Assembly? configurationAssembly)
         // Applies the same display-mode check to conventional and configured candidates.
         Type? FindCandidate(Assembly assembly, string name, string? fallbackName)
         {
-            var view = assembly.GetType(name);
+            var view = GetViewType(assembly, name);
             if (IsSupportedView(view))
             {
                 return view;
             }
             if (fallbackName is not null && fallbackName != name)
             {
-                view = assembly.GetType(fallbackName);
+                view = GetViewType(assembly, fallbackName);
                 if (IsSupportedView(view))
                 {
                     return view;
@@ -128,6 +128,21 @@ public class ViewLocatorMappings(Assembly? configurationAssembly)
         bool IsSupportedView(Type? view) =>
             view is not null && view != modelType &&
             (platformView.IsAssignableFrom(view) || typeof(IView).IsAssignableFrom(view));
+    }
+
+    // Preserves the difference between an absent type and a type that failed to load.
+    private static Type? GetViewType(Assembly assembly, string typeName)
+    {
+        try
+        {
+            return assembly.GetType(typeName);
+        }
+        catch (TypeLoadException ex)
+        {
+            throw new MappingLoadException(
+                $"View type '{typeName}' in assembly '{assembly.GetName().Name}' could not be loaded.",
+                ex);
+        }
     }
 
     // Loads a named assembly using the configuration owner's load context.
@@ -149,7 +164,7 @@ public class ViewLocatorMappings(Assembly? configurationAssembly)
         }
         catch (IOException ex)
         {
-            throw new TypeLoadException(
+            throw new MappingLoadException(
                 $"{role} assembly '{assemblyName}' in {ViewLocatorConfiguration.FileName} could not be loaded.",
                 ex);
         }
@@ -173,4 +188,9 @@ public class ViewLocatorMappings(Assembly? configurationAssembly)
                 $"{ViewLocatorConfiguration.FileName} in '{owner.GetName().Name}' is invalid. " +
                 string.Join(". ", errors));
     }
+
+    /// <summary>
+    /// Identifies reflection failures while resolving a view or its assembly.
+    /// </summary>
+    internal class MappingLoadException(string message, Exception innerException) : TypeLoadException(message, innerException);
 }

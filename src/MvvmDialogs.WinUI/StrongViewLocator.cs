@@ -1,3 +1,5 @@
+using HanumanInstitute.MvvmDialogs.WinUI.Navigation;
+
 namespace HanumanInstitute.MvvmDialogs.WinUI;
 
 /// <summary>
@@ -27,6 +29,40 @@ public class StrongViewLocator : StrongViewLocatorBase, INavigationWindowLocator
         where TViewModel : INotifyPropertyChanged
         where TView : FrameworkElement =>
         Register<TViewModel>(new ViewDefinition(typeof(TView), factory ?? throw new ArgumentNullException(nameof(factory))));
+
+    /// <summary>
+    /// Registers the layout around the navigation pages.
+    /// </summary>
+    /// <typeparam name="TLayout">The layout type to create.</typeparam>
+    public void RegisterNavigationLayout<TLayout>()
+        where TLayout : FrameworkElement, new() =>
+        Register<NavigationManager, TLayout>();
+
+    /// <summary>
+    /// Registers a factory for the layout around the navigation pages.
+    /// </summary>
+    /// <typeparam name="TLayout">The layout type to create.</typeparam>
+    /// <param name="factory">Creates a new layout for each navigation.</param>
+    public void RegisterNavigationLayout<TLayout>(Func<TLayout> factory)
+        where TLayout : FrameworkElement =>
+        Register<NavigationManager, TLayout>(factory);
+
+    /// <summary>
+    /// Registers the window that hosts navigation.
+    /// </summary>
+    /// <typeparam name="TWindow">The window type to create.</typeparam>
+    public void RegisterNavigationWindow<TWindow>()
+        where TWindow : Window, new() =>
+        RegisterWindow<NavigationManager, TWindow>();
+
+    /// <summary>
+    /// Registers a factory for the window that hosts navigation.
+    /// </summary>
+    /// <typeparam name="TWindow">The window type to create.</typeparam>
+    /// <param name="factory">Creates a new window for each navigation.</param>
+    public void RegisterNavigationWindow<TWindow>(Func<TWindow> factory)
+        where TWindow : Window =>
+        RegisterWindow<NavigationManager, TWindow>(factory);
 
     /// <summary>
     /// Registers a custom window for each navigation window, mapped to the navigation model, usually NavigationManager.

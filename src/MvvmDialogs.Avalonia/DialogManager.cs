@@ -91,7 +91,7 @@ public class DialogManager : DialogManagerBase<ContentControl, ViewNavigationWra
     protected virtual Control? CreateNavigationView(NavigationManager navigation) =>
         LocateNavigationView(navigation) is not { } layout ? null :
         layout.Create() is Control control and not TopLevel ? control :
-        throw new TypeLoadException($"The navigation layout {layout.ViewType.FullName} must be a control that is not a window. Map a window with RegisterWindow.");
+        throw new TypeLoadException($"The navigation layout {layout.ViewType.FullName} must be a control that is not a window. Map a navigation window with RegisterNavigationWindow.");
 
     /// <summary>
     /// Creates the desktop window of a navigation: the window that the view locator maps to NavigationManager, such as NavigationManagerWindow,

@@ -1,0 +1,8 @@
+[
+  {
+    "viewModelAssembly": "HanumanInstitute.MvvmDialogs.Avalonia",
+    "viewModelNamespace": "HanumanInstitute.MvvmDialogs.Avalonia.Navigation",
+    "viewAssembly": "MvvmDialogs.Tests.UnavailableNavigationLayout",
+    "viewNamespace": "MvvmDialogs.Tests.Views"
+  }
+]

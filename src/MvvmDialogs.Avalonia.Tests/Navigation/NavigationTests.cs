@@ -21,6 +21,20 @@ public class NavigationTests : NavigationTestBase
     }
 
     [Fact]
+    public void LocateNavigationView_LayoutAssemblyCannotLoad_ReportsFailure()
+    {
+        var locator = new ViewLocatorBase(typeof(FakeDialogModel).Assembly);
+        var manager = new DialogManager(locator, dispatcher: new FakeImmediateDispatcher());
+        var navigation = new NavigationManager();
+
+        Action locate = () => manager.LocateNavigationView(navigation);
+
+        var failure = Assert.ThrowsAny<TypeLoadException>(locate);
+        Assert.Contains("MvvmDialogs.Tests.UnavailableNavigationLayout", failure.Message);
+        Assert.IsType<System.IO.FileNotFoundException>(failure.InnerException);
+    }
+
+    [Fact]
     public void Show_First_CurrentViewSet()
     {
         var vm = new FirstViewModel();

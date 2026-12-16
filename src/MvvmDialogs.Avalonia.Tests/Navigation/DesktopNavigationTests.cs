@@ -158,8 +158,8 @@ public class DesktopNavigationTests : IAsyncDisposable
             locator.Register<FirstViewModel, FirstView>();
             if (separateRegistrations)
             {
-                locator.Register<NavigationManager, DesktopNavigationLayout>();
-                locator.RegisterWindow<NavigationManager, TestWindow>();
+                locator.RegisterNavigationLayout<DesktopNavigationLayout>();
+                locator.RegisterNavigationWindow<TestWindow>();
             }
             else
             {

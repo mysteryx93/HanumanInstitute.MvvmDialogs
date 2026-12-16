@@ -31,6 +31,20 @@ public class ViewLocatorTemplateTests(WpfSession session)
         Assert.Same(second, Assert.IsType<PanelView>(presenter.Content).DataContext);
     });
 
+    [Fact(Explicit = true)]
+    public Task Create_FactoryRegistrations_CreateConfiguredControlAndWindow() => session.RunAsync(() =>
+    {
+        var locator = new StrongViewLocator();
+        locator.Register<PanelViewModel, Control>(() => new PanelView { Content = "Details" });
+        locator.RegisterWindow<WindowViewModel, Window>(() => new Window { Title = "Edit" });
+
+        var panel = locator.Create(new PanelViewModel());
+        var window = locator.Create(new WindowViewModel());
+
+        Assert.Equal("Details", Assert.IsType<PanelView>(panel).Content);
+        Assert.Equal("Edit", Assert.IsType<Window>(window).Title);
+    });
+
     private static StrongViewLocator CreateLocator()
     {
         var locator = new StrongViewLocator();
