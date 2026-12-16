@@ -21,16 +21,17 @@ manager.Verify(m => m.ShowFrameworkDialogAsync(owner,
 
 ## Logger
 
-Pass an `ILogger<DialogManager>` to the platform manager to log dialog calls and results. For Debug output, reference `Microsoft.Extensions.Logging.Debug`. Keep the logger factory alive for the lifetime of the dialog service and dispose it on exit. [Avalonia Gallery](../samples/Avalonia/Gallery/Gallery/Composition.cs) · [WPF Gallery](../samples/Wpf/Gallery/Composition.cs)
+Pass an `ILogger<DialogManager>` to the platform manager to log dialogs and page navigation. Routine events, such as a view shown, a page closed or Back declined by `IViewClosing`, log at Debug. Failures log at Warning or Error, including a `Show` that fails after it returned. Set the minimum level to Debug to see routine events. For Debug output, reference `Microsoft.Extensions.Logging.Debug`.
 
 ```csharp
-var loggerFactory = LoggerFactory.Create(builder => builder.AddDebug());
-var dialogs = new DialogService(new DialogManager(logger: loggerFactory.CreateLogger<DialogManager>()),
-    viewModelFactory: services.GetService);
+var logger = LoggerFactory.Create(builder => builder.AddDebug().SetMinimumLevel(LogLevel.Debug))
+    .CreateLogger<DialogManager>();
+var dialogs = new DialogService(new DialogManager(logger: logger), viewModelFactory: services.GetService);
 ```
+`MvvmDialogsLog` defines every message with its event ID. A custom platform logs through the same methods.
 
 ## Threading
 
 Show methods automatically dispatch to the UI thread. `Activate` and `Close` must be called from the UI thread.
 
-In Avalonia and WPF, `UiExtensions.RunUiAsync(() => dialogs.Activate(model))` dispatches the call and returns its result.
+From a background thread, call `await dialogs.DialogManager.DispatchAsync(() => dialogs.Activate(model))`. This method is platform-independent.

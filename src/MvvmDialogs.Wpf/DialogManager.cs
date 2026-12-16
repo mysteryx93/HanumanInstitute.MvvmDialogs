@@ -162,6 +162,12 @@ namespace HanumanInstitute.MvvmDialogs.Wpf
         }
 
         /// <inheritdoc />
+        public override Task<TResult> DispatchAsync<TResult>(Func<TResult> action) =>
+            _dispatcher.CheckAccess()
+                ? base.DispatchAsync(action)
+                : _dispatcher.InvokeAsync(action, DispatcherPriority.Render).Task;
+
+        /// <inheritdoc />
         protected override void Dispatch(Action action)
         {
             if (_dispatcher.CheckAccess())

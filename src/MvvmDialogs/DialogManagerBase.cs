@@ -107,12 +107,12 @@ public abstract class DialogManagerBase<T> : IDialogManager
         {
             return;
         }
-        await await DispatchAsync(() =>
+        await DispatchAsync(() =>
         {
             cancellationToken.ThrowIfCancellationRequested();
             var owner = FindViewByViewModelOrThrow(ownerViewModel);
             return ShowViewAsync(owner, viewModel, LocateView(viewModel, ownerViewModel), history ?? DefaultNavigationAction, cancellationToken);
-        });
+        }).Unwrap();
     }
 
     /// <inheritdoc />
@@ -254,7 +254,7 @@ public abstract class DialogManagerBase<T> : IDialogManager
         {
             return;
         }
-        await await DispatchAsync(async () =>
+        await DispatchAsync(async () =>
         {
             ThrowIfModalModelIsOpen(viewModel);
             var viewDef = LocateView(viewModel, ownerViewModel);
@@ -273,7 +273,7 @@ public abstract class DialogManagerBase<T> : IDialogManager
             }
 
             Logger?.ModalClosed(viewDef.ViewType, viewModel.DialogResult);
-        });
+        }).Unwrap();
     }
 
     /// <summary>
@@ -343,26 +343,31 @@ public abstract class DialogManagerBase<T> : IDialogManager
             return true;
         }).GetAwaiter().GetResult();
 
-    /// <summary>
-    /// Dispatches a function to the UI thread through Dispatch and returns its result.
-    /// </summary>
-    /// <param name="action">The function to execute on the UI thread.</param>
-    /// <typeparam name="D">The return type of the dispatched function.</typeparam>
-    /// <returns>The result of the function.</returns>
-    protected Task<D> DispatchAsync<D>(Func<D> action)
+    /// <inheritdoc />
+    public virtual Task<TResult> DispatchAsync<TResult>(Func<TResult> action)
     {
-        var completion = new TaskCompletionSource<D>(TaskCreationOptions.RunContinuationsAsynchronously);
-        Dispatch(() =>
+        action.CheckNotNull();
+        var completion = new TaskCompletionSource<TResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
         {
-            try
+            Dispatch(() =>
             {
-                completion.SetResult(action());
-            }
-            catch (Exception error)
-            {
-                completion.SetException(error);
-            }
-        });
+                try
+                {
+                    completion.SetResult(action());
+                }
+                // The callback threw while running on the UI thread.
+                catch (Exception error)
+                {
+                    completion.SetException(error);
+                }
+            });
+        }
+        // The dispatcher threw while submitting the callback.
+        catch (Exception error)
+        {
+            completion.TrySetException(error);
+        }
         return completion.Task;
     }
 
@@ -542,7 +547,7 @@ public abstract class DialogManagerBase<T> : IDialogManager
 
         var serialize = !AllowConcurrentDialogs;
         Logger?.FrameworkDialogOpening(settings.GetType(), settings.Title);
-        var result = await await DispatchAsync(() => PresentFrameworkDialogAsync(ownerViewModel, settings, serialize)).ConfigureAwait(true);
+        var result = await DispatchAsync(() => PresentFrameworkDialogAsync(ownerViewModel, settings, serialize)).Unwrap().ConfigureAwait(true);
         Logger?.FrameworkDialogClosed(settings.GetType(), FormatDialogResult(result));
         return result;
     }

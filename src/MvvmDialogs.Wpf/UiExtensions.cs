@@ -6,22 +6,6 @@ namespace HanumanInstitute.MvvmDialogs.Wpf;
 public static class UiExtensions
 {
     /// <summary>
-    /// Runs a synchronous action asynchronously on the UI thread.
-    /// </summary>
-    /// <param name="action">The action to run asynchronously.</param>
-    /// <typeparam name="T">The return type of the action.</typeparam>
-    /// <returns>The result of the action.</returns>
-    public static Task<T> RunUiAsync<T>(Func<T> action) =>
-        Application.Current.Dispatcher.InvokeAsync(action).Task;
-
-    /// <summary>
-    /// Runs a synchronous action asynchronously on the UI thread.
-    /// </summary>
-    /// <param name="action">The action to run asynchronously.</param>
-    public static Task RunUiAsync(Action action) =>
-        Application.Current.Dispatcher.InvokeAsync(action).Task;
-
-    /// <summary>
     /// Creates a WindowWrapper around specified window.
     /// </summary>
     /// <param name="window">The Window to get a wrapper for.</param>

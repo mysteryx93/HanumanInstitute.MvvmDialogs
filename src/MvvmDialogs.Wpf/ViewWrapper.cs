@@ -149,7 +149,7 @@ public class ViewWrapper : IView, IViewSync
     }
 
     /// <inheritdoc />
-    public Task ShowDialogAsync(IView? owner) => UiExtensions.RunUiAsync(() => ShowDialog(owner));
+    public Task ShowDialogAsync(IView? owner) => Ref.Dispatcher.InvokeAsync(() => ShowDialog(owner)).Task;
 
     /// <inheritdoc />
     public void ShowDialog(IView? owner)

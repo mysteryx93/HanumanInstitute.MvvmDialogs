@@ -61,18 +61,4 @@ public static class UiExtensions
         var view = dialogs.DialogManager.FindViewByViewModel(owner);
         return TopLevel.GetTopLevel(view.GetOverlayOwner());
     }
-
-    /// <summary>
-    /// Runs a synchronous action asynchronously on the UI thread.
-    /// </summary>
-    /// <param name="action">The action to run asynchronously.</param>
-    /// <typeparam name="T">The return type of the action.</typeparam>
-    /// <returns>The result of the action.</returns>
-    public static Task<T> RunUiAsync<T>(Func<T> action) => Dispatcher.UIThread.InvokeAsync(action).GetTask();
-
-    /// <summary>
-    /// Runs a synchronous action asynchronously on the UI thread.
-    /// </summary>
-    /// <param name="action">The action to run asynchronously.</param>
-    public static Task RunUiAsync(Action action) => Dispatcher.UIThread.InvokeAsync(action).GetTask();
 }

@@ -8,8 +8,9 @@ public class OokiiFolderDialogFactory(IDialogFactory chain) : DialogFactorySyncB
 {
     public override async Task<object?> ShowDialogAsync<TSettings>(IView? owner, TSettings settings) =>
         settings is OpenFolderDialogSettings { AllowMultiple: not true } folder
-            ? await UiExtensions.RunUiAsync(() => PickFolder(owner, folder))
+            ? await Application.Current.Dispatcher.InvokeAsync(() => PickFolder(owner, folder))
             : await base.ShowDialogAsync(owner, settings);
+
     public override object? ShowDialog<TSettings>(IView? owner, TSettings settings) =>
         settings is OpenFolderDialogSettings { AllowMultiple: not true } folder ? PickFolder(owner, folder) : base.ShowDialog(owner, settings);
 

@@ -1,4 +1,5 @@
 using System.Windows.Forms;
+using Avalonia.Threading;
 using HanumanInstitute.MvvmDialogs.FileSystem;
 using HanumanInstitute.MvvmDialogs.FrameworkDialogs;
 using Ookii.Dialogs.WinForms;
@@ -9,7 +10,7 @@ public class OokiiFolderDialogFactory(IDialogFactory chain) : DialogFactoryBase(
 {
     public override async Task<object?> ShowDialogAsync<TSettings>(IView? owner, TSettings settings) =>
         settings is OpenFolderDialogSettings { AllowMultiple: not true } folder
-            ? await UiExtensions.RunUiAsync(() => PickFolder(owner, folder))
+            ? await Dispatcher.UIThread.InvokeAsync(() => PickFolder(owner, folder))
             : await base.ShowDialogAsync(owner, settings);
 
     // Uses the Avalonia owner's native handle to keep the picker modal to its window.

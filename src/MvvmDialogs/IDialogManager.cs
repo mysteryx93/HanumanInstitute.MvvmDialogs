@@ -27,6 +27,14 @@ public interface IDialogManager
     NavigationViewCacheMode DefaultViewCacheMode { get; set; }
 
     /// <summary>
+    /// Runs a function on the manager's UI thread. Runs inline when already on that thread.
+    /// </summary>
+    /// <param name="action">The function to run.</param>
+    /// <typeparam name="TResult">The function's result type.</typeparam>
+    /// <returns>A task that completes when the function returns its result, including when the result is itself a task.</returns>
+    Task<TResult> DispatchAsync<TResult>(Func<TResult> action);
+
+    /// <summary>
     /// Evaluates the view model's close decision and rejects concurrent requests for that view.
     /// </summary>
     /// <param name="dialog">The dialog being handled.</param>
