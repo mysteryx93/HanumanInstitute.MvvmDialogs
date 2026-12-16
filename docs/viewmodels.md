@@ -29,7 +29,7 @@ private void Complete(bool accepted)
 
 Use the lifecycle interfaces below for callbacks and requests on the View.
 
-Open the main ViewModel through `IDialogService.Show` to receive these callbacks (except in MAUI). In single-page navigation, the [ViewLocator](viewlocator.md) determines whether a child opens as a page or popup.
+Open the main ViewModel through `IDialogService.Show` to receive these callbacks. In MAUI, the [startup setup](maui.md) does this for you. In single-page navigation, the [ViewLocator](viewlocator.md) determines whether a child opens as a page or popup.
 
 In page navigation, an opening lasts from when the ViewModel enters a window's history until it leaves it. `OnLoaded` runs as it enters and `OnClosed` as it leaves. Showing, activating, covering or revealing it within the history raises neither.
 

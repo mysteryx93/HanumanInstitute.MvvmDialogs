@@ -24,23 +24,74 @@ public static class MauiProgram
 }
 ```
 
-**Default startup.** With the registration above, remove the template’s `App.CreateWindow` override if present and leave `Application.MainPage` unset. MAUI calls the registered `IWindowCreator`, which resolves `MainViewModel` and returns its mapped window.
+Remove the template's `App.CreateWindow` override if present, and leave `Application.MainPage` unset. At startup, `DialogWindowCreator` has the `DialogManager` create the first window, so `MainViewModel` receives its lifecycle events.
 
-**Custom startup.** If your app needs to configure the window before MAUI opens it, remove `IWindowCreator` registration and add `App.CreateWindow` override. Create the managed window with `DialogManager.CreateWindow(viewModel)`, configure it, and return it to MAUI.
-
-[ViewLocator](viewlocator.md): Map ViewModels to windows and navigation controls.
+[ViewLocator](viewlocator.md): Map ViewModels to views.
 
 [ViewModels](viewmodels.md): Modal results, lifecycle events, and close vetoes.
 
-[CollectionView](collectionview.md): Selection and document workspaces for `ListBox` and `TabControl`.
-
-[Data templates](templates.md): Render embedded views with `Application.DataTemplates`.
-
 [Dialog service](dialogs.md): Child windows, dialogs, pickers, and message boxes.
+
+[Navigation](navigation.md): Single-page navigation, Back history, and page transitions.
+
+[CollectionView](collectionview.md): Lists with selection, sorting and document tabs.
+
+[Data templates](templates.md): Render embedded views with `Application.Resources`.
 
 [Testing and logging](testing.md): ViewModel tests, logging, and threading.
 
-MAUI inherits WinUI so also read [WinUI section](winui.md).
+## Window appearance
+
+The manager creates a `Window` for each navigation window and sets its binding context to that window's `NavigationManager`. Style the default window with the `navigation-window` class.
+
+```xml
+<Style TargetType="Window" Class="navigation-window">
+    <Setter Property="Title" Value="My app" />
+    <Setter Property="Width" Value="1100" />
+    <Setter Property="Height" Value="700" />
+</Style>
+```
+
+You can also create the window yourself:
+
+```csharp
+locator.RegisterNavigationWindow(() => new Window { Title = "My app", Width = 1100, Height = 700 });
+```
+
+## Navigation animations
+
+Set an `INavigationPageTransition<VisualElement>` as the default at startup, or set `PageNavigation.Transition` on a view to give it its own animation. [PageTransition options](navigation.md#pagetransition)
+
+```csharp
+var manager = new DialogManager(viewLocator: locator)
+{
+    DefaultPageTransition = new PageTransition { Duration = 200, SlideDistance = 48 }
+};
+```
+
+```xml
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:md="clr-namespace:HanumanInstitute.MvvmDialogs.Maui;assembly=HanumanInstitute.MvvmDialogs.Maui"
+             xmlns:nav="clr-namespace:HanumanInstitute.MvvmDialogs.Maui.Navigation;assembly=HanumanInstitute.MvvmDialogs.Maui"
+             x:Class="MyApp.Views.SettingsView">
+    <nav:PageNavigation.Transition>
+        <md:PageTransition Duration="300" />
+    </nav:PageNavigation.Transition>
+</ContentView>
+```
+
+## CollectionView on Windows
+
+In .NET MAUI 11, the `CollectionView` control can show only the first row until you move the pointer over the list. In single-selection mode, it can also [leave the initial row highlighted](https://github.com/dotnet/maui/issues/41610) after you select another row, even though `SelectedItem` is correct.
+
+If you see either symptom, add this setting to a `PropertyGroup` in your app's `.csproj` to use the previous Windows handler.
+
+```xml
+<UseWindowsCollectionView2Handler>false</UseWindowsCollectionView2Handler>
+```
+
+If filtering or sorting still leaves extra rows highlighted, remove the custom `Selected` visual state from the item template and let Windows draw the selection. A recycled row can retain the previous item's highlight.
 
 ## Framework dialogs
 
@@ -64,7 +115,7 @@ bool? **ShowPopupAsync(owner, viewModel, IPopupOptions?)**: Opens a dialog in a 
 
 ## Demos
 
-[Quickstart](../samples/Maui/Quickstart): Simple input dialog (CommunityToolkit.Mvvm, GeneratedViewLocator).
+[Quickstart](../samples/Maui/Quickstart): Simple input dialog (CommunityToolkit.Mvvm, StrongViewLocator).
 
 [Gallery](../samples/Maui/Gallery): Dialogs, close confirmation, prompts, and pickers (ReactiveUI, GeneratedViewLocator).
 

@@ -28,11 +28,11 @@ public partial class App : Application
 
 [ViewModels](viewmodels.md): Modal results, lifecycle events, and close vetoes.
 
+[Dialog service](dialogs.md): Child windows, dialogs, pickers, and message boxes.
+
 [CollectionView](collectionview.md): Lists with selection, sorting and document tabs.
 
 [Data templates](templates.md): Render embedded views with `Application.Resources`.
-
-[Dialog service](dialogs.md): Child windows, dialogs, pickers, and message boxes.
 
 [Testing and logging](testing.md): ViewModel tests, logging, and threading.
 

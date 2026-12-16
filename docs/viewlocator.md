@@ -22,7 +22,7 @@ var dialogs = new DialogService(new DialogManager(viewLocator: locator));
 
 Each of these methods also accepts a lambda expression instead of the type for manual creation.
 
-**Register<TViewModel, TView>()**: Maps a view model to a view. Use it for pages, dialog content, and embedded controls.
+**Register<TViewModel, TView>()**: Maps a view model to a view. Use it for pages, dialog content, and embedded controls. In WinUI and Uno, map a dialog to a `ContentDialog` to open it as a popup with `ShowDialogAsync`.
 
 **RegisterWindow<TViewModel, TWindow>()**: Maps a view model to a window in WPF and Avalonia.
 

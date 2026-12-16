@@ -20,7 +20,7 @@ await dialogs.ShowAsync(this, account, NavigationAction.Replace, cancellationTok
 
 ## Back
 
-On mobile, back navigation is handled automatically and can be vetoed. You can create your own desktop layout with a back button.
+On mobile, back navigation is handled automatically and can be vetoed. You can create your own desktop layout with a back button. In WinUI and Uno, the Back key, Alt+Left and the mouse Back button also go back.
 
 On desktop, each window or single-view root has its own page history. `GetNavigation(owner)` returns the history of the host that shows the owner, or `null` when the owner is not open in page navigation.
 
@@ -52,7 +52,7 @@ public partial class EditorViewModel(IDialogService dialogs) : ObservableObject,
 - **Push**: Keep the current page in the back history.
 - **Replace**: Remove the owner page from history, or the current page when the owner is not a page in that history. Open modal pages and their owners stay.
 - **Reset**: Make the destination the only page in history and cancel pending modal results from retired pages.
-- **NewWindow**: Open the destination in a new window whose history starts with it (desktop navigation only).
+- **NewWindow**: Open the destination in a new window whose history starts with it (desktop navigation only). MAUI supports it on Windows and Mac Catalyst.
 
 Use Back or `Close` to let a ViewModel veto closing through `IViewClosing`. `Replace` and `Reset` remove pages directly.
 
@@ -62,7 +62,7 @@ With page navigation on desktop, each window has its own navigation. The first p
 
 ## Custom layout
 
-Place a `NavigationPresenter` in the layout where the pages should appear. The layout receives its host's `NavigationManager` as its data context. A Back button can bind to `CanGoBack` and call `GoBackAsync()`. [Register the layout](viewlocator.md#navigation-views) with `RegisterNavigationLayout<TLayout>()`.
+Use a layout to surround the pages with tabs, a flyout or a Back button. Place a `NavigationPresenter` in the layout where the pages should appear. The layout receives its host's `NavigationManager` as its data context. A Back button can bind to `CanGoBack` and call `GoBackAsync()`. [Register the layout](viewlocator.md#navigation-views) with `RegisterNavigationLayout<TLayout>()`. [MAUI sample](../samples/Maui/Gallery/Views/NavigationManagerView.cs)
 
 To present pages yourself, implement `INavigationTransition` on the layout and display the manager's `CurrentView`.
 

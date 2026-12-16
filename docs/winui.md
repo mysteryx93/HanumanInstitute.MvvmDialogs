@@ -34,17 +34,15 @@ public partial class App : Application
 
 [ViewModels](viewmodels.md): Modal results, lifecycle events, and close vetoes.
 
+[Dialog service](dialogs.md): Child windows, dialogs, pickers, and message boxes.
+
+[Navigation](navigation.md): Single-page navigation, Back history, and page transitions.
+
 [CollectionView](collectionview.md): Lists with selection, sorting and document tabs.
 
 [Data templates](templates.md): Render embedded views with `Application.Resources`.
 
-[Dialog service](dialogs.md): Child windows, dialogs, pickers, and message boxes.
-
 [Testing and logging](testing.md): ViewModel tests, logging, and threading.
-
-## Windows and navigation
-
-Map a page ViewModel to a `UserControl` or other `FrameworkElement`, not a `Window`. Map a dialog ViewModel to a `ContentDialog` to open it as a popup with `ShowDialogAsync`. The Back key, Alt+Left and the mouse Back button go back. [Navigation](navigation.md)
 
 ## Navigation animations
 
@@ -69,7 +67,7 @@ var manager = new DialogManager(viewLocator: locator)
 </UserControl>
 ```
 
-## Window sizing
+## Window appearance
 
 To set the desktop startup size, call `AppWindow.Resize` on the window from your factory. The dimensions are in physical pixels. To size in scaled pixels, see the samples' [WindowSize.cs](../samples/WinUI/Controls/WindowSize.cs).
 
